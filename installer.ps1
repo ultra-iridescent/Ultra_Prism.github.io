@@ -1,0 +1,68 @@
+# Violet Cypher - installation / mise a jour (Windows, After Effects 2023+)
+# Usage : powershell -ExecutionPolicy Bypass -File installer.ps1 [-Force]
+#   - copie l'extension (CEP), le panneau ScriptUI et les assets
+#   - active les extensions non signees (PlayerDebugMode, une fois par PC)
+#   - verifie les bibliotheques Pokemon (trop lourdes pour GitHub : Google Drive)
+# Messages sans accents : PowerShell 5.1 lit les .ps1 sans BOM en ANSI.
+param([switch]$Force)
+$ErrorActionPreference = "Stop"
+$src = $PSScriptRoot
+$ver = (Get-Content (Join-Path $src "VERSION") -Raw).Trim()
+$state = Join-Path $env:APPDATA "VioletCypher"
+$verFile = Join-Path $state "version-installee.txt"
+$old = if (Test-Path $verFile) { (Get-Content $verFile -Raw).Trim() } else { "aucune" }
+$drive = "https://drive.google.com/drive/folders/11L8ERDgqTJCq3DgZ_zZy2B4KlzkKtD_1"
+
+Write-Host "Violet Cypher : installee $old -> depot $ver"
+
+# After Effects ouvert : les fichiers du panneau sont verrouilles / l'ancienne version reste chargee
+if (Get-Process AfterFX -ErrorAction SilentlyContinue) {
+    if (-not $Force) { Write-Host "ARRET : After Effects est ouvert. Ferme-le puis relance (ou -Force pour installer quand meme)."; exit 2 }
+    Write-Host "After Effects est ouvert : installation forcee, redemarre AE ensuite."
+}
+
+# 1) extension CEP (les vignettes generees localement, img\thumbs, sont conservees)
+$ext = Join-Path $env:APPDATA "Adobe\CEP\extensions\VioletCypher"
+New-Item -ItemType Directory -Force $ext | Out-Null
+robocopy (Join-Path $src "extension\VioletCypher") $ext /MIR /XD thumbs /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { Write-Host "ERREUR : copie de l'extension ($LASTEXITCODE)"; exit 1 }
+Write-Host " - extension : $ext"
+if (Test-Path (Join-Path $env:APPDATA "Adobe\CEP\extensions\MotionKit")) { Write-Host "   ATTENTION : ancienne version MotionKit presente dans le meme dossier, a supprimer." }
+
+# 2) panneau ScriptUI pour chaque version d'After Effects deja lancee une fois
+$n = 0
+Get-ChildItem (Join-Path $env:APPDATA "Adobe\After Effects") -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\d+(\.\d+)*$' } | ForEach-Object {
+    $p = Join-Path $_.FullName "Scripts\ScriptUI Panels"
+    New-Item -ItemType Directory -Force $p | Out-Null
+    Copy-Item (Join-Path $src "panneau\*") $p -Force
+    Write-Host " - panneau   : $p"; $n++
+}
+if ($n -eq 0) { Write-Host " - panneau   : aucun dossier After Effects (lance AE une fois puis relance ce script). L'extension suffit." }
+
+# 3) extensions non signees autorisees (CSXS 9 a 14)
+9..14 | ForEach-Object {
+    $k = "HKCU:\Software\Adobe\CSXS.$_"
+    if (-not (Test-Path $k)) { New-Item -Path $k -Force | Out-Null }
+    Set-ItemProperty -Path $k -Name PlayerDebugMode -Value "1" -Type String
+}
+Write-Host " - extensions non signees : autorisees"
+
+# 4) assets (ajout / mise a jour ; ne supprime jamais tes propres fichiers)
+$lib = Join-Path ([Environment]::GetFolderPath("Desktop")) "Violet Cypher\2 - Bibliotheque"
+$assets = Join-Path $lib "Assets effets"
+New-Item -ItemType Directory -Force $assets | Out-Null
+robocopy (Join-Path $src "assets") $assets /E /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { Write-Host "ERREUR : copie des assets ($LASTEXITCODE)"; exit 1 }
+Write-Host " - assets    : $assets"
+
+# 5) bibliotheques lourdes (Google Drive) : on signale seulement ce qui manque
+$missing = @("Pokemon 3D HD", "Pokemon Pixel art", "Pokemon Modeles 3D", "Persos et decors") | Where-Object { -not (Test-Path (Join-Path $lib $_)) }
+if ($missing) {
+    Write-Host " - bibliotheques absentes : $($missing -join ', ')"
+    Write-Host "   (seulement pour les outils Pokemon / Evolution) a telecharger depuis $drive"
+    Write-Host "   et a placer dans $lib"
+} else { Write-Host " - bibliotheques Pokemon : presentes" }
+
+New-Item -ItemType Directory -Force $state | Out-Null
+Set-Content -Path $verFile -Value $ver -Encoding ASCII
+Write-Host "OK : Violet Cypher $ver installe. Redemarre After Effects puis Fenetre > Extensions > Violet Cypher."

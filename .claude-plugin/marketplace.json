@@ -1,0 +1,11 @@
+{
+  "name": "violet-cypher",
+  "owner": { "name": "GSeveN" },
+  "plugins": [
+    {
+      "name": "violet-cypher",
+      "source": "./plugins/violet-cypher",
+      "description": "Mise a jour automatique de Violet Cypher (After Effects) sur tous tes appareils."
+    }
+  ]
+}

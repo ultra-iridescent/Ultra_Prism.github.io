@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Violet Cypher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+
+<!-- ======================================================= AFTER EFFECTS (v5.6 : bibliotheque unique) -->
+<div id="ae" hidden>
+  <header class="top">
+    <div class="brand"><img class="logo" src="img/logo.png" alt="">Violet Cypher <small id="ver"></small></div>
+    <div class="topbtns">
+      <button class="ico" id="bPal" title="Palette de couleurs">&#9673;</button>
+      <button class="ico" id="bPre" title="Preréglages">&#9776;</button>
+    </div>
+  </header>
+
+  <!-- palette (repliable) -->
+  <section class="drawer" id="dPal">
+    <div class="palrow">
+      <div class="swcol" data-sw="c1"><label class="sw"><input type="color" data-k="c1" value="#1a0f33"><span>Couleur 1<small>fonds, volets</small></span></label>
+        <div class="swhex"><input type="text" class="hexc" data-hex="c1" maxlength="7" placeholder="#RRGGBB"><button class="pip" data-pip="c1" title="Pipette">&#9678;</button></div></div>
+      <div class="swcol" data-sw="c2"><label class="sw"><input type="color" data-k="c2" value="#7a2bff"><span>Couleur 2<small>motifs, deco</small></span></label>
+        <div class="swhex"><input type="text" class="hexc" data-hex="c2" maxlength="7" placeholder="#RRGGBB"><button class="pip" data-pip="c2" title="Pipette">&#9678;</button></div></div>
+      <div class="swcol" data-sw="acc"><label class="sw"><input type="color" data-k="acc" value="#ffd11a"><span>Accent<small>textes, contours</small></span></label>
+        <div class="swhex"><input type="text" class="hexc" data-hex="acc" maxlength="7" placeholder="#RRGGBB"><button class="pip" data-pip="acc" title="Pipette">&#9678;</button></div></div>
+    </div>
+    <div class="pipstep" id="pipStep" hidden><span id="pipMsg"></span><button class="main" id="pipRead">Lire la couleur</button><button id="pipCancel">Annuler</button></div>
+    <div class="hist"><span class="lab">R&eacute;centes</span><div class="chips" id="colHist"></div></div>
+    <div class="row">
+      <label class="grow">Palette <select id="palSel"></select></label>
+      <input type="text" id="palName" placeholder="nom" class="nm"><button id="palSave" title="Enregistrer les 3 couleurs actuelles">Enregistrer</button>
+      <button id="palDel" title="Supprimer la palette choisie">&times;</button>
+    </div>
+  </section>
+
+  <!-- preréglages (repliable) -->
+  <section class="drawer" id="dPre" hidden>
+    <div class="row">
+      <label class="grow">Preréglage <select id="preSel"></select></label>
+      <input type="text" id="preName" placeholder="nom" class="nm"><button id="preSave">Enregistrer</button>
+      <button id="preDel">&times;</button>
+    </div>
+    <p class="hint">Un preréglage garde tous les champs du panneau (couleurs, texte, durée, options de chaque catégorie).</p>
+  </section>
+
+  <!-- parametres principaux, toujours visibles -->
+  <section class="shared">
+    <textarea data-k="text" rows="2" placeholder="Texte : 1 ligne = 1 élément (ex. Niro: GG !)">On va le finir ce jeu !
+Nan....</textarea>
+    <div class="row">
+      <label>Durée <input type="number" data-k="dur" value="1.5" step="0.1" min="0.1"> s</label>
+      <label>Transition <input type="number" data-k="tdur" value="0.25" step="0.05" min="0.05"> s</label>
+      <label class="grow">Police <input type="text" data-k="font" placeholder="auto"></label>
+    </div>
+  </section>
+
+  <section class="finder">
+    <input type="search" id="q" placeholder="Rechercher un effet (glitch, bulle, titre...)" autocomplete="off">
+    <div class="target" id="target" title="Où l'effet va s'appliquer">Cible : tête de lecture de la compo active</div>
+  </section>
+
+  <main id="lib">
+    <section class="strip" id="favBox" hidden><h3>&#9733; Favoris</h3><div class="cards" id="favCards"></div></section>
+    <section class="strip" id="recBox" hidden><h3>R&eacute;cents</h3><div class="cards" id="recCards"></div></section>
+    <p class="hint none" id="noRes" hidden>Aucun effet ne correspond.</p>
+
+    <!-- chaque categorie : <details data-cat> ; les cartes sont generees par main.js (catalogue FX) ; les options restent ici -->
+    <details class="cat" data-cat="texte"><summary>Texte &amp; sous-titres<span class="n"></span></summary>
+      <details class="adv"><summary>Réglages des sous-titres</summary>
+        <div class="row">
+          <label>Style <select data-k="style"><option value="gras">Gras contour</option><option value="boite">Boîte couleur</option><option value="pixel">Pixel</option><option value="propre">Propre</option><option value="reaction">Réaction (italique)</option></select></label>
+          <label>Anim <select data-k="anim"><option value="pop">Pop</option><option value="glisse">Glisse</option><option value="motamot">Mot à mot</option><option value="machine">Machine à écrire</option></select></label>
+        </div>
+        <div class="row">
+          <label>Hauteur % <input type="text" data-k="ypct" value="auto" size="4"></label>
+          <label>Mots/s <input type="number" data-k="wps" value="5" min="1" step="1"></label>
+        </div>
+        <label class="full">Mots clés (couleur Accent) <input type="text" data-k="keys" placeholder="ex. jeu, finir"></label>
+        <fieldset><legend>Personnes : "2: texte" ou "Nom: texte"</legend>
+          <div class="sp"><input type="text" data-k="sp0n" value="Personne 1"><input type="color" data-k="sp0c" value="#1f1f73"></div>
+          <div class="sp"><input type="text" data-k="sp1n" value="Personne 2"><input type="color" data-k="sp1c" value="#59141f"></div>
+          <div class="sp"><input type="text" data-k="sp2n" value="Personne 3"><input type="color" data-k="sp2c" value="#7a2bff"></div>
+          <div class="sp"><input type="text" data-k="sp3n" value="Personne 4"><input type="color" data-k="sp3c" value="#1a8c59"></div>
+        </fieldset>
+      </details>
+      <div class="cards"></div>
+    </details>
+
+    <details class="cat" data-cat="calque"><summary>Animer un calque<span class="n"></span></summary>
+      <details class="adv"><summary>Réglages</summary>
+        <label class="full">Direction (Glisser) <select data-k="dir"><option>Bas</option><option>Haut</option><option>Gauche</option><option>Droite</option></select></label>
+      </details>
+      <div class="cards"></div>
+    </details>
+
+    <details class="cat" data-cat="trans"><summary>Transitions<span class="n"></span></summary>
+      <details class="adv"><summary>Réglages</summary>
+        <div class="row">
+          <label>Direction <select data-k="tdir"><option>Droite</option><option>Gauche</option><option>Bas</option><option>Haut</option></select></label>
+          <label class="grow">Flash <select data-k="flashkind"><option>Blanc</option><option>Couleur</option><option>Double</option><option>Noir (fondu)</option><option>Bloom (lumiere)</option></select></label>
+        </div>
+        <p class="hint">Place la tête de lecture sur la coupe. Durée = champ Transition (0,25 s = coupe nerveuse, comme les références).</p>
+      </details>
+      <div class="cards"></div>
+    </details>
+
+    <details class="cat" data-cat="fonds"><summary>Fonds &amp; looks<span class="n"></span></summary>
+      <details class="adv"><summary>Réglages</summary>
+        <label class="full">Look <select data-k="kind">
+          <option>N&amp;B</option><option>Flashback sepia</option><option>Cine (teal &amp; orange)</option><option>Chaud</option><option>Froid / nuit</option>
+          <option>Reve (couleur)</option><option>Dramatique (couleur)</option><option>VHS</option><option>Film vintage</option>
+          <option>Seuil meme (N&amp;B dur)</option><option>Deep fried (meme)</option></select></label>
+      </details>
+      <div class="cards"></div>
+    </details>
+
+    <details class="cat" data-cat="cadres"><summary>Cadres &amp; mises en page<span class="n"></span></summary>
+      <details class="adv"><summary>Réglages</summary>
+        <label class="full">Titre fenêtre <input type="text" data-k="wtitle" value="cam.exe"></label>
+        <div class="row">
+          <label class="grow">Grille <select data-k="gridstyle"><option value="plein">Plein écran (2 à 4)</option><option value="appel">Appel vidéo (2 à 6)</option></select></label>
+          <label class="grow">Incrustation <select data-k="corner"><option>Haut droite</option><option>Haut gauche</option><option>Bas droite</option><option>Bas gauche</option></select></label>
+        </div>
+      </details>
+      <div class="cards"></div>
+    </details>
+
+    <details class="cat" data-cat="react"><summary>Réactions, manga &amp; annotations<span class="n"></span></summary>
+      <details class="adv"><summary>Réglages</summary>
+        <label class="full">Flèche <select data-k="arrowstyle"><option value="dessinee">Dessinée (Accent)</option><option value="etiquette">Avec étiquette (ligne 1)</option></select></label>
+        <label class="check"><input type="checkbox" data-k="shift" checked> Arrêt sur image : décaler la suite du clip</label>
+      </details>
+      <div class="cards"></div>
+    </details>
+
+    <details class="cat" data-cat="jeux"><summary>Jeux vidéo<span class="n"></span></summary>
+      <div class="cards"></div>
+    </details>
+
+    <details class="cat" data-cat="stream"><summary>Stream &amp; réseaux<span class="n"></span></summary>
+      <details class="adv"><summary>Réglages du chat</summary>
+        <div class="row">
+          <label>Écart <input type="number" data-k="chatgap" value="0.9" step="0.1" min="0.1"> s</label>
+          <label>Car./ligne <input type="number" data-k="chatwrap" value="32" min="10" step="1"></label>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" data-k="bubble" checked> Bulles</label>
+          <label class="check"><input type="checkbox" data-k="badge" checked> Badges</label>
+        </div>
+      </details>
+      <div class="cards"></div>
+    </details>
+
+    <!-- outils a formulaire (inchanges) -->
+    <details class="cat form" data-cat="rpg"><summary>Jeu rétro (RPG)<span class="n"></span></summary>
+      <div class="pane on" data-pane="rpg">
+        <label class="full">Nom <input type="text" data-k="rpgname" value="PSEUDO"></label>
+        <button data-act="rencontre" title="Place la tete de lecture sur la coupe">Transition rencontre</button>
+        <button data-act="silhouette" title="Le PNG selectionne devient une silhouette puis se revele">Silhouette + révélation (calque sel.)</button>
+        <div class="row">
+          <label class="grow">Style <select data-k="dlgstyle"><option>Clair</option><option>Sombre</option><option>Palette</option></select></label>
+          <button data-act="dialogue" title="Une ligne du Texte = une bulle">Boîte de dialogue</button>
+        </div>
+        <div class="row">
+          <label>PV <select data-k="pvside"><option>adversaire</option><option>joueur</option></select></label>
+          <label>fin % <input type="number" data-k="pvto" value="30" min="0" max="100"></label>
+          <label>Niv. <input type="number" data-k="pvlvl" value="50" min="1"></label>
+        </div>
+        <button data-act="pv" title="Chaque pourcent change la couleur : 100 vert ... 0 rouge">Barre de PV</button>
+      </div>
+    </details>
+    <details class="cat form" data-cat="pokemon"><summary>Pok&eacute;mon<span class="n"></span></summary>
+    <!-- 13 Pokemon -->
+    <div class="pane on" data-pane="pk">
+      <fieldset><legend>Tes packs (sprites / terrains / plateformes)</legend>
+        <div class="path" id="pkPath">...</div>
+        <div class="grid3">
+          <button data-pk="pkLibChoose">Dossier...</button>
+          <button data-pk="pkLibOpen">Ouvrir</button>
+          <button data-pk="pkList">Actualiser</button>
+        </div>
+      </fieldset>
+      <label class="full">Style des sprites <select id="pkstyle"><option value="hd">3D HD (lisse)</option><option value="pixel">Pixel art (Noir/Blanc)</option><option value="jeux">Mod&egrave;les 3D (jeux)</option></select></label>
+      <div class="subtabs" id="pkTabs">
+        <button data-cat="0">Combat</button><button data-cat="1">&Eacute;volution</button><button data-cat="2">Individuel</button><button data-cat="3">Interface</button>
+      </div>
+      <div class="pkpick">
+        <img class="thumb" id="thO" alt="" title="Apercu">
+        <label class="full"><span id="labO">Adversaire</span> <input type="search" id="qO" placeholder="Rechercher (nom ou numero)"><select data-k="pko" data-val="1" id="pko"></select></label>
+      </div>
+      <div class="pkpick">
+        <img class="thumb" id="thJ" alt="" title="Apercu">
+        <label class="full"><span id="labJ">Joueur</span> <input type="search" id="qJ" placeholder="Rechercher (nom ou numero)"><select data-k="pkj" data-val="1" id="pkj"></select></label>
+      </div>
+      <fieldset class="decor" data-cats="0"><legend>D&eacute;cor du combat</legend>
+        <label class="full">Terrain <select data-k="pkter" id="pkter"></select></label>
+        <p class="hint">Le terrain a d&eacute;j&agrave; ses plateformes.</p>
+      </fieldset>
+      <fieldset class="decor" data-cats="1 2"><legend>D&eacute;cor de l'&eacute;volution / du Pok&eacute;mon</legend>
+        <div class="pkpick">
+          <img class="thumb wide" id="thP" alt="" title="Plateforme">
+          <label class="full">Plateforme <select data-k="pkplat" id="pkplat"></select></label>
+        </div>
+        <p class="hint">Pas de fond : la sc&egrave;ne se pose sur ta vid&eacute;o.</p>
+      </fieldset>
+      <div class="row wrap">
+        <label class="check"><input type="checkbox" data-k="pkanim" checked> Animes</label>
+        <label class="check"><input type="checkbox" data-k="pkshO"> Shiny <span class="shO">adv.</span></label>
+        <label class="check"><input type="checkbox" data-k="pkshJ"> Shiny <span class="shJ">joueur</span></label>
+      </div>
+      <div class="row" data-cats="0 3">
+        <label>PV adv. fin % <input type="number" data-k="pkhp" value="30" min="0" max="100"></label>
+        <label>Niv. <input type="number" data-k="pklvO" value="50" min="1" title="Niveau adversaire"></label>
+        <label><input type="number" data-k="pklvJ" value="50" min="1" title="Niveau joueur"></label>
+      </div>
+      <div class="row" data-cats="0 3">
+        <label>PV joueur fin % <input type="number" data-k="pkhpJ" value="100" min="0" max="100"></label>
+        <label>PV max toi <input type="number" data-k="pkhm" value="100" min="1" title="PV affiches sous ta barre (ex. 164 -> 164/164)"></label>
+      </div>
+      <div class="row" data-cats="0 3">
+        <label>Sexe adv. <select data-k="pksexO" id="pksexO"><option>Aucun</option><option>Male</option><option>Femelle</option></select></label>
+        <label>joueur <select data-k="pksexJ" id="pksexJ"><option>Aucun</option><option>Male</option><option>Femelle</option></select></label>
+      </div>
+      <label class="check" data-cats="0 3"><input type="checkbox" data-k="pktiers" checked> Paliers du jeu (vert / jaune / rouge)</label>
+      <div class="row" data-cats="0">
+        <label>Taille adv. % <input type="number" data-k="pksizO" value="160" min="10" title="Taille du Pokemon adverse (modifiable apres : MK Taille adversaire %)"></label>
+        <label>toi % <input type="number" data-k="pksizJ" value="160" min="10" title="Taille de ton Pokemon (modifiable apres : MK Taille joueur %)"></label>
+      </div>
+      <fieldset class="pktexte" data-cats="0 1"><legend>Texte</legend>
+        <label class="full">Bo&icirc;te de texte <select data-k="pkdlgmode"><option value="auto">Automatique</option><option value="texte">Personnalis&eacute;e</option><option value="aucun">Aucune</option></select></label>
+        <div id="pkdlgperso">
+          <label class="full"><span id="labB1">Bo&icirc;te 1</span> <input type="text" data-k="pkb1" id="pkb1"></label>
+          <label class="full"><span id="labB2">Bo&icirc;te 2</span> <input type="text" data-k="pkb2" id="pkb2"></label>
+          <p class="hint">Bo&icirc;te vide = pas de bo&icirc;te.</p>
+        </div>
+        <div class="row">
+          <label class="full"><span id="labN1">Nom adversaire</span> <input type="text" data-k="pknO" id="pknO" placeholder="(nom du Pok&eacute;mon)"></label>
+          <label class="full"><span id="labN2">Nom joueur</span> <input type="text" data-k="pknJ" id="pknJ" placeholder="(nom du Pok&eacute;mon)"></label>
+        </div>
+        <label class="full">Style de la bo&icirc;te <select data-k="pkdlgsty"><option>Auto</option><option>Jeu (N/B)</option><option>Clair</option><option>Sombre</option><option>Palette</option></select></label>
+      </fieldset>
+      <div class="row wrap" data-cats="0 1">
+        <label class="check" data-cats="0"><input type="checkbox" data-k="pktr" checked> Transition</label>
+        <label class="check"><input type="checkbox" data-k="pkgrp" checked> Pre-compo</label>
+      </div>
+      <div data-cats="2">
+        <p class="hint">Le Pokemon sur sa plateforme, rien autour (fond transparent). Plateformes = aucune : herbe par defaut.</p>
+        <label class="full">Entree <select data-k="pkent"><option>Pop</option><option>Glisser</option><option>Aucune</option></select></label>
+      </div>
+      <div data-cats="0"><button class="main" data-act="pkCombat">Creer le combat</button></div>
+      <div data-cats="1"><p class="hint">Depart = forme de depart, Arrivee = forme d'arrivee. Terrain Auto = fond evolution.</p>
+        <button class="main" data-act="pkEvo">Creer l'evolution</button></div>
+      <div data-cats="2">
+        <div class="grid2"><button class="main" data-act="pkSoloFace">Pokemon (face)</button><button class="main" data-act="pkSoloDos">Pokemon (dos)</button></div>
+        <div class="grid2"><button data-act="pkFace">Sprite seul (face)</button><button data-act="pkDos">Sprite seul (dos)</button></div>
+      </div>
+      <div data-cats="3"><div class="grid2"><button class="main" data-act="pkPvAdv">PV adversaire</button><button class="main" data-act="pkPvJou">PV joueur</button></div></div>
+    </div>
+    </details>
+    <details class="cat form" data-cat="evo"><summary>&Eacute;volution &amp; combat (tes images)<span class="n"></span></summary>
+    <!-- 12 Evolution & combat -->
+    <div class="pane on" data-pane="evo">
+      <fieldset><legend>Bibliotheque</legend>
+        <div class="path" id="libPath">...</div>
+        <div class="grid3">
+          <button data-lib="libChoose">Dossier...</button>
+          <button data-lib="libOpen">Ouvrir</button>
+          <button data-lib="libList">Actualiser</button>
+        </div>
+      </fieldset>
+      <label class="full">Perso A <select data-k="pa" id="pa"></select></label>
+      <label class="full">Perso B <select data-k="pb" id="pb"></select></label>
+      <label class="full">Terrain <select data-k="ter" id="ter"></select></label>
+      <div class="row">
+        <label>Nom A <input type="text" data-k="na" id="na"></label>
+        <label>Nom B <input type="text" data-k="nb" id="nb"></label>
+      </div>
+      <div class="row wrap">
+        <label class="check"><input type="checkbox" data-k="pixel" checked> Pixel art net</label>
+        <label class="check"><input type="checkbox" data-k="dialog" checked> Dialogue</label>
+        <label class="check"><input type="checkbox" data-k="flip"> Retourner A</label>
+        <label class="check"><input type="checkbox" data-k="group" checked> Pre-compo</label>
+      </div>
+      <button class="main" data-act="evolution">Evolution (A devient B)</button>
+      <button class="main" data-act="combat">Scene de combat (A contre B)</button>
+      <button data-act="terrain">Terrain seul</button>
+    </div>
+    </details>
+    <details class="cat form" data-cat="export"><summary>Export Premiere<span class="n"></span></summary>
+      <div class="pane on" data-pane="exp">
+        <button class="main" data-act="pack" title="Fonds, sous-titres, titres, chat, dialogue, PV... en 16:9 et 9:16">Générer le pack Premiere complet</button>
+        <button data-act="mogrt">Exporter la compo active en .mogrt</button>
+        <button id="bThumbs" title="Cree chaque effet dans une compo temporaire et enregistre une image : vignettes des cartes + controle visuel">Générer les aperçus des effets</button>
+        <p class="hint">Aperçus : prend 1 à 3 min, crée puis supprime des compos temporaires (dossier MK Apercus). Les vignettes apparaissent ensuite sur les cartes.</p>
+      </div>
+    </details>
+  </main>
+</div>
+
+<!-- ======================================================= PREMIERE PRO -->
+<div id="pp" hidden>
+  <header class="top">
+    <div class="brand"><img class="logo" src="img/logo.png" alt="">Violet Cypher <small>Premiere</small></div>
+    <div class="pal" title="Couleurs appliquees aux modeles inseres">
+      <label><input type="color" data-k="c1" value="#1a0f33"><span>1</span></label>
+      <label><input type="color" data-k="c2" value="#7a2bff"><span>2</span></label>
+      <label><input type="color" data-k="acc" value="#ffd11a"><span>A</span></label>
+    </div>
+  </header>
+  <section class="shared">
+    <textarea data-k="text" rows="2" placeholder="Texte du modele (ligne 1 = Texte 1, ligne 2 = Texte 2...)"></textarea>
+    <div class="row wrap">
+      <label class="check"><input type="checkbox" data-k="applyColors" checked> Appliquer la palette</label>
+      <label class="check"><input type="checkbox" data-k="applyText" checked> Appliquer le texte</label>
+      <label>Piste V <input type="number" data-k="track" value="2" min="1" step="1"></label>
+    </div>
+  </section>
+  <div class="row filters">
+    <input type="search" id="q" placeholder="Rechercher un modele...">
+    <select id="fmt"><option value="">Tous</option><option value="16x9">16:9</option><option value="9x16">9:16</option></select>
+  </div>
+  <main><div id="mogrts" class="list"></div></main>
+  <fieldset class="foot"><legend>Dossiers</legend>
+    <div class="path" id="mgDir"></div>
+    <div class="grid3">
+      <button id="mgChoose">Choisir...</button><button id="mgOpen">Ouvrir</button><button id="mgRefresh">Actualiser</button>
+    </div>
+    <div class="path" id="lutDir"></div>
+    <div class="grid2">
+      <button id="lutChoose">Dossier LUT...</button><button id="lutInstall" class="main">Installer les LUT</button>
+    </div>
+  </fieldset>
+</div>
+
+<div id="nohost" hidden class="pane on"><p class="hint">Ouvre ce panneau dans After Effects ou Premiere Pro.</p></div>
+<div id="toast"></div>
+</div>
+<script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,653 @@
+/* Violet Cypher 5.6 - panneau HTML (CEP) pour After Effects et Premiere Pro : bibliotheque d'effets (recherche, favoris, recents, apercus), palette, preréglages */
+(function () {
+  "use strict";
+  var cep = window.__adobe_cep__;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  // ------------------------------------------------------------ hote
+  var host = "";
+  try { host = JSON.parse(cep.getHostEnvironment()).appName; } catch (e) { host = ""; }
+  var extPath = "";
+  try {
+    extPath = decodeURI(cep.getSystemPath("extension"));
+    extPath = extPath.replace(/^file:\/\/\//, navigator.platform.indexOf("Win") === 0 ? "" : "/").replace(/^file:\/\//, "");
+  } catch (e) {}
+  function evalScript(code, cb) {
+    if (!cep) { if (cb) cb("EvalScript error."); return; }
+    cep.evalScript(code, function (r) { if (cb) cb(r); });
+  }
+  function parse(r) {
+    if (!r || r === "EvalScript error." || r === "undefined") return { ok: false, err: r === "EvalScript error." ? "Erreur du script hote." : "" };
+    try { return JSON.parse(r); } catch (e) { return { ok: false, err: String(r) }; }
+  }
+
+  // ------------------------------------------------------------ toast
+  var toastT;
+  function toast(msg, bad) {
+    var t = $("#toast");
+    t.textContent = msg;
+    t.className = "show" + (bad ? " err" : "");
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { t.className = bad ? "err" : ""; }, bad ? 6000 : 2200);
+  }
+
+  // ------------------------------------------------------------ reglages memorises
+  var root, PREFIX;
+  function store(k, v) { try { localStorage.setItem(PREFIX + k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(PREFIX + k); } catch (e) { return null; } }
+  function restore() {
+    $$("[data-k]", root).forEach(function (el) {
+      var v = load(el.dataset.k);
+      if (v === null || el.tagName === "SELECT" && el.id) return;      // listes dynamiques : restaurees apres chargement
+      if (el.type === "checkbox") el.checked = v === "1"; else el.value = v;
+    });
+    $$("[data-k]", root).forEach(function (el) {
+      var save = function () { store(el.dataset.k, el.type === "checkbox" ? (el.checked ? "1" : "0") : el.value); paletteVars(); };
+      el.addEventListener("change", save);
+      if (el.type === "color" || el.tagName === "TEXTAREA" || el.type === "text") el.addEventListener("input", save);
+    });
+    paletteVars();
+  }
+  function paletteVars() {
+    ["c1", "c2", "acc"].forEach(function (k) {
+      var el = $('[data-k="' + k + '"]', root);
+      if (el) document.documentElement.style.setProperty("--" + k, el.value);
+    });
+  }
+  function hex2rgb(h) {
+    h = h.replace("#", "");
+    return [parseInt(h.substr(0, 2), 16) / 255, parseInt(h.substr(2, 2), 16) / 255, parseInt(h.substr(4, 2), 16) / 255].map(function (x) { return Math.round(x * 1000) / 1000; });
+  }
+  function gather(extra) {
+    var p = {};
+    $$("[data-k]", root).forEach(function (el) {
+      var k = el.dataset.k, v;
+      if (el.type === "checkbox") v = el.checked;
+      else if (el.type === "color") v = hex2rgb(el.value);
+      else if (el.type === "number") v = parseFloat(el.value);
+      else if (el.tagName === "SELECT" && el.dataset.val) v = parseInt(el.value, 10);
+      else if (el.tagName === "SELECT" && el.id) v = el.selectedIndex;
+      else v = el.value;
+      p[k] = v;
+    });
+    if (p.text !== undefined) p.lines = p.text.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (p.sp0n !== undefined) {
+      p.speakers = [0, 1, 2, 3].map(function (i) { return { name: p["sp" + i + "n"], col: p["sp" + i + "c"] }; });
+    }
+    if (extra) for (var k in extra) p[k] = extra[k];
+    return p;
+  }
+
+  // ------------------------------------------------------------ AFTER EFFECTS (v5.6 : bibliotheque unique)
+  // catalogue : a = action MKX, n = nom, c = categorie, k = mots de recherche, img = apercu tire des videos de reference,
+  // v = video du passage d'origine, arg = parametres fixes, sel = demande un calque selectionne
+  var FX = [
+    // texte & sous-titres
+    { a: "soustitres", n: "Sous-titres (depuis le Texte)", c: "texte", k: "subtitle shorts pop mot a mot machine" },
+    { a: "srt", n: "Importer un .srt", c: "texte", k: "sous-titres fichier premiere" },
+    { a: "chapitre", n: "Étiquette chapitre (coin)", c: "texte", k: "jour pov titre coin" },
+    { a: "titre", n: "Grand titre centré", c: "texte", k: "titre bandes" },
+    { a: "impact", n: "Mot impact / onomatopée", c: "texte", k: "boum bam quoi eclat bd", img: "38" },
+    { a: "carte", n: "Carte commentaire", c: "texte", k: "viewer message callout" },
+    { a: "musique", n: "Crédit musique", c: "texte", k: "titre artiste son" },
+    { a: "filigrane", n: "Filigrane (pseudo)", c: "texte", k: "watermark" },
+    { a: "titreligne", n: "Titre + ligne", c: "texte", k: "titre trait souligne" },
+    { a: "titre3d", n: "Titre 3D (relief)", c: "texte", k: "extrude relief victoire" },
+    { a: "v2_motpause", n: "Mot de transition", c: "texte", k: "carton mot etiquette", img: "16" },
+    { a: "v2_craie", n: "Texte à la craie", c: "texte", k: "tableau ecriture", img: "24" },
+    { a: "v2_titrederriere", n: "Titre derrière le perso", c: "texte", k: "titre perso derriere", img: "29", sel: 1 },
+    { a: "v2_spoil", n: "Badge d'avertissement", c: "texte", k: "spoil attention danger", img: "27" },
+    { a: "v2_fin", n: "Carte de fin", c: "texte", k: "outro credits fin nom", img: "37" },
+    // animer un calque
+    { a: "pop", n: "Pop", c: "calque", k: "elastique apparition", sel: 1 },
+    { a: "glisse", n: "Glisser depuis un bord", c: "calque", k: "slide entree", sel: 1 },
+    { a: "flotte", n: "Flottement", c: "calque", k: "idle float", sel: 1 },
+    { a: "secousse", n: "Secousse", c: "calque", k: "shake impact tremble", sel: 1 },
+    { a: "punch", n: "Zoom punch", c: "calque", k: "zoom rapide", sel: 1 },
+    { a: "kenburns", n: "Zoom lent", c: "calque", k: "ken burns", sel: 1 },
+    { a: "neon", n: "Néon", c: "calque", k: "halo glow", sel: 1 },
+    { a: "reflet", n: "Reflet lumineux", c: "calque", k: "shine brillance", sel: 1 },
+    { a: "rvb", n: "Séparation RVB", c: "calque", k: "rgb aberration chromatique", sel: 1 },
+    { a: "v2_aura", n: "Aura d'énergie", c: "calque", k: "flammes aura pouvoir", img: "06", sel: 1 },
+    { a: "v2_eclat", n: "Éclat d'étoile", c: "calque", k: "scintillement brille", img: "30" },
+    { a: "v2_reaction", n: "Réaction de perso", c: "calque", k: "perso surgit bulle", img: "20", sel: 1 },
+    // transitions
+    { a: "whip", n: "Whip", c: "trans", k: "balayage flou mouvement" },
+    { a: "volet", n: "Volet 2 couleurs", c: "trans", k: "wipe" },
+    { a: "flash", n: "Flash", c: "trans", k: "blanc bloom" },
+    { a: "glitch", n: "Glitch", c: "trans", k: "bug numerique" },
+    { a: "pixel", n: "Pixel", c: "trans", k: "mosaique" },
+    { a: "zoomradial", n: "Zoom traversant", c: "trans", k: "zoom radial blur" },
+    { a: "tourbillon", n: "Tourbillon", c: "trans", k: "spin rotation" },
+    { a: "v2_carres", n: "Carrés de pixels", c: "trans", k: "blocs squares", img: "35" },
+    { a: "v2_trainee", n: "Traînée de lumière", c: "trans", k: "light streak", img: "36" },
+    // fonds & looks
+    { a: "fond", arg: { type: "Damier" }, n: "Fond damier", c: "fonds", k: "fond anime motif", css: "damier" },
+    { a: "fond", arg: { type: "Rayures" }, n: "Fond rayures", c: "fonds", k: "fond anime motif", css: "rayures" },
+    { a: "fond", arg: { type: "Pois" }, n: "Fond pois", c: "fonds", k: "fond anime motif", css: "pois" },
+    { a: "fond", arg: { type: "Grille" }, n: "Fond grille", c: "fonds", k: "fond anime motif", css: "grille" },
+    { a: "fond", arg: { type: "Rayons" }, n: "Fond rayons", c: "fonds", k: "fond anime motif sunburst", css: "rayons" },
+    { a: "fond", arg: { type: "Damier etoiles" }, n: "Fond damier étoiles", c: "fonds", k: "fond trame etoiles", img: "11" },
+    { a: "look", n: "Look (réglages)", c: "fonds", k: "etalonnage couleur vhs film n&b meme" },
+    { a: "v2_papier", n: "Papier déchiré", c: "fonds", k: "archive cadre papier", img: "33" },
+    { a: "v2_vieilecran", n: "Vieil écran", c: "fonds", k: "crt tv scanlines", img: "34" },
+    { a: "v2_code", n: "Pluie de code", c: "fonds", k: "matrix hacker", img: "32" },
+    // cadres & mises en page
+    { a: "fenetre", n: "Fenêtre OS", c: "cadres", k: "cam exe windows", sel: 1 },
+    { a: "cartecadre", n: "Carte arrondie + ombre", c: "cadres", k: "cadre arrondi", sel: 1 },
+    { a: "sticker", n: "Contour sticker", c: "cadres", k: "autocollant contour blanc png", sel: 1 },
+    { a: "split", n: "Écran partagé", c: "cadres", k: "split 2 calques", sel: 1 },
+    { a: "grille", n: "Grille (plein écran / appel)", c: "cadres", k: "grid webcam appel video", img: "13", sel: 1 },
+    { a: "pip", n: "Incrustation (coin)", c: "cadres", k: "pip picture", sel: 1 },
+    { a: "cine", n: "Bandes cinéma", c: "cadres", k: "letterbox" },
+    { a: "blurfill", n: "Fond flou 16:9 > 9:16", c: "cadres", k: "vertical shorts", sel: 1 },
+    { a: "remplir", n: "Remplir l'écran", c: "cadres", k: "fit fill", sel: 1 },
+    { a: "largeur", n: "Ajuster en largeur", c: "cadres", k: "fit width", sel: 1 },
+    { a: "v2_cases", n: "Cases de manga", c: "cadres", k: "panels bd", img: "12", sel: 1 },
+    { a: "v2_parole", n: "Celui qui parle", c: "cadres", k: "speaker cadre vert", img: "14", sel: 1 },
+    // reactions, manga & annotations
+    { a: "v2_emote_colere", n: "Emote colère", c: "react", k: "veine anger", img: "07" },
+    { a: "v2_emote_sueur", n: "Emote sueur", c: "react", k: "goutte", img: "07" },
+    { a: "v2_emote_etoiles", n: "Emote étoiles", c: "react", k: "yeux", img: "07" },
+    { a: "v2_emote_rougir", n: "Emote rougir", c: "react", k: "joues blush", img: "07" },
+    { a: "v2_emote_exclamation", n: "Emote !", c: "react", k: "exclamation", img: "07" },
+    { a: "v2_emote_question", n: "Emote ?", c: "react", k: "question", img: "07" },
+    { a: "v2_emote_choc", n: "Emote choc", c: "react", k: "surprise traits", img: "07" },
+    { a: "v2_bulle_ronde", n: "Bulle ronde", c: "react", k: "bd dialogue", img: "09" },
+    { a: "v2_bulle_cri", n: "Bulle cri", c: "react", k: "bd etoile", img: "09" },
+    { a: "v2_bulle_pensee", n: "Bulle pensée", c: "react", k: "bd nuage", img: "09" },
+    { a: "v2_menace", n: "Menace (ゴゴゴ)", c: "react", k: "jojo manga", img: "08" },
+    { a: "lignes", n: "Lignes de vitesse", c: "react", k: "manga speed lines" },
+    { a: "confettis", n: "Confettis", c: "react", k: "explosion fete" },
+    { a: "etincelles", n: "Étincelles", c: "react", k: "explosion sparks" },
+    { a: "v2_fumee", n: "Nuage de fumée", c: "react", k: "pouf smoke", img: "31" },
+    { a: "vitre", n: "Vitre brisée", c: "react", k: "verre casse" },
+    { a: "v2_lunettes", n: "Lunettes de soleil", c: "react", k: "deal with it meme", img: "21" },
+    { a: "cercle", n: "Cercle dessiné", c: "react", k: "entourer annotation" },
+    { a: "fleche", n: "Flèche (dessinée / étiquette)", c: "react", k: "annotation pointer", img: "28" },
+    { a: "projecteur", n: "Projecteur", c: "react", k: "spotlight focus" },
+    { a: "censurepixel", n: "Censure pixel", c: "react", k: "flouter cacher" },
+    { a: "censureflou", n: "Censure flou", c: "react", k: "flouter cacher" },
+    { a: "censurenoir", n: "Censure noire", c: "react", k: "cacher bande" },
+    { a: "arret", n: "Arrêt sur image + nom", c: "react", k: "freeze frame", sel: 1 },
+    { a: "coche", n: "Coche", c: "react", k: "valide check" },
+    { a: "croix", n: "Croix", c: "react", k: "faux erreur" },
+    // jeux video
+    { a: "v2_hudcombat", n: "Interface de combat rétro", c: "jeux", k: "street fighter hud vie", img: "01" },
+    { a: "v2_ecrantitre", n: "Écran titre rétro", c: "jeux", k: "press start", img: "02" },
+    { a: "v2_challenger", n: "Arrivée d'un challenger", c: "jeux", k: "nouveau challenger", img: "03" },
+    { a: "v2_combo", n: "Compteur de combo", c: "jeux", k: "hits", img: "04" },
+    { a: "v2_victoire", n: "VICTOIRE / DÉFAITE", c: "jeux", k: "win lose", img: "05" },
+    { a: "vs", n: "Écran VS", c: "jeux", k: "versus duel" },
+    // stream & reseaux
+    { a: "chat", n: "Chat qui défile", c: "stream", k: "twitch messages" },
+    { a: "chatsolo", n: "Messages un par un", c: "stream", k: "chat bulle" },
+    { a: "v2_alerte", n: "Alerte d'abonnement", c: "stream", k: "sub follow notification", img: "17" },
+    { a: "v2_publication", n: "Carte de profil", c: "stream", k: "reseau social abonnes", img: "25" },
+    { a: "v2_stats", n: "Carte de statistiques", c: "stream", k: "barres pourcentage", img: "26" },
+    { a: "v2_sequence", n: "Carte de séquence", c: "stream", k: "cadeau titre segment", img: "15" },
+    { a: "v2_recap", n: "Récapitulatif", c: "stream", k: "resume fin", img: "18" },
+    { a: "v2_generique", n: "Générique sur le côté", c: "stream", k: "credits streameurs", img: "19" },
+    { a: "progression", n: "Barre de progression", c: "stream", k: "progress" },
+    { a: "epingle", n: "Épingle de lieu", c: "stream", k: "localisation map pin" },
+    { a: "v2_trajet", n: "Trajet sur une carte", c: "stream", k: "map route voyage", img: "23" }
+  ];
+  function fxId(f) { return f.a + (f.arg ? ":" + f.arg.type : ""); }
+  function fxById(id) { for (var i = 0; i < FX.length; i++) if (fxId(FX[i]) === id) return FX[i]; return null; }
+  function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+  function getList(k) { try { return JSON.parse(load(k) || "[]"); } catch (e) { return []; } }
+  function setList(k, a) { store(k, JSON.stringify(a)); }
+
+  function runAct(act, extra, label, btn) {
+    var p = gather(extra);
+    if (btn) btn.classList.add("busy");
+    evalScript("MKX_run(" + JSON.stringify(act) + "," + JSON.stringify(JSON.stringify(p)) + ")", function (r) {
+      if (btn) btn.classList.remove("busy");
+      var res = parse(r);
+      if (res.ok) toast(res.msg || ("OK : " + label + "  (Ctrl+Z pour annuler)"));
+      else toast(res.err || "Echec (aucune reponse d'After Effects).", true);
+      refreshTarget();
+    });
+  }
+  function makeCard(f) {
+    var id = fxId(f), b = document.createElement("button");
+    b.className = "fxcard"; b.dataset.id = id;
+    b.title = f.n + (f.sel ? "  (selectionne d'abord le calque)" : "");
+    var media = document.createElement("span"); media.className = "fxmedia";
+    if (f.css) { var pv = document.createElement("i"); pv.className = "pv pv-" + f.css; media.appendChild(pv); }
+    else {
+      var im = document.createElement("img"); im.alt = "";
+      var thumb = "img/thumbs/" + id.replace(/[^a-z0-9_]+/gi, "_") + ".png";
+      im.src = f.img ? "img/fx/" + f.img + ".jpg" : thumb;
+      im.onerror = function () { this.remove(); media.classList.add("noimg"); };
+      media.appendChild(im);
+      if (f.img) { var v = document.createElement("video"); v.muted = true; v.loop = true; v.setAttribute("playsinline", ""); v.preload = "none"; v.dataset.src = "img/fx/" + f.img + ".webm"; media.appendChild(v); }
+      var gl = document.createElement("span"); gl.className = "glyph"; gl.textContent = f.n.replace(/[^A-Za-z0-9ÀÉÈÊéèêàçÔô!?]/g, " ").trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join("").toUpperCase();
+      media.appendChild(gl);
+    }
+    if (f.sel) { var sb = document.createElement("span"); sb.className = "needsel"; sb.textContent = "calque"; media.appendChild(sb); }
+    var star = document.createElement("span"); star.className = "star"; star.title = "Favori"; star.textContent = "★";
+    if (getList("favs").indexOf(id) >= 0) b.classList.add("fav");
+    var nm = document.createElement("span"); nm.className = "fxname"; nm.textContent = f.n;
+    b.appendChild(media); b.appendChild(nm); b.appendChild(star);
+    star.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var fav = getList("favs"), i = fav.indexOf(id);
+      if (i >= 0) fav.splice(i, 1); else fav.unshift(id);
+      setList("favs", fav); renderStrips(); markFavs();
+    });
+    b.addEventListener("click", function () {
+      var rec = getList("recents"), i = rec.indexOf(id);
+      if (i >= 0) rec.splice(i, 1); rec.unshift(id); setList("recents", rec.slice(0, 8));
+      runAct(f.a, f.arg || null, f.n, b);
+      renderStrips();
+    });
+    var vid = media.querySelector("video");
+    if (vid) {
+      b.addEventListener("mouseenter", function () {
+        if (!vid.getAttribute("src")) vid.setAttribute("src", vid.dataset.src);
+        b.classList.add("playing"); try { var pr = vid.play(); if (pr && pr["catch"]) pr["catch"](function () {}); } catch (e) {}
+      });
+      b.addEventListener("mouseleave", function () { b.classList.remove("playing"); try { vid.pause(); vid.currentTime = 0; } catch (e) {} });
+    }
+    return b;
+  }
+  function markFavs() { var fav = getList("favs"); $$(".fxcard", root).forEach(function (b) { b.classList.toggle("fav", fav.indexOf(b.dataset.id) >= 0); }); }
+  function renderStrips() {
+    [["favs", "#favBox", "#favCards"], ["recents", "#recBox", "#recCards"]].forEach(function (s) {
+      var box = $(s[2]); box.innerHTML = "";
+      var ids = getList(s[0]).filter(function (id) { return !!fxById(id); });
+      ids.forEach(function (id) { box.appendChild(makeCard(fxById(id))); });
+      $(s[1]).hidden = !ids.length || !!$("#q").value.trim();
+    });
+  }
+  function renderLib() {
+    $$("details.cat", root).forEach(function (d) {
+      var box = d.querySelector(":scope > .cards"); if (!box) return;
+      box.innerHTML = "";
+      FX.forEach(function (f) { if (f.c === d.dataset.cat) box.appendChild(makeCard(f)); });
+    });
+    $$("details.cat", root).forEach(function (d) {
+      var n = d.querySelectorAll(":scope > .cards > .fxcard").length, s = d.querySelector(":scope > summary .n");
+      if (s) s.textContent = n ? " " + n : "";
+      var key = "open_" + d.dataset.cat, o = load(key);
+      if (o !== null) d.open = o === "1";
+      d.addEventListener("toggle", function () { if (!$("#q").value.trim()) store(key, d.open ? "1" : "0"); });
+    });
+    renderStrips();
+  }
+  function filterLib() {
+    var q = norm($("#q").value.trim()), any = false;
+    $$("details.cat", root).forEach(function (d) {
+      var cards = d.querySelectorAll(":scope > .cards > .fxcard"), hit = 0;
+      Array.prototype.forEach.call(cards, function (b) {
+        var f = fxById(b.dataset.id), ok = !q || norm(f.n + " " + f.k + " " + d.querySelector("summary").textContent).indexOf(q) >= 0;
+        b.hidden = !ok; if (ok) hit++;
+      });
+      var formHit = d.classList.contains("form") && q && norm(d.textContent).indexOf(q) >= 0;
+      d.hidden = !!q && !hit && !formHit;
+      if (q) d.open = hit > 0 || formHit; else { var o = load("open_" + d.dataset.cat); d.open = o === "1"; }
+      if (hit || formHit) any = true;
+    });
+    $("#noRes").hidden = !q || any;
+    renderStrips();
+  }
+  // cible : compo active + selection (le panneau indique ou l'effet va s'appliquer)
+  var tgtT = null;
+  function refreshTarget() {
+    evalScript("MKX_run('cible','{}')", function (r) {
+      var res = parse(r), el = $("#target");
+      if (!res.ok) { el.textContent = "Cible : aucune compo ouverte (clique dans une timeline)"; el.classList.add("warn"); return; }
+      el.classList.remove("warn");
+      el.textContent = "Cible : " + res.comp + "  ·  " + (res.n ? res.n + " calque" + (res.n > 1 ? "s" : "") + " sélectionné" + (res.n > 1 ? "s" : "") : "aucun calque sélectionné") + "  ·  " + res.t;
+    });
+  }
+
+  // palette : hexa, pipette, historique, palettes enregistrees
+  var NOMS = { c1: "Couleur 1", c2: "Couleur 2", acc: "Accent" };
+  var PAL_BASE = [["Violet Signal", "#1A1030", "#7B2FF7", "#FFC800"], ["Game Boy", "#0F380F", "#306230", "#9BBC0F"],
+    ["Pokémon N&B", "#151515", "#EDEDED", "#E63946"], ["Néon", "#0B0221", "#FF2BD6", "#00F0FF"], ["Monochrome", "#111111", "#5A5A5A", "#FFFFFF"]];
+  function colIn(k) { return $('[data-k="' + k + '"]', root); }
+  function hexShow(k) { var s = colIn(k), h = $('[data-hex="' + k + '"]', root); if (s && h) h.value = s.value.toUpperCase(); }
+  function pushHist(v) {
+    v = v.toUpperCase(); var h = getList("colhist"), i = h.indexOf(v);
+    if (i >= 0) h.splice(i, 1); h.unshift(v); setList("colhist", h.slice(0, 12)); renderHist();
+  }
+  function hexSet(k, v, noHist) {
+    var s = colIn(k); if (!s) return;
+    s.value = v.toLowerCase(); s.dispatchEvent(new Event("change")); hexShow(k);
+    if (!noHist) pushHist(v);
+  }
+  var PIPK = "acc";
+  function renderHist() {
+    var box = $("#colHist"); box.innerHTML = "";
+    getList("colhist").forEach(function (v) {
+      var c = document.createElement("button"); c.className = "chip"; c.style.background = v; c.title = v + " : clic = l'appliquer a " + NOMS[PIPK];
+      c.addEventListener("click", function () { hexSet(PIPK, v); toast(NOMS[PIPK] + " = " + v); });
+      box.appendChild(c);
+    });
+  }
+  function palAll() { var u = {}; try { u = JSON.parse(load("palettes") || "{}"); } catch (e) {} var a = PAL_BASE.slice(); for (var k in u) a.push([k, u[k][0], u[k][1], u[k][2], 1]); return a; }
+  function renderPals(keep) {
+    var s = $("#palSel"); s.innerHTML = "<option value=''>(choisir...)</option>";
+    palAll().forEach(function (p) { var o = document.createElement("option"); o.value = p[0]; o.textContent = p[0] + (p[4] ? "" : "  (fournie)"); s.appendChild(o); });
+    s.value = keep || "";
+  }
+  function setupPalette() {
+    ["c1", "c2", "acc"].forEach(function (k) {
+      var s = colIn(k), h = $('[data-hex="' + k + '"]', root), b = $('[data-pip="' + k + '"]', root);
+      s.addEventListener("input", function () { hexShow(k); });
+      s.addEventListener("change", function () { PIPK = k; });
+      h.addEventListener("change", function () {
+        var v = this.value.trim().replace(/^#/, "");
+        if (/^[0-9a-fA-F]{3}$/.test(v)) v = v.charAt(0) + v.charAt(0) + v.charAt(1) + v.charAt(1) + v.charAt(2) + v.charAt(2);
+        if (!/^[0-9a-fA-F]{6}$/.test(v)) { toast("Code hexa invalide : 6 caractères 0-9 / A-F (ex. #FFD11A).", true); hexShow(k); return; }
+        hexSet(k, "#" + v); toast(NOMS[k] + " = #" + v.toUpperCase());
+      });
+      b.addEventListener("click", function () { pipette(k); });
+      $('[data-sw="' + k + '"]', root).addEventListener("click", function () { PIPK = k; renderHist(); });
+      hexShow(k);
+    });
+    renderHist(); renderPals();
+    $("#palSel").addEventListener("change", function () {
+      var n = this.value; if (!n) return;
+      palAll().forEach(function (p) { if (p[0] === n) { hexSet("c1", p[1], 1); hexSet("c2", p[2], 1); hexSet("acc", p[3], 1); toast("Palette " + n + " appliquée"); } });
+    });
+    $("#palSave").addEventListener("click", function () {
+      var n = $("#palName").value.trim() || ("Palette " + (Object.keys(JSON.parse(load("palettes") || "{}")).length + 1));
+      var u = {}; try { u = JSON.parse(load("palettes") || "{}"); } catch (e) {}
+      u[n] = [colIn("c1").value.toUpperCase(), colIn("c2").value.toUpperCase(), colIn("acc").value.toUpperCase()];
+      store("palettes", JSON.stringify(u)); renderPals(n); toast("Palette « " + n + " » enregistrée");
+    });
+    $("#palDel").addEventListener("click", function () {
+      var n = $("#palSel").value, u = {}; try { u = JSON.parse(load("palettes") || "{}"); } catch (e) {}
+      if (!n || !u[n]) { toast("Choisis une de TES palettes (les palettes fournies ne se suppriment pas).", true); return; }
+      delete u[n]; store("palettes", JSON.stringify(u)); renderPals(); toast("Palette « " + n + " » supprimée");
+    });
+    $("#pipRead").addEventListener("click", function () { pipetteAE(PIPK); });
+    $("#pipCancel").addEventListener("click", function () { evalScript("MKX_run('pipetteAnnule','{}')"); $("#pipStep").hidden = true; });
+  }
+  // pipette : 1) pipette de l'ecran (Chromium, 1 clic, n'importe ou sur l'ecran) si disponible
+  //           2) sinon pipette native d'After Effects via un calque d'aide (lit l'image affichee, effets compris)
+  function pipette(k) {
+    PIPK = k; renderHist();
+    if (window.EyeDropper) {
+      try {
+        new window.EyeDropper().open().then(function (r) { if (r && r.sRGBHex) { hexSet(k, r.sRGBHex); toast(NOMS[k] + " = " + r.sRGBHex.toUpperCase()); } })["catch"](function () {});
+        return;
+      } catch (e) {}
+    }
+    pipetteAE(k);
+  }
+  function pipetteAE(k) {
+    evalScript("MKX_run('pipette','{}')", function (r) {
+      var res = parse(r);
+      if (!res.ok) { toast(res.err || "Pipette indisponible.", true); return; }
+      if (res.step === 1) { $("#pipMsg").textContent = res.msg; $("#pipStep").hidden = false; return; }
+      $("#pipStep").hidden = true;
+      if (res.hex) { hexSet(k, res.hex); toast(NOMS[k] + " = " + res.hex); }
+    });
+  }
+  // preréglages : tous les champs data-k
+  function presetsAll() { try { return JSON.parse(load("presets") || "{}"); } catch (e) { return {}; } }
+  function renderPresets(keep) {
+    var s = $("#preSel"), o = presetsAll(); s.innerHTML = "<option value=''>(choisir...)</option>";
+    Object.keys(o).forEach(function (n) { var op = document.createElement("option"); op.value = n; op.textContent = n; s.appendChild(op); });
+    s.value = keep || "";
+  }
+  function setupPresets() {
+    renderPresets();
+    $("#preSel").addEventListener("change", function () {
+      var n = this.value, o = presetsAll()[n]; if (!o) return;
+      $$("[data-k]", root).forEach(function (el) {
+        var v = o[el.dataset.k]; if (v === undefined || (el.tagName === "SELECT" && el.id)) return;
+        if (el.type === "checkbox") el.checked = !!v; else el.value = v;
+        el.dispatchEvent(new Event("change"));
+      });
+      ["c1", "c2", "acc"].forEach(hexShow); toast("Preréglage « " + n + " » chargé");
+    });
+    $("#preSave").addEventListener("click", function () {
+      var n = $("#preName").value.trim() || $("#preSel").value || ("Réglage " + (Object.keys(presetsAll()).length + 1));
+      var o = presetsAll(), v = {};
+      $$("[data-k]", root).forEach(function (el) { if (el.tagName === "SELECT" && el.id) return; v[el.dataset.k] = el.type === "checkbox" ? el.checked : el.value; });
+      o[n] = v; store("presets", JSON.stringify(o)); renderPresets(n); toast("Preréglage « " + n + " » enregistré");
+    });
+    $("#preDel").addEventListener("click", function () {
+      var n = $("#preSel").value, o = presetsAll(); if (!n || !o[n]) { toast("Choisis d'abord un preréglage.", true); return; }
+      delete o[n]; store("presets", JSON.stringify(o)); renderPresets(); toast("Preréglage « " + n + " » supprimé");
+    });
+  }
+
+  function bootAE() {
+    root = $("#ae"); PREFIX = "mk.ae."; root.hidden = false;
+    restore();
+    var file = extPath + "/host/VioletCypher.jsx";
+    evalScript("$.global.MK_HEADLESS=true; try{$.evalFile(new File(" + JSON.stringify(file) + "));}catch(e){} (typeof MKX_run=='function')?MKX_version():'ERR'", function (r) {
+      if (!r || r === "ERR" || r === "EvalScript error.") { toast("Violet Cypher : impossible de charger le script hote (" + file + ")", true); return; }
+      $("#ver").textContent = "v" + r;
+      lib("libList");
+      pk("pkList");
+      refreshTarget();
+    });
+    renderLib();
+    $("#q").addEventListener("input", filterLib);
+    $("#q").addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { this.value = ""; filterLib(); }
+      if (e.key === "Enter") { var b = $("details.cat .fxcard:not([hidden])", root); if (b) b.click(); }
+    });
+    // tiroirs palette / preréglages (etat memorise)
+    [["#bPal", "#dPal", "dPal"], ["#bPre", "#dPre", "dPre"]].forEach(function (t) {
+      var d = $(t[1]), v = load(t[2]); if (v !== null) d.hidden = v !== "1";
+      $(t[0]).classList.toggle("on", !d.hidden);
+      $(t[0]).addEventListener("click", function () { d.hidden = !d.hidden; store(t[2], d.hidden ? "0" : "1"); $(t[0]).classList.toggle("on", !d.hidden); });
+    });
+    setupPalette();
+    setupPresets();
+    // cible : actualisee au survol du panneau (pas de sondage permanent)
+    root.addEventListener("mouseenter", function () { clearTimeout(tgtT); tgtT = setTimeout(refreshTarget, 120); });
+    // boutons des formulaires (RPG, Pokemon, Evolution, Export) : meme circuit que les cartes
+    $$("[data-act]", root).forEach(function (b) {
+      b.addEventListener("click", function () { runAct(b.dataset.act, b.dataset.arg ? JSON.parse(b.dataset.arg) : null, b.textContent.trim(), b); });
+    });
+    $("#bThumbs").addEventListener("click", function () {
+      var acts = FX.filter(function (f) { return !f.css; }).map(function (f) { return { id: fxId(f).replace(/[^a-z0-9_]+/gi, "_"), a: f.a, arg: f.arg || null, sel: !!f.sel }; });
+      var b = this; b.classList.add("busy"); toast("Génération des aperçus... (1 à 3 min, ne touche pas à AE)");
+      evalScript("MKX_run('apercus'," + JSON.stringify(JSON.stringify(gather({ acts: acts }))) + ")", function (r) {
+        b.classList.remove("busy");
+        var res = parse(r);
+        if (!res.ok) { toast(res.err || "Échec de la génération.", true); return; }
+        toast(res.msg); renderLib(); filterLib();
+      });
+    });
+    $$("[data-lib]", root).forEach(function (b) { b.addEventListener("click", function () { lib(b.dataset.lib); }); });
+    // Pokemon : recherche dans le catalogue de tes packs
+    $$("[data-pk]", root).forEach(function (b) { b.addEventListener("click", function () { pk(b.dataset.pk); }); });
+    var pkT = {};
+    [["qO", "pko"], ["qJ", "pkj"]].forEach(function (a) {
+      $("#" + a[0]).addEventListener("input", function () {
+        clearTimeout(pkT[a[0]]);
+        pkT[a[0]] = setTimeout(function () { pkSearch(a[1], $("#" + a[0]).value); }, 180);
+      });
+      $("#" + a[1]).addEventListener("change", function () { var s = $("#" + a[1]); store(a[1] + "_label", s.options[s.selectedIndex] ? s.options[s.selectedIndex].text : ""); pkThumbs(); });
+    });
+    ["pkter", "pkplat"].forEach(function (id) { $("#" + id).addEventListener("change", function () { store(id + "_i", String($("#" + id).selectedIndex)); pkThumbs(); }); });
+    $$("#pkTabs button").forEach(function (b) { b.addEventListener("click", function () { pkCat(+b.dataset.cat); }); });
+    $('[data-k="pkdlgmode"]', root).addEventListener("change", function () { pkTexte(parseInt(load("pkcat") || "0", 10)); });
+    $("#pkstyle").addEventListener("change", function () {
+      var s = $("#pkstyle"); pk("pkList", { style: s.value, reload: true, max: 5000 });
+      toast("Style des sprites : " + s.options[s.selectedIndex].text);
+    });
+    pkCat(parseInt(load("pkcat") || "0", 10));
+    ["pa", "pb"].forEach(function (id) {
+      $("#" + id).addEventListener("change", function () {
+        var sel = $("#" + id), name = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : "";
+        store(id + "_name", name);
+        var n = $(id === "pa" ? "#na" : "#nb"); n.value = name.toUpperCase(); store(id === "pa" ? "na" : "nb", n.value);
+      });
+    });
+    $("#ter").addEventListener("change", function () { var s = $("#ter"); store("ter_name", s.options[s.selectedIndex].text); });
+  }
+
+  function fillSelect(sel, items, keep) {
+    sel.innerHTML = "";
+    items.forEach(function (t, i) { var o = document.createElement("option"); o.textContent = t; o.value = i; sel.appendChild(o); });
+    if (!items.length) { var o = document.createElement("option"); o.textContent = "(vide : mets des PNG dans Persos)"; sel.appendChild(o); }
+    var i = items.indexOf(keep); sel.selectedIndex = i >= 0 ? i : 0;
+  }
+  function lib(action) {
+    evalScript("MKX_run(" + JSON.stringify(action) + ",'{}')", function (r) {
+      var res = parse(r);
+      if (!res.ok) { if (res.err) toast(res.err, true); return; }
+      if (!res.persos) return;
+      $("#libPath").textContent = res.root; $("#libPath").title = res.root;
+      fillSelect($("#pa"), res.persos, load("pa_name") || res.persos[0]);
+      fillSelect($("#pb"), res.persos, load("pb_name") || res.persos[1]);
+      var ter = res.terrainNames.concat(res.terrains.map(function (t) { return "Image : " + t; }));
+      fillSelect($("#ter"), ter, load("ter_name") || "Prairie");
+      if (!$("#na").value && res.persos.length) $("#na").value = $("#pa").options[$("#pa").selectedIndex].text.toUpperCase();
+      if (!$("#nb").value && res.persos.length) $("#nb").value = $("#pb").options[$("#pb").selectedIndex].text.toUpperCase();
+      if (action !== "libList") toast(res.persos.length + " perso(s), " + res.terrains.length + " terrain(s) image");
+    });
+  }
+
+  function pkFillSel(sel, items, keepLabel) {
+    sel.innerHTML = "";
+    items.forEach(function (it) { var o = document.createElement("option"); o.textContent = it.label; o.value = it.i; if (it.png) o.dataset.png = it.png; sel.appendChild(o); });
+    if (!items.length) { var o = document.createElement("option"); o.textContent = "(aucun resultat)"; o.value = -1; sel.appendChild(o); }
+    var k = -1; items.forEach(function (it, i) { if (it.label === keepLabel) k = i; });
+    sel.selectedIndex = k >= 0 ? k : 0;
+  }
+  function pkSearch(id, q) {
+    evalScript("MKX_run('pkList'," + JSON.stringify(JSON.stringify({ q: q, max: 5000 })) + ")", function (r) {
+      var res = parse(r); if (!res.ok) return;
+      pkFillSel($("#" + id), res.items, load(id + "_label"));
+      pkThumbs();
+    });
+  }
+  // vignettes : PNG fixe du catalogue (jamais le GIF), plateforme choisie
+  var PKROOT = "", PLATF = [];
+  function fileUrl(rel) { return rel ? encodeURI("file:///" + (PKROOT + "/" + rel).replace(/\\/g, "/")).replace(/#/g, "%23") : ""; }
+  function setThumb(img, rel) { if (rel) img.setAttribute("src", fileUrl(rel)); else img.removeAttribute("src"); }
+  function pkThumbs() {
+    ["pko", "pkj"].forEach(function (id, k) {
+      var s = $("#" + id), o = s.options[s.selectedIndex];
+      setThumb($(k ? "#thJ" : "#thO"), o && o.dataset.png ? o.dataset.png : "");
+    });
+    var pi = $("#pkplat").selectedIndex;
+    setThumb($("#thP"), pi > 0 ? PLATF[pi - 1] : "");
+  }
+  // sous-categories Pokemon : Combat / Evolution / Individuel / Interface
+  var PKLAB = [["Adversaire", "Joueur", "adv.", "joueur"], ["D\u00e9part", "Arriv\u00e9e", "d\u00e9part", "arriv\u00e9e"],
+    ["Pok\u00e9mon (face)", "Pok\u00e9mon (dos)", "face", "dos"], ["Adversaire", "Joueur", "adv.", "joueur"]];
+  // texte des boites (combat / evolution) : champs visibles en mode Personnalisee, exemples selon l'onglet
+  var PKTXT = [
+    { b1: "... entre en scene !", b2: "A toi de jouer, ... !", n1: "Nom adversaire", n2: "Nom joueur" },
+    { b1: "Hein ? ... se met a briller...", b2: "... est devenu ... !", n1: "Nom depart", n2: "Nom arrivee" }
+  ];
+  function pkTexte(k) {
+    var m = $('[data-k="pkdlgmode"]', root), perso = $("#pkdlgperso");
+    if (!m || !perso) return;
+    perso.hidden = m.value !== "texte";
+    var t = PKTXT[k === 1 ? 1 : 0];
+    $("#pkb1").placeholder = t.b1; $("#pkb2").placeholder = t.b2;
+    $("#labN1").textContent = t.n1; $("#labN2").textContent = t.n2;
+  }
+  function pkCat(k) {
+    k = (k >= 0 && k < 4) ? k : 0;
+    pkTexte(k);
+    $$("#pkTabs button").forEach(function (b) { b.classList.toggle("on", +b.dataset.cat === k); });
+    $$('[data-pane="pk"] [data-cats]').forEach(function (el) { el.classList.toggle("hid", el.dataset.cats.split(" ").indexOf(String(k)) < 0); });
+    $("#labO").textContent = PKLAB[k][0]; $("#labJ").textContent = PKLAB[k][1];
+    $$(".shO").forEach(function (e) { e.textContent = PKLAB[k][2]; }); $$(".shJ").forEach(function (e) { e.textContent = PKLAB[k][3]; });
+    store("pkcat", String(k));
+  }
+  function pk(action, prm) {
+    evalScript("MKX_run(" + JSON.stringify(action) + "," + JSON.stringify(JSON.stringify(prm || {})) + ")", function (r) {
+      var res = parse(r);
+      if (!res.ok) { if (res.err) toast(res.err, true); $("#pkPath").textContent = "Catalogue introuvable : verifie Bureau\\Violet Cypher\\2 - Bibliotheque (ou bouton Dossier...)"; return; }
+      if (!res.items) return;
+      if (res.style && $("#pkstyle")) $("#pkstyle").value = res.style;
+      $("#pkPath").textContent = res.root + "  (" + res.total + " Pokemon)"; $("#pkPath").title = res.root;
+      PKROOT = res.root; PLATF = res.platFiles || [];
+      pkFillSel($("#pko"), res.items, load("pko_label"));
+      pkFillSel($("#pkj"), res.items, load("pkj_label"));
+      var t = ["Auto (herbe / fond evolution)"].concat(res.terrains), pl = ["(aucune : deja dans le terrain)"].concat(res.plats);
+      [["pkter", t], ["pkplat", pl]].forEach(function (a) {
+        var sel = $("#" + a[0]); sel.innerHTML = "";
+        a[1].forEach(function (x) { var o = document.createElement("option"); o.textContent = x; sel.appendChild(o); });
+        var i = parseInt(load(a[0] + "_i") || "0", 10); sel.selectedIndex = (i >= 0 && i < a[1].length) ? i : 0;
+      });
+      pkThumbs();
+      if (action !== "pkList") toast(res.total + " Pokemon, " + res.terrains.length + " terrains");
+    });
+  }
+
+  // ------------------------------------------------------------ PREMIERE PRO
+  var MG = { dir: "~/Downloads/Violet_Signal/Premiere/MOGRT", lut: "~/Downloads/Violet_Signal/Premiere/LUTs", files: [] };
+  function bootPP() {
+    root = $("#pp"); PREFIX = "mk.pp."; root.hidden = false;
+    restore();
+    MG.dir = load("mgdir") || MG.dir; MG.lut = load("lutdir") || MG.lut;
+    var file = extPath + "/host/ppro.jsx";
+    evalScript("try{$.evalFile(new File(" + JSON.stringify(file) + "));}catch(e){} (typeof MKP_list=='function')?'OK':'ERR'", function (r) {
+      if (r !== "OK") { toast("Violet Cypher : impossible de charger le script hote Premiere.", true); return; }
+      listMogrt();
+    });
+    $("#lutDir").textContent = "LUT : " + MG.lut;
+    $("#q").addEventListener("input", renderMogrt);
+    $("#fmt").addEventListener("change", renderMogrt);
+    $("#mgRefresh").addEventListener("click", listMogrt);
+    $("#mgOpen").addEventListener("click", function () { evalScript("MKP_open(" + JSON.stringify(MG.dir) + ")"); });
+    $("#mgChoose").addEventListener("click", function () {
+      evalScript('MKP_choose("Dossier des modeles .mogrt")', function (r) { var res = parse(r); if (res.ok) { MG.dir = res.dir; store("mgdir", MG.dir); listMogrt(); } });
+    });
+    $("#lutChoose").addEventListener("click", function () {
+      evalScript('MKP_choose("Dossier des LUT .cube")', function (r) { var res = parse(r); if (res.ok) { MG.lut = res.dir; store("lutdir", MG.lut); $("#lutDir").textContent = "LUT : " + MG.lut; } });
+    });
+    $("#lutInstall").addEventListener("click", function () {
+      evalScript("MKP_luts(" + JSON.stringify(MG.lut) + ")", function (r) { var res = parse(r); toast(res.ok ? res.msg : (res.err || "Echec"), !res.ok); });
+    });
+  }
+  function listMogrt() {
+    evalScript("MKP_list(" + JSON.stringify(MG.dir) + ")", function (r) {
+      var res = parse(r);
+      if (!res.ok) { toast(res.err || "Lecture du dossier impossible", true); return; }
+      MG.files = res.files || [];
+      $("#mgDir").textContent = "MOGRT : " + res.dir; $("#mgDir").title = res.dir;
+      renderMogrt();
+      if (!MG.files.length) toast("Aucun modele : genere le pack depuis After Effects (onglet Premiere du panneau).", true);
+    });
+  }
+  function renderMogrt() {
+    var q = $("#q").value.trim().toLowerCase(), fmt = $("#fmt").value, box = $("#mogrts"), last = "";
+    box.innerHTML = "";
+    MG.files.filter(function (n) {
+      return (!q || n.toLowerCase().indexOf(q) >= 0) && (!fmt || n.indexOf(fmt) >= 0);
+    }).forEach(function (n) {
+      var m = n.match(/^(?:MK )?(.*?)(?: (16x9|9x16))?$/), label = m[1], f = m[2] || "";
+      var grp = label.split(" ")[0];
+      if (grp !== last) { var g = document.createElement("div"); g.className = "group"; g.textContent = grp; box.appendChild(g); last = grp; }
+      var b = document.createElement("button");
+      b.innerHTML = "<span></span>" + (f ? "<em>" + f.replace("x", ":") + "</em>" : "");
+      b.firstChild.textContent = label;
+      b.title = "Inserer a la tete de lecture";
+      b.addEventListener("click", function () {
+        var p = gather();
+        b.classList.add("busy");
+        evalScript("MKP_insert(" + [MG.dir, n, String(p.track || 1), JSON.stringify(p)].map(function (x) { return JSON.stringify(x); }).join(",") + ")", function (r) {
+          b.classList.remove("busy");
+          var res = parse(r); toast(res.ok ? res.msg : (res.err || "Echec"), !res.ok);
+        });
+      });
+      box.appendChild(b);
+    });
+  }
+
+  // ------------------------------------------------------------ demarrage
+  if (!cep && location.hash === "#ae") host = "AEFT";   // apercu dans un navigateur
+  if (!cep && location.hash === "#pp") host = "PPRO";
+  if (host === "AEFT") bootAE();
+  else if (host === "PPRO") bootPP();
+  else $("#nohost").hidden = false;
+})();
