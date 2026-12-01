@@ -1,5 +1,15 @@
 # Violet Cypher - historique des versions
 
+## 5.9 - 01/12/2026
+- Catalogue 7 (tes presets perso) : 142 boutons dans After Effects, onglet Catalogue 7 et 5 nouvelles categories de l'extension.
+  - Apparitions : Woggle, basic, pop in/out, squish et arrivee Tahaa, rotations en boucle, slides Finzar, in/out kdo, 3D in/out, debut d'element et divers MMVA, Right / Wrong.
+  - Secousses : fenetre « Secousse camera » (20 types, intensite, duree), fenetre « Coin Finzar » (shakes x force x zoom 110-150 %, slides, effets video), shake blur, swish 01-05, zoom sur zone (point MK Zone).
+  - Textes : sous-titres MMVA (sur le texte selectionne uniquement), shakes de texte, pop Loann lettre par lettre, glow + ombre, chiffres qui defilent, fenetre « Compte a rebours » (duree, format, fin).
+  - Transitions et cadres : transitions automatiques Pinguins, smooth slide 8 directions, spin, zoom, whip, wipe lines 01-05, cadres 90 % (Shorts).
+  - Visuels : good / bad 01-05, fenetre « Carte CTA » (photo, nom, abonnes, bouton, cloche, curseur), effets video Finzar, effet rouge, lumiere 100, ombre d'affichage, turbulence Omori, shine.
+- Silhouette « ? » (C8) : chaque objet selectionne devient noir avec un « ? » a sa taille et a sa place.
+- Nouvelles extensions Premiere Pro : UltraJaune (mouvements de chibi), Infrarouge (zooms, zoom de A a B, zoom sur une zone cliquee), Ultra Bleu (effets de voix, nettoyage, vitesse d'un passage entre I et O). Apercus animes, duree et intensite reglables.
+
 ## 5.8 - 01/12/2026
 - Double-check de la 5.7 : effets SK refaits avec les poignees de Bezier exactes de l'original (Boom verifie : ecart max 0,01 point), secousse complete (13 rebonds), Pop SK ajoute ; corrections calques 3D, position en dimensions separees, cameras, echo.
 - Plans de travail relancables sans doublons ; Premiere cree les sequences sans fenetre (prereglage 1080p trouve automatiquement).

@@ -27,6 +27,16 @@ New-Item -ItemType Directory -Force $ext | Out-Null
 robocopy (Join-Path $src "extension\VioletCypher") $ext /MIR /XD thumbs /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { Write-Host "ERREUR : copie de l'extension ($LASTEXITCODE)"; exit 1 }
 Write-Host " - extension : $ext"
+# 1 bis) extensions Premiere Pro (UltraJaune, Infrarouge, Ultra Bleu)
+foreach ($e in @("UltraJaune", "Infrarouge", "UltraBleu")) {
+    $from = Join-Path $src ("extension\" + $e)
+    if (Test-Path $from) {
+        $to = Join-Path $env:APPDATA ("Adobe\CEP\extensions\" + $e)
+        robocopy $from $to /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { Write-Host "ERREUR : copie de $e ($LASTEXITCODE)"; exit 1 }
+        Write-Host " - Premiere  : $to"
+    }
+}
 if (Test-Path (Join-Path $env:APPDATA "Adobe\CEP\extensions\MotionKit")) { Write-Host "   ATTENTION : ancienne version MotionKit presente dans le meme dossier, a supprimer." }
 
 # 2) panneau ScriptUI pour chaque version d'After Effects deja lancee une fois
@@ -73,4 +83,4 @@ if ($missing) {
 
 New-Item -ItemType Directory -Force $state | Out-Null
 Set-Content -Path $verFile -Value $ver -Encoding ASCII
-Write-Host "OK : Violet Cypher $ver installe. Redemarre After Effects puis Fenetre > Extensions > Violet Cypher."
+Write-Host "OK : Violet Cypher $ver installe. Redemarre After Effects puis Fenetre > Extensions > Violet Cypher. Dans Premiere : Fenetre > Extensions > UltraJaune / Infrarouge / Ultra Bleu."
