@@ -1,5 +1,5 @@
 // =====================================================================
-//  Violet Cypher v5.6  -  kit de montage pour clips / videos YouTube
+//  Violet Cypher v5.7  -  kit de montage pour clips / videos YouTube
 //  After Effects 2023+  (export .mogrt pour Premiere Pro)
 //
 //  Principe : chaque element cree porte des controles "MK ..." dans
@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "5.6";
+    var VERSION = "5.7";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -4155,8 +4155,141 @@
         return nm;
     }
 
-    // ---- REGISTRE : [cle, nom affiche, section (0 Jeux & manga, 1 Stream & reactions, 2 Recit & finitions), fonction, aide, rangee]
-    var V2_SECTIONS = ["Jeux & manga", "Stream & reactions", "Recit & finitions"];
+    // ---- v5.7 : PLAN DE TRAVAIL After Effects : dossiers types, compos MONTAGE 16x9 / SHORTS 9x16 / MINIATURE,
+    // grille des tiers en calque guide (jamais rendue), sons essentiels importes (Assets trash). Rien n'est supprime ni deplace.
+    function planTravailAE(fps) {
+        fps = fps > 0 ? fps : 30;
+        var root = app.project.rootFolder, i, k;
+        var getF = function (parent, name) {
+            for (var j = 1; j <= app.project.numItems; j++) { var it = app.project.item(j); if (it instanceof FolderItem && it.name == name && it.parentFolder === parent) return it; }
+            var f = app.project.items.addFolder(name); f.parentFolder = parent; return f;
+        };
+        var F = {}, tree = [["01 RUSHS"], ["02 AUDIO", "MUSIQUES", "SFX"], ["03 ASSETS", "IMAGES", "CHIBIS", "TRANSITIONS"], ["04 PRECOMPS"], ["05 MONTAGE"], ["06 EXPORT"]];
+        for (i = 0; i < tree.length; i++) { F[tree[i][0]] = getF(root, tree[i][0]); for (k = 1; k < tree[i].length; k++) F[tree[i][0] + "/" + tree[i][k]] = getF(F[tree[i][0]], tree[i][k]); }
+        var getC = function (name, w, h, dur) {
+            for (var j = 1; j <= app.project.numItems; j++) { var it = app.project.item(j); if (it instanceof CompItem && it.name == name) return it; }
+            var cc = app.project.items.addComp(name, w, h, 1, dur, fps); cc.parentFolder = F["05 MONTAGE"]; cc.bgColor = [0.07, 0.07, 0.09]; return cc;
+        };
+        var cm = getC("MONTAGE 16x9", 1920, 1080, 600), cs = getC("SHORTS 9x16", 1080, 1920, 60), ct = getC("MINIATURE", 1280, 720, 1 / fps * 2);
+        var lib = Folder.desktop.fsName + "/Violet Cypher/2 - Bibliotheque/Assets trash", n = 0;
+        var imp = function (folder, re, dest) {
+            var d = new Folder(folder); if (!d.exists) return [];
+            var fs = d.getFiles(), got = [];
+            for (var j = 0; j < fs.length; j++) if (fs[j] instanceof File && re.test(fs[j].name)) {
+                try { var it = app.project.importFile(new ImportOptions(fs[j])); it.parentFolder = dest; got.push(it); n++; } catch (e) {}
+            }
+            return got;
+        };
+        imp(lib + "/SOUNDS/Sounds Effects", /\.(wav|mp3)$/i, F["02 AUDIO/SFX"]);
+        var imgs = imp(lib + "/IMAGES", /\.(png|jpg)$/i, F["03 ASSETS/IMAGES"]);
+        // grille des tiers : calque guide (visible dans la compo, jamais dans le rendu)
+        for (i = 0; i < imgs.length; i++) if (/regles-des-trois/i.test(imgs[i].name)) {
+            var comps = [cm, ct];
+            for (k = 0; k < comps.length; k++) {
+                var has = false; for (var j = 1; j <= comps[k].numLayers; j++) if (comps[k].layer(j).source === imgs[i]) has = true;
+                if (has) continue;
+                var g = comps[k].layers.add(imgs[i]); g.guideLayer = true; g.name = "GUIDE regle des tiers"; g.locked = false;
+                var r = g.sourceRectAtTime(0, false); if (r.width) T(g).property("ADBE Scale").setValue([comps[k].width / r.width * 100, comps[k].height / r.height * 100]);
+                T(g).property("ADBE Opacity").setValue(40); g.locked = true;
+            }
+        }
+        try { cm.openInViewer(); } catch (e) {}
+        return "Plan de travail cree : 6 dossiers, compos MONTAGE 16x9 / SHORTS 9x16 / MINIATURE (" + fps + " i/s), " + n + " assets importes" + (n ? "" : " (Assets trash introuvables sur le Bureau)") + ".";
+    }
+
+    // ---- v5.7 : EFFETS SK (recrees d'apres le projet PROJET SK DISCORD PRESET, valeurs relevees image par image a 29,97 i/s)
+    // Images cles reelles (pas d'expression) sur le calque selectionne, a la tete de lecture, relatives a sa valeur actuelle :
+    // on peut les retoucher a la main. Temps convertis en secondes puis cales sur les images de la compo (25 / 30 / 50 / 60 i/s).
+    function skT(c, t0, frames29) {   // temps de reference (images a 29,97) -> temps cale sur la grille de la compo
+        var fd = c.frameDuration, t = t0 + frames29 / 29.97;
+        return Math.round(t / fd) * fd;
+    }
+    function skEase(prop, t, inInf, outInf, inSpd, outSpd) {   // ease d'UNE cle (les autres cles du calque ne bougent pas)
+        var k = prop.nearestKeyIndex(t), ty = prop.propertyValueType;
+        var n = (ty == PropertyValueType.ThreeD) ? 3 : ((ty == PropertyValueType.TwoD) ? 2 : 1);
+        var mk = function (s, inf) { var a = []; for (var i = 0; i < n; i++) a.push(new KeyframeEase(s || 0, Math.max(0.1, Math.min(100, inf)))); return a; };
+        try { prop.setTemporalEaseAtKey(k, mk(inSpd, inInf), mk(outSpd, outInf)); } catch (e) {}
+    }
+    function skMul(v, k) { var r = []; for (var i = 0; i < v.length; i++) r.push(i < 2 ? v[i] * k : v[i]); return r; }   // echelle x/y (z inchange)
+    function skSeq(c, prop, t0, list) {   // list : [[images29, valeur]] -> cles uniques, croissantes, calees sur la compo
+        var last = -1, out = [];
+        for (var i = 0; i < list.length; i++) {
+            var t = skT(c, t0, list[i][0]);
+            if (t <= last) t = last + c.frameDuration;
+            prop.setValueAtTime(t, list[i][1]); out.push(t); last = t;
+        }
+        return out;
+    }
+    var SK_KINDS = {
+        boom: "Boom (punch)", zoomsmooth: "Zoom smooth", dezoomsmooth: "Dezoom smooth", paliers: "Zoom par paliers",
+        zoomcontinu: "Zoom continu", dezoomcontinu: "Dezoom continu", secousse: "Secousse amortie", balance: "Balancement",
+        flashexpo: "Flash d'exposition", floue: "Apparition floue", echo: "Echo d'impact"
+    };
+    function v2SK(c, P, o, kind) {
+        var s = v2Sel(o, 1, SK_KINDS[kind] + " : selectionne le ou les calques (video, image, precompo...) puis place la tete de lecture."), t0 = o.start, out = null;
+        for (var li = 0; li < s.length; li++) {
+            var L = s[li], tr = T(L), S = tr.property("ADBE Scale"), R = tr.property("ADBE Rotate Z"), Po = tr.property("ADBE Position");
+            var v = S.valueAtTime(t0, false), ts;
+            if (kind == "boom") {
+                // reference : 80 % -> 103 % (6 images, depart tres rapide) -> 100 % (image 16, retour doux)
+                ts = skSeq(c, S, t0, [[0, skMul(v, 0.8)], [6, skMul(v, 1.03)], [16, v]]);
+                skEase(S, ts[0], 33, 16.7, 0, v[0] * 1.15); skEase(S, ts[1], 80, 33); skEase(S, ts[2], 82, 33);
+            } else if (kind == "zoomsmooth" || kind == "dezoomsmooth") {
+                // reference : +/-10 % en 15 images, ease doux des deux cotes
+                var a = kind == "zoomsmooth" ? 1 : 1.1, b = kind == "zoomsmooth" ? 1.1 : 1;
+                ts = skSeq(c, S, t0, [[0, skMul(v, a)], [15, skMul(v, b)]]);
+                skEase(S, ts[0], 33, 75); skEase(S, ts[1], 75, 33);
+            } else if (kind == "paliers") {
+                // reference : 100 -> 105 -> 110 -> 115 % (15 images par palier)
+                ts = skSeq(c, S, t0, [[0, v], [15, skMul(v, 1.05)], [30, skMul(v, 1.1)], [45, skMul(v, 1.15)]]);
+                for (var k = 0; k < ts.length; k++) skEase(S, ts[k], 70, 70);
+            } else if (kind == "zoomcontinu" || kind == "dezoomcontinu") {
+                // reference : +3 % sur 121 a 175 images (lent, lineaire) ; ici sur la Duree (min 2 s)
+                var fr = Math.max(60, (o.dur + 1) * 29.97), z = kind == "zoomcontinu";
+                skSeq(c, S, t0, [[0, skMul(v, z ? 1 : 1.03)], [fr, skMul(v, z ? 1.03 : 1)]]);
+            } else if (kind == "secousse") {
+                // reference : rotation 2,2 / -1,45 / 0,95 / -0,6 / 0,35 / -0,25 / 0,15 deg toutes les 1,6 image + decalage X
+                var r0 = R.valueAtTime(t0, false), p0 = Po.valueAtTime(t0, false), W = c.width;
+                var RR = [2.2, -1.45, 0.95, -0.6, 0.35, -0.25, 0.15, 0], XX = [-0.0087, 0.0041, 0.004, -0.0034, 0.0032, -0.001, -0.0005, 0], rl = [], pl = [];
+                for (k = 0; k < RR.length; k++) {
+                    rl.push([k * 1.57, r0 + RR[k]]);
+                    var pp = []; for (var d = 0; d < p0.length; d++) pp.push(p0[d] + (d == 0 ? XX[k] * W : 0)); pl.push([k * 1.57, pp]);
+                }
+                skSeq(c, R, t0, rl); skSeq(c, Po, t0, pl);
+            } else if (kind == "balance") {
+                // reference : 0 / +1 / -1 / +1 deg (0, 18, 39,5, 56 images), puis retour
+                var rb = R.valueAtTime(t0, false);
+                ts = skSeq(c, R, t0, [[0, rb], [18, rb + 1], [39.5, rb - 1], [56, rb + 1], [72, rb]]);
+                for (k = 0; k < ts.length; k++) skEase(R, ts[k], 60, 60);
+            } else if (kind == "flashexpo") {
+                // reference : exposition +3 -> 0 en 20 images
+                var ex = fx(L, "ADBE Exposure2"); ex.name = uniq(c, "MK Flash expo");
+                var ep = null; try { ep = ex.property("ADBE Exposure2-0003"); } catch (e) {}
+                if (!ep || ep.propertyValueType == PropertyValueType.NO_VALUE) { for (k = 1; k <= ex.numProperties; k++) { var q = ex.property(k); if (q.propertyValueType == PropertyValueType.OneD && /expo/i.test(q.name)) { ep = q; break; } } }
+                if (ep) { ts = skSeq(c, ep, t0, [[0, 3], [20, 0]]); skEase(ep, ts[0], 33, 10); skEase(ep, ts[1], 80, 33); }
+            } else if (kind == "floue") {
+                // reference : flou 10 -> 0 en 20 images (1080p ; proportionnel a la compo)
+                var gb = fx(L, "ADBE Gaussian Blur 2"); gb.name = uniq(c, "MK Apparition floue"); setP(gb, "ADBE Gaussian Blur 2-0003", 0);
+                var bp = gb.property("ADBE Gaussian Blur 2-0001"), u = v2u(c);
+                ts = skSeq(c, bp, t0, [[0, 10 * u], [20, 0]]); skEase(bp, ts[0], 33, 20); skEase(bp, ts[1], 70, 33);
+            } else if (kind == "echo") {
+                // reference : copie a 50 % d'opacite qui s'efface en 22 images ; ici elle grossit aussi (+15 %) pour l'impact
+                var d2 = L.duplicate(); d2.name = uniq(c, "MK Echo " + L.name); d2.moveBefore(L);
+                try { d2.inPoint = t0; d2.outPoint = Math.min(L.outPoint, skT(c, t0, 23)); } catch (e) {}
+                var op = T(d2).property("ADBE Opacity"), s2 = T(d2).property("ADBE Scale");
+                try { while (op.numKeys) op.removeKey(1); op.expression = ""; } catch (e) {}
+                ts = skSeq(c, op, t0, [[0, 50], [22, 0]]); skEase(op, ts[1], 70, 33);
+                skSeq(c, s2, t0, [[0, v], [22, skMul(v, 1.15)]]);
+                d2.blendingMode = BlendingMode.ADD;
+            }
+            if (kind != "flashexpo" && kind != "floue" && kind != "balance") { L.motionBlur = true; c.motionBlur = true; }
+            out = L;
+        }
+        return out;
+    }
+
+    // ---- REGISTRE : [cle, nom affiche, section (0 Jeux & manga, 1 Stream & reactions, 2 Recit & finitions, 3 Effets SK), fonction, aide, rangee]
+    var V2_SECTIONS = ["Jeux & manga", "Stream & reactions", "Recit & finitions", "Effets SK (zooms, secousses)"];
     var V2 = [
         ["hudcombat", "Interface de combat retro", 0, v2FightHud, "Lignes : nom J1 / nom J2 / texte de debut. Reglages : MK Vie J1 % et MK Vie J2 %."],
         ["ecrantitre", "Ecran titre retro", 0, v2RetroTitle, "Lignes : titre du jeu / sous-titre (VERSION...) / texte qui clignote / ton nom (copyright)."],
@@ -4197,7 +4330,18 @@
         ["vieilecran", "Vieil ecran qui s'allume", 2, v2OldScreen, "Lignes de balayage, lueur, allumage."],
         ["carres", "Transition carres de pixels", 2, v2BlockTransition, "Centree sur la tete de lecture. Couleur 1."],
         ["trainee", "Trainee de lumiere", 2, v2LightStreak, "Centree sur la tete de lecture."],
-        ["fin", "Carte de fin lumineuse", 2, v2EndCard, "Lignes : ton nom / reseaux / credits musique."]
+        ["fin", "Carte de fin lumineuse", 2, v2EndCard, "Lignes : ton nom / reseaux / credits musique."],
+        ["sk_boom", "Boom (punch)", 3, function (c, P, o) { return v2SK(c, P, o, "boom"); }, "Punch d'entree : 80 % -> 103 % en 6 images -> 100 %. Calque selectionne, a la tete de lecture.", "SK :"],
+        ["sk_zoomsmooth", "Zoom smooth", 3, function (c, P, o) { return v2SK(c, P, o, "zoomsmooth"); }, "+10 % en 15 images, ease doux.", "SK :"],
+        ["sk_dezoomsmooth", "Dezoom smooth", 3, function (c, P, o) { return v2SK(c, P, o, "dezoomsmooth"); }, "-10 % en 15 images (part de 110 %).", "SK :"],
+        ["sk_paliers", "Zoom par paliers", 3, function (c, P, o) { return v2SK(c, P, o, "paliers"); }, "100 -> 105 -> 110 -> 115 %, un palier toutes les 15 images.", "SK :"],
+        ["sk_zoomcontinu", "Zoom continu", 3, function (c, P, o) { return v2SK(c, P, o, "zoomcontinu"); }, "+3 % sur la Duree (min. 2 s), lineaire : pousse lente sous la voix.", "SK :"],
+        ["sk_dezoomcontinu", "Dezoom continu", 3, function (c, P, o) { return v2SK(c, P, o, "dezoomcontinu"); }, "-3 % sur la Duree (min. 2 s).", "SK :"],
+        ["sk_secousse", "Secousse amortie", 3, function (c, P, o) { return v2SK(c, P, o, "secousse"); }, "Rotation + decalage qui s'eteignent en 9 images (2,2 deg au depart).", "SK :"],
+        ["sk_balance", "Balancement", 3, function (c, P, o) { return v2SK(c, P, o, "balance"); }, "Rotation 0 / +1 / -1 / +1 / 0 deg sur 2,4 s.", "SK :"],
+        ["sk_flashexpo", "Flash d'exposition", 3, function (c, P, o) { return v2SK(c, P, o, "flashexpo"); }, "Exposition +3 -> 0 en 20 images (effet Exposition ajoute au calque).", "SK :"],
+        ["sk_floue", "Apparition floue", 3, function (c, P, o) { return v2SK(c, P, o, "floue"); }, "Flou 10 -> 0 en 20 images.", "SK :"],
+        ["sk_echo", "Echo d'impact", 3, function (c, P, o) { return v2SK(c, P, o, "echo"); }, "Copie a 50 % qui grossit et s'efface en 22 images (mode Addition).", "SK :"]
     ];
 
     if (HEADLESS) {
@@ -4427,7 +4571,8 @@
                 if (!exportMogrt(c, f, true)) throw "Export .mogrt impossible (verifie Preferences > Scripts et expressions).";
                 return json({ ok: true, msg: "Exporte : " + f.fsName });
             },
-            pack: function (p) { packPremiere(PALp(p)); }
+            pack: function (p) { packPremiere(PALp(p)); },
+            planAE: function (p) { return json({ ok: true, msg: planTravailAE(parseFloat(p.planfps) || 30) }); }
         };
         // pipette (extension) : renvoie la couleur lue en hexa, ou explique l'etape suivante
         A.pipette = function (p) {
@@ -4894,7 +5039,7 @@
     // --- sections
     var SECTIONS = ["Fonds animes", "Sous-titres", "Titres & textes", "Cadres", "Animations", "Transitions", "Looks", "Layouts", "Effets +", "Chat & RPG", "Evolution & combat (tes images)", "Pokemon", "Bonus", "Premiere / export"].concat(V2_SECTIONS);
     // onglets (v5.2) : chaque onglet regroupe des sections existantes (indices dans SECTIONS)
-    var TABS = [["G\u00e9n\u00e9ral", [0, 3, 7, 6, 13]], ["Pok\u00e9mon", [11, 10, 9]], ["Transitions", [5, 4]], ["Textes", [1, 2]], ["Effets", [8, 12]], ["Nouveaux", [14, 15, 16]]];
+    var TABS = [["G\u00e9n\u00e9ral", [0, 3, 7, 6, 13]], ["Pok\u00e9mon", [11, 10, 9]], ["Transitions", [5, 4]], ["Textes", [1, 2]], ["Effets", [8, 12]], ["Nouveaux", [14, 15, 16, 17]]];
     var tp = w.add("tabbedpanel"); tp.alignChildren = ["fill", "top"];
     var TABDD = [];
     for (var ti0 = 0; ti0 < TABS.length; ti0++) {
@@ -5535,6 +5680,7 @@
     btn(s9, "Generer le pack Premiere complet", run("pack", function () { prep(); packPremiere(PAL()); }),
         "Fonds (5 motifs), sous-titres, titres, cartes... en 16:9 et 9:16, avec la palette actuelle.");
     note(s9, "Dans Premiere : Objets graphiques essentiels > Parcourir, puis glisse le modele dans la timeline.");
+    btn(s9, "Creer le plan de travail (dossiers + compos)", run("plan de travail", function () { say(planTravailAE(30)); }), "Dossiers 01 RUSHS a 06 EXPORT, compos MONTAGE 16x9 / SHORTS 9x16 / MINIATURE a 30 i/s, grille des tiers en calque guide, sons essentiels importes.");
 
     // 15-17 (v5.4) nouveaux effets : Jeux & manga, Stream & reactions, Recit & finitions (registre V2)
     // une section a la fois (btn() range chaque bouton dans la derniere section creee)

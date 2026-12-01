@@ -54,6 +54,14 @@ New-Item -ItemType Directory -Force $assets | Out-Null
 robocopy (Join-Path $src "assets") $assets /E /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { Write-Host "ERREUR : copie des assets ($LASTEXITCODE)"; exit 1 }
 Write-Host " - assets    : $assets"
+# assets trash essentiels (sons, images, chibis) ; les transitions glitch (lourdes) restent sur Google Drive
+if (Test-Path (Join-Path $src "assets-trash")) {
+    $trash = Join-Path $lib "Assets trash"
+    New-Item -ItemType Directory -Force $trash | Out-Null
+    robocopy (Join-Path $src "assets-trash") $trash /E /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { Write-Host "ERREUR : copie des assets trash ($LASTEXITCODE)"; exit 1 }
+    Write-Host " - assets trash : $trash"
+}
 
 # 5) bibliotheques lourdes (Google Drive) : on signale seulement ce qui manque
 $missing = @("Pokemon 3D HD", "Pokemon Pixel art", "Pokemon Modeles 3D", "Persos et decors") | Where-Object { -not (Test-Path (Join-Path $lib $_)) }

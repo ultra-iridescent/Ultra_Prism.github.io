@@ -1,5 +1,10 @@
 # Violet Cypher - historique des versions
 
+## 5.7 - 01/12/2026
+- 11 effets SK recrees d'apres le projet SK DISCORD PRESET (valeurs relevees image par image) : Boom, Zoom/Dezoom smooth, Zoom par paliers, Zoom/Dezoom continu, Secousse amortie, Balancement, Flash d'exposition, Apparition floue, Echo d'impact. Images cles reelles, modifiables.
+- Plan de travail en un clic : After Effects (dossiers, compos 16:9 / 9:16 / miniature, grille des tiers en calque guide, sons) et Premiere (chutiers, sequences, import de rushs + sequence de derush).
+- Assets trash essentiels (sons pop / whoosh / titres, bruitages, chibis, images) installes dans 2 - Bibliotheque\Assets trash.
+
 ## 5.6 - 28/11/2026
 - Audit complet des effets (hors Pokemon) contre les videos de reference mesurees image par image.
 - Pop refait : entree en 3 images, depassement ~5 %, stable a l'image 5 (avant : 121 %, 15 images).

@@ -143,6 +143,11 @@ Nan....</textarea>
       <div class="cards"></div>
     </details>
 
+    <details class="cat" data-cat="sk"><summary>Effets SK (zooms, secousses)<span class="n"></span></summary>
+      <p class="hint">Recréés d'après le projet SK : images clés sur le calque sélectionné, à la tête de lecture (modifiables ensuite).</p>
+      <div class="cards"></div>
+    </details>
+
     <details class="cat" data-cat="stream"><summary>Stream &amp; réseaux<span class="n"></span></summary>
       <details class="adv"><summary>Réglages du chat</summary>
         <div class="row">
@@ -296,6 +301,8 @@ Nan....</textarea>
       <div class="pane on" data-pane="exp">
         <button class="main" data-act="pack" title="Fonds, sous-titres, titres, chat, dialogue, PV... en 16:9 et 9:16">Générer le pack Premiere complet</button>
         <button data-act="mogrt">Exporter la compo active en .mogrt</button>
+        <div class="row"><label>Plan de travail <select data-k="planfps"><option>30</option><option>25</option><option>60</option><option>50</option><option>24</option></select> i/s</label>
+          <button data-act="planAE" class="grow" title="Dossiers 01 RUSHS a 06 EXPORT, compos MONTAGE 16x9 / SHORTS 9x16 / MINIATURE, grille des tiers (calque guide), sons essentiels">Créer le plan de travail</button></div>
         <button id="bThumbs" title="Cree chaque effet dans une compo temporaire et enregistre une image : vignettes des cartes + controle visuel">Générer les aperçus des effets</button>
         <p class="hint">Aperçus : prend 1 à 3 min, crée puis supprime des compos temporaires (dossier MK Apercus). Les vignettes apparaissent ensuite sur les cartes.</p>
       </div>
@@ -326,6 +333,9 @@ Nan....</textarea>
     <select id="fmt"><option value="">Tous</option><option value="16x9">16:9</option><option value="9x16">9:16</option></select>
   </div>
   <main><div id="mogrts" class="list"></div></main>
+  <fieldset class="foot"><legend>Plan de travail</legend>
+    <div class="grid2"><button id="ppPlan" class="main" title="Chutiers 01 RUSHS a 05 EXPORT, sons et images essentiels, sequences MONTAGE 16x9 et SHORTS 9x16">Créer le plan de travail</button><button id="ppRushs" title="Choisis un dossier : les rushs vont dans 01 RUSHS et une sequence DERUSH est creee">Importer des rushs (dérush)</button></div>
+  </fieldset>
   <fieldset class="foot"><legend>Dossiers</legend>
     <div class="path" id="mgDir"></div>
     <div class="grid3">

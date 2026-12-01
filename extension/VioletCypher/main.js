@@ -181,6 +181,18 @@
     { a: "v2_victoire", n: "VICTOIRE / DÉFAITE", c: "jeux", k: "win lose", img: "05" },
     { a: "vs", n: "Écran VS", c: "jeux", k: "versus duel" },
     // stream & reseaux
+    // effets SK (recrees d'apres le projet SK DISCORD PRESET)
+    { a: "v2_sk_boom", n: "Boom (punch)", c: "sk", k: "sk discord punch impact entree zoom", sel: 1 },
+    { a: "v2_sk_zoomsmooth", n: "Zoom smooth", c: "sk", k: "sk discord zoom doux", sel: 1 },
+    { a: "v2_sk_dezoomsmooth", n: "Dezoom smooth", c: "sk", k: "sk discord dezoom recul", sel: 1 },
+    { a: "v2_sk_paliers", n: "Zoom par paliers", c: "sk", k: "sk discord zoom escalier marches", sel: 1 },
+    { a: "v2_sk_zoomcontinu", n: "Zoom continu", c: "sk", k: "sk discord pousse lente voix", sel: 1 },
+    { a: "v2_sk_dezoomcontinu", n: "Dezoom continu", c: "sk", k: "sk discord recul lent", sel: 1 },
+    { a: "v2_sk_secousse", n: "Secousse amortie", c: "sk", k: "sk discord shake tremblement s_shake", sel: 1 },
+    { a: "v2_sk_balance", n: "Balancement", c: "sk", k: "sk discord rotation tangage", sel: 1 },
+    { a: "v2_sk_flashexpo", n: "Flash d'exposition", c: "sk", k: "sk discord flash lumiere exposition", sel: 1 },
+    { a: "v2_sk_floue", n: "Apparition floue", c: "sk", k: "sk discord flou blur entree", sel: 1 },
+    { a: "v2_sk_echo", n: "Écho d'impact", c: "sk", k: "sk discord ghost copie impact", sel: 1 },
     { a: "chat", n: "Chat qui défile", c: "stream", k: "twitch messages" },
     { a: "chatsolo", n: "Messages un par un", c: "stream", k: "chat bulle" },
     { a: "v2_alerte", n: "Alerte d'abonnement", c: "stream", k: "sub follow notification", img: "17" },
@@ -595,6 +607,13 @@
       listMogrt();
     });
     $("#lutDir").textContent = "LUT : " + MG.lut;
+    // plan de travail Premiere (v5.7)
+    [["#ppPlan", "MKP_plan()"], ["#ppRushs", "MKP_rushs()"]].forEach(function (b) {
+      $(b[0]).addEventListener("click", function () {
+        var el = $(b[0]); el.classList.add("busy");
+        evalScript(b[1], function (r) { el.classList.remove("busy"); var res = parse(r); if (res.ok) toast(res.msg); else if (res.err) toast(res.err, true); });
+      });
+    });
     $("#q").addEventListener("input", renderMogrt);
     $("#fmt").addEventListener("change", renderMogrt);
     $("#mgRefresh").addEventListener("click", listMogrt);

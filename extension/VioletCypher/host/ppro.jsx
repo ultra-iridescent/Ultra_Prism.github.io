@@ -87,3 +87,59 @@ function MKP_luts(dir) {
     for (var i = 0; i < a.length; i++) if (a[i].copy(dst.fsName + "/" + a[i].name)) n++;
     return MKP_json({ ok: n > 0, msg: n + " LUT installees dans " + dst.fsName + ". Redemarre Premiere : elles seront dans Lumetri > Creative > Look.", err: "Aucune LUT copiee." });
 }
+
+// ---------------------------------------------------------------- v5.7 : PLAN DE TRAVAIL (Premiere)
+// Cree les chutiers types, importe les sons essentiels (Assets trash) et la grille des tiers,
+// cree les sequences MONTAGE 16x9 et SHORTS 9x16. Ne supprime ni ne deplace rien d'existant.
+var MKP_BINS = ["01 RUSHS", "02 AUDIO", "02 AUDIO/MUSIQUES", "02 AUDIO/SFX", "03 ASSETS", "03 ASSETS/IMAGES", "03 ASSETS/CHIBIS", "03 ASSETS/TRANSITIONS", "04 SEQUENCES", "05 EXPORT"];
+function MKP_bin(path) {
+    var parts = String(path).split("/"), cur = app.project.rootItem;
+    for (var i = 0; i < parts.length; i++) {
+        var found = null;
+        for (var k = 0; k < cur.children.numItems; k++) { var it = cur.children[k]; if (it.type == ProjectItemType.BIN && it.name == parts[i]) { found = it; break; } }
+        cur = found || cur.createBin(parts[i]);
+    }
+    return cur;
+}
+function MKP_files(folder, re) {
+    var out = [], f = new Folder(folder); if (!f.exists) return out;
+    var all = f.getFiles(); for (var i = 0; i < all.length; i++) if (all[i] instanceof File && re.test(all[i].name)) out.push(all[i].fsName);
+    return out;
+}
+function MKP_seq(name, w, h, bin) {
+    for (var i = 0; i < app.project.sequences.numSequences; i++) if (app.project.sequences[i].name == name) return app.project.sequences[i];
+    var s = app.project.createNewSequence(name, "vc-" + name + "-" + new Date().getTime());
+    if (!s) return null;
+    try { var st = s.getSettings(); st.videoFrameWidth = w; st.videoFrameHeight = h; s.setSettings(st); } catch (e) {}
+    try { var it = s.projectItem; if (it && bin) it.moveBin(bin); } catch (e) {}
+    return s;
+}
+function MKP_plan() {
+    if (!app.project) return MKP_err("Ouvre d'abord un projet Premiere.");
+    var B = {}, i;
+    for (i = 0; i < MKP_BINS.length; i++) B[MKP_BINS[i]] = MKP_bin(MKP_BINS[i]);
+    var lib = Folder.desktop.fsName + "/Violet Cypher/2 - Bibliotheque/Assets trash", n = 0;
+    var sfx = MKP_files(lib + "/SOUNDS/Sounds Effects", /\.(wav|mp3)$/i);
+    if (sfx.length) { app.project.importFiles(sfx, true, B["02 AUDIO/SFX"], false); n += sfx.length; }
+    var img = MKP_files(lib + "/IMAGES", /\.(png|jpg)$/i);
+    if (img.length) { app.project.importFiles(img, true, B["03 ASSETS/IMAGES"], false); n += img.length; }
+    var trn = MKP_files(lib + "/EFFETS/Transitions (autres)", /\.(mov|mp4)$/i);
+    if (trn.length) { app.project.importFiles(trn, true, B["03 ASSETS/TRANSITIONS"], false); n += trn.length; }
+    var s1 = MKP_seq("MONTAGE 16x9", 1920, 1080, B["04 SEQUENCES"]), s2 = MKP_seq("SHORTS 9x16", 1080, 1920, B["04 SEQUENCES"]);
+    return MKP_json({ ok: true, msg: "Plan de travail cree : " + MKP_BINS.length + " chutiers, " + n + " assets importes, sequences " + (s1 ? "MONTAGE 16x9 " : "") + (s2 ? "SHORTS 9x16" : "") + (n ? "" : " (Assets trash introuvables sur le Bureau)") });
+}
+// importe un dossier de rushs dans 01 RUSHS et cree la sequence DERUSH (reglages identiques aux rushs)
+function MKP_rushs() {
+    if (!app.project) return MKP_err("Ouvre d'abord un projet Premiere.");
+    var f = Folder.selectDialog("Dossier des rushs a deruser");
+    if (!f) return MKP_json({ ok: false, err: "" });
+    var files = MKP_files(f.fsName, /\.(mts|m2ts|mp4|mov|mxf|avi|mkv)$/i);
+    if (!files.length) return MKP_err("Aucune video dans " + f.fsName);
+    files.sort();
+    var bin = MKP_bin("01 RUSHS/" + f.name), before = bin.children.numItems;
+    app.project.importFiles(files, true, bin, false);
+    var clips = []; for (var i = 0; i < bin.children.numItems; i++) if (bin.children[i].type == ProjectItemType.CLIP) clips.push(bin.children[i]);
+    var seq = null;
+    try { seq = app.project.createNewSequenceFromClips("DERUSH " + f.name, clips, MKP_bin("04 SEQUENCES")); } catch (e) {}
+    return MKP_json({ ok: true, msg: (bin.children.numItems - before) + " rushs importes dans 01 RUSHS/" + f.name + (seq ? ", sequence DERUSH " + f.name + " creee (bout a bout, reglages des rushs)" : "") });
+}
