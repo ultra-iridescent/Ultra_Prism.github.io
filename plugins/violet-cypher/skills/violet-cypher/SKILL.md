@@ -7,14 +7,14 @@ description: Install or update the user's Violet Cypher After Effects plugin (ex
 
 The user speaks French: answer in French, short and plain.
 
-Repository (private, the source of truth): `__REPO_URL__`
+Repository (source of truth): `https://github.com/ultra-iridescent/Ultra_Prism.github.io.git`
 Local clone on every device: `%USERPROFILE%\VioletCypher` on Windows, `~/VioletCypher` on a Mac.
 Heavy Pokémon libraries (7 GB and more, not in Git): https://drive.google.com/drive/folders/11L8ERDgqTJCq3DgZ_zZy2B4KlzkKtD_1
 
 ## Update or install (any device)
 
 1. Check that `git` is available. If it is missing on Windows, tell the user to install Git for Windows (https://git-scm.com/download/win), then stop.
-2. If the clone does not exist, run `git clone __REPO_URL__ "%USERPROFILE%\VioletCypher"`. If it exists, run `git -C "%USERPROFILE%\VioletCypher" fetch` and then `pull --ff-only`. The repo is private, so the first time Git opens a GitHub sign-in window. The user signs in themselves: never type, ask for or store their password or token.
+2. If the clone does not exist, run `git clone https://github.com/ultra-iridescent/Ultra_Prism.github.io.git "%USERPROFILE%\VioletCypher"`. If it exists, run `git -C "%USERPROFILE%\VioletCypher" fetch` and then `pull --ff-only`. The repo is private, so the first time Git opens a GitHub sign-in window. The user signs in themselves: never type, ask for or store their password or token.
 3. Report the change: compare the installed version (`%APPDATA%\VioletCypher\version-installee.txt`, may be missing) with the `VERSION` file. Summarize the matching new sections of `CHANGELOG.md` in two to five lines.
 4. Check whether After Effects is running (`Get-Process AfterFX`). If it is, ask the user to close it and wait for their answer. Do not kill the process yourself.
 5. Install: `powershell -ExecutionPolicy Bypass -File "%USERPROFILE%\VioletCypher\installer.ps1"`. Exit code 2 means After Effects is still open. Any other non-zero code is an error: show the output.
