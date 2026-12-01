@@ -106,9 +106,30 @@ function MKP_files(folder, re) {
     var all = f.getFiles(); for (var i = 0; i < all.length; i++) if (all[i] instanceof File && re.test(all[i].name)) out.push(all[i].fsName);
     return out;
 }
+// prereglage 1080p de Premiere (evite la fenetre "Nouvelle sequence") ; null si introuvable
+function MKP_preset() {
+    var found = null;
+    var walk = function (f, depth) {
+        if (found || depth > 4) return;
+        var all = f.getFiles();
+        for (var i = 0; i < all.length && !found; i++) {
+            if (all[i] instanceof Folder) walk(all[i], depth + 1);
+            else if (/\.sqpreset$/i.test(all[i].name) && /1080p/i.test(all[i].fsName) && /(30|29[.,]97)/.test(all[i].name)) found = all[i].fsName;
+        }
+    };
+    try { var d = new Folder(app.path + "/Settings/SequencePresets"); if (d.exists) walk(d, 0); } catch (e) {}
+    return found;
+}
 function MKP_seq(name, w, h, bin) {
     for (var i = 0; i < app.project.sequences.numSequences; i++) if (app.project.sequences[i].name == name) return app.project.sequences[i];
-    var s = app.project.createNewSequence(name, "vc-" + name + "-" + new Date().getTime());
+    var s = null, pre = MKP_preset();
+    if (pre) {
+        try {
+            app.enableQE(); qe.project.newSequence(name, pre);
+            for (var k = 0; k < app.project.sequences.numSequences; k++) if (app.project.sequences[k].name == name) s = app.project.sequences[k];
+        } catch (e) { s = null; }
+    }
+    if (!s) s = app.project.createNewSequence(name, "vc-" + name + "-" + new Date().getTime());   // repli : Premiere peut demander les reglages
     if (!s) return null;
     try { var st = s.getSettings(); st.videoFrameWidth = w; st.videoFrameHeight = h; s.setSettings(st); } catch (e) {}
     try { var it = s.projectItem; if (it && bin) it.moveBin(bin); } catch (e) {}
@@ -119,14 +140,18 @@ function MKP_plan() {
     var B = {}, i;
     for (i = 0; i < MKP_BINS.length; i++) B[MKP_BINS[i]] = MKP_bin(MKP_BINS[i]);
     var lib = Folder.desktop.fsName + "/Violet Cypher/2 - Bibliotheque/Assets trash", n = 0;
-    var sfx = MKP_files(lib + "/SOUNDS/Sounds Effects", /\.(wav|mp3)$/i);
-    if (sfx.length) { app.project.importFiles(sfx, true, B["02 AUDIO/SFX"], false); n += sfx.length; }
-    var img = MKP_files(lib + "/IMAGES", /\.(png|jpg)$/i);
-    if (img.length) { app.project.importFiles(img, true, B["03 ASSETS/IMAGES"], false); n += img.length; }
-    var trn = MKP_files(lib + "/EFFETS/Transitions (autres)", /\.(mov|mp4)$/i);
-    if (trn.length) { app.project.importFiles(trn, true, B["03 ASSETS/TRANSITIONS"], false); n += trn.length; }
+    // n'importe que ce qui n'est pas deja dans le chutier (relancer le plan ne cree pas de doublons)
+    var imp = function (files, bin) {
+        var have = {}; for (var k = 0; k < bin.children.numItems; k++) have[bin.children[k].name] = 1;
+        var todo = []; for (var j = 0; j < files.length; j++) { var nm = files[j].replace(/^.*[\\/]/, ""); if (!have[nm]) todo.push(files[j]); }
+        if (todo.length) app.project.importFiles(todo, true, bin, false);
+        n += todo.length;
+    };
+    imp(MKP_files(lib + "/SOUNDS/Sounds Effects", /\.(wav|mp3)$/i), B["02 AUDIO/SFX"]);
+    imp(MKP_files(lib + "/IMAGES", /\.(png|jpg)$/i), B["03 ASSETS/IMAGES"]);
+    imp(MKP_files(lib + "/EFFETS/Transitions (autres)", /\.(mov|mp4)$/i), B["03 ASSETS/TRANSITIONS"]);
     var s1 = MKP_seq("MONTAGE 16x9", 1920, 1080, B["04 SEQUENCES"]), s2 = MKP_seq("SHORTS 9x16", 1080, 1920, B["04 SEQUENCES"]);
-    return MKP_json({ ok: true, msg: "Plan de travail cree : " + MKP_BINS.length + " chutiers, " + n + " assets importes, sequences " + (s1 ? "MONTAGE 16x9 " : "") + (s2 ? "SHORTS 9x16" : "") + (n ? "" : " (Assets trash introuvables sur le Bureau)") });
+    return MKP_json({ ok: true, msg: "Plan de travail cree : " + MKP_BINS.length + " chutiers, " + n + " nouveaux assets importes, sequences " + (s1 ? "MONTAGE 16x9 " : "") + (s2 ? "SHORTS 9x16" : "") + (new Folder(lib).exists ? "" : " (Assets trash introuvables : Bureau/Violet Cypher/2 - Bibliotheque/Assets trash)") });
 }
 // importe un dossier de rushs dans 01 RUSHS et cree la sequence DERUSH (reglages identiques aux rushs)
 function MKP_rushs() {

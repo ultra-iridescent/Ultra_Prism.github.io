@@ -1,5 +1,10 @@
 # Violet Cypher - historique des versions
 
+## 5.8 - 01/12/2026
+- Double-check de la 5.7 : effets SK refaits avec les poignees de Bezier exactes de l'original (Boom verifie : ecart max 0,01 point), secousse complete (13 rebonds), Pop SK ajoute ; corrections calques 3D, position en dimensions separees, cameras, echo.
+- Plans de travail relancables sans doublons ; Premiere cree les sequences sans fenetre (prereglage 1080p trouve automatiquement).
+- Catalogue 6 : 23 effets Pack Trash (dont 3 fonds), 11 transitions, 11 effets documentaire, 3 effets interview A Hauteur d'Homme, bruitage auto (pop / whoosh / titre / bip).
+
 ## 5.7 - 01/12/2026
 - 11 effets SK recrees d'apres le projet SK DISCORD PRESET (valeurs relevees image par image) : Boom, Zoom/Dezoom smooth, Zoom par paliers, Zoom/Dezoom continu, Secousse amortie, Balancement, Flash d'exposition, Apparition floue, Echo d'impact. Images cles reelles, modifiables.
 - Plan de travail en un clic : After Effects (dossiers, compos 16:9 / 9:16 / miniature, grille des tiers en calque guide, sons) et Premiere (chutiers, sequences, import de rushs + sequence de derush).
