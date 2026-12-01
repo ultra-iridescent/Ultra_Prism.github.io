@@ -218,7 +218,17 @@ var VCP_AUDIO = {
     deesser: { fx: [/de-?esser/i, /d.-?esser/i], set: [] },
     limiteur: { fx: [/hard limiter/i, /limiteur/i, /limiter/i], set: [] },
     voixoff: { fx: [/dynamics|dynamique/i, /compress/i], set: [], then: ["eq"] },
-    eq: { fx: [/parametric equalizer/i, /.galiseur param/i, /equali/i, /.galiseur/i], set: [] }
+    eq: { fx: [/parametric equalizer/i, /.galiseur param/i, /equali/i, /.galiseur/i], set: [] },
+    // v6.0
+    chipmunk: { fx: [/pitch ?shift/i, /hauteur/i, /changement de hauteur/i], set: [[/semi|demi|transpo|pitch|ton/i, 7]] },
+    grosse: { fx: [/pitch ?shift/i, /hauteur/i, /changement de hauteur/i], set: [[/semi|demi|transpo|pitch|ton/i, -7]], then: ["basses"] },
+    basses: { fx: [/^bass$/i, /basses/i, /bass/i], set: [[/boost|gain|amplif|niveau/i, 6]] },
+    telephone: { fx: [/band ?pass/i, /passe-bande/i, /passe bande/i], set: [[/center|centre|fr.quence/i, 1500], [/^q$/i, 2]] },
+    radio: { fx: [/band ?pass/i, /passe-bande/i, /passe bande/i], set: [[/center|centre|fr.quence/i, 1800]], then: ["distorsion"] },
+    distorsion: { fx: [/distortion/i, /distorsion/i], set: [] },
+    echo: { fx: [/analog delay/i, /retard analogique/i, /^delay$/i, /^retard$/i, /delay/i, /retard/i], set: [] },
+    robot: { fx: [/flanger/i], set: [], then: ["chorus"] },
+    chorus: { fx: [/chorus/i], set: [] }
 };
 function VCP_audio(kind) {
     var seq = VCP_seq(); if (!seq) return VCP_err("Ouvre d'abord une sequence.");
@@ -273,4 +283,38 @@ function VCP_speed(pct) {
         if (!done) return VCP_err("Coupe faite, mais la vitesse n'a pas pu etre changee sur ta version de Premiere.");
         return VCP_ok("Passage entre I et O a " + pct + " % de vitesse (hauteur de la voix conservee), le reste reste normal.");
     } catch (e) { return VCP_err("Changement de vitesse impossible : " + e); }
+}
+
+// v6.0 : vitesse progressive entre I et O (ex. 100 -> 30 % = ralentit petit a petit), puis le clip redevient normal.
+// Le passage est coupe en n morceaux de vitesses decroissantes (ou croissantes) ; on traite du dernier au premier
+// pour que le decalage (ripple) d'un morceau ne deplace pas ceux d'avant.
+function VCP_ramp(p0, p1, n) {
+    var seq = VCP_seq(); if (!seq) return VCP_err("Ouvre d'abord une sequence.");
+    var a = Number(seq.getInPoint()), b = Number(seq.getOutPoint()); n = Math.max(2, Math.min(12, n || 6));
+    if (!(b > a)) return VCP_err("Place un point d'entree (I) et un point de sortie (O) sur le passage a modifier.");
+    var tracks = [seq.audioTracks, seq.videoTracks], picked = [], g, t, c, i;
+    for (g = 0; g < 2; g++) for (t = 0; t < tracks[g].numTracks; t++) for (c = 0; c < tracks[g][t].clips.numItems; c++) {
+        var cl0 = tracks[g][t].clips[c]; try { if (cl0.isSelected() && cl0.start.seconds < b && cl0.end.seconds > a) picked.push([g, t]); } catch (e) {}
+    }
+    if (!picked.length) return VCP_err("Selectionne le clip (audio ou video) qui couvre le passage.");
+    try {
+        app.enableQE();
+        var q = qe.project.getActiveSequence(), fps = VCP_fps(seq), st = seq.getSettings();
+        var tc = function (sec) { var tt = new Time(); tt.seconds = sec; return tt.getFormatted(st.videoFrameRate, st.videoDisplayFormat); };
+        var cuts = []; for (i = 0; i <= n; i++) cuts.push(a + (b - a) * i / n);
+        for (i = 0; i <= n; i++) q.razor(tc(cuts[i]));
+        var done = 0;
+        for (i = n - 1; i >= 0; i--) {
+            var pct = p0 + (p1 - p0) * (n === 1 ? 1 : i / (n - 1));
+            for (var k = 0; k < picked.length; k++) {
+                var tr = tracks[picked[k][0]][picked[k][1]];
+                for (c = 0; c < tr.clips.numItems; c++) {
+                    var cl = tr.clips[c];
+                    if (Math.abs(cl.start.seconds - cuts[i]) < 0.6 / fps) { var qi = VCP_qeItem(cl); if (qi) { qi.setSpeed(pct / 100, "", false, true, true); done++; } break; }
+                }
+            }
+        }
+        if (!done) return VCP_err("Coupes faites, mais la vitesse n'a pas pu etre changee sur ta version de Premiere.");
+        return VCP_ok("Vitesse progressive " + p0 + " -> " + p1 + " % entre I et O (" + n + " paliers, voix conservee), puis normal.");
+    } catch (e) { return VCP_err("Vitesse progressive impossible : " + e); }
 }

@@ -1,5 +1,16 @@
 # Violet Cypher - historique des versions
 
+## 6.0 - 02/12/2026
+- Retours des fiches appliques. Identites : UltraJaune (creme), Infra-Rouge (rose, nouveau nom), Ultra Bleu (turquoise), Violet Cypher, chacun avec ta pfp en logo et une DA "case de manga en bichromie" (trame de points).
+- Panneaux Premiere refaits facon Animation Composer / Flow : categories en pastilles, favoris, recents, recherche ( / ), apercus animes au survol, Duree / Intensite fixes en bas.
+- UltraJaune marche aussi dans After Effects (images cles modifiables sur le calque selectionne). Ses apercus utilisent ton chibi.
+- Ultra Bleu : voix chipmunk, grosse voix, voix robot, telephone, radio / talkie, echo, et vitesse progressive (ralentit progressivement, ralenti dramatique, accelere progressivement, freinage sec).
+- Violet Cypher :
+  - effets en double regroupes en cartes personnalisables (‹ variante ›, choix memorise) : 303 cartes -> 172 dans l'extension, 141 boutons -> 34 dans le panneau AE (bouton + menu) ;
+  - Omori adouci ;
+  - « ! » redessine en forme style manga (plus de police) ;
+  - Glow + ombre retire.
+
 ## 5.9 - 01/12/2026
 - Catalogue 7 (tes presets perso) : 142 boutons dans After Effects, onglet Catalogue 7 et 5 nouvelles categories de l'extension.
   - Apparitions : Woggle, basic, pop in/out, squish et arrivee Tahaa, rotations en boucle, slides Finzar, in/out kdo, 3D in/out, debut d'element et divers MMVA, Right / Wrong.

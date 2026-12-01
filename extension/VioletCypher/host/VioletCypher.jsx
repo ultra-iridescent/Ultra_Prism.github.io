@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "5.9";
+    var VERSION = "6.0";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -3409,7 +3409,25 @@
     function v2Emote(c, P, o, kind) {
         var u = v2u(c), base = selPos(c), t0 = o.start, D = o.dur + 1;
         var pos = v2Clamp([base[0] + 120 * u, base[1] - 180 * u], c, 90 * u), R = 60 * u;
-        if (kind == "exclamation" || kind == "question") {
+        if (kind == "exclamation") {   // v6.0 : forme dessinee, style manga (la police rendait mal)
+            var ex = v2ShapeAt(c, "MK Emote exclamation", pos);
+            ctrl(ex, "color", "MK Couleur", [0.95, 0.15, 0.15]); ctrl(ex, "slider", "MK Taille %", 100);
+            var hl = grp(ex, "reflet"); path(hl, [[-R * 0.16, -R * 1.32], [R * 0.02, -R * 1.3], [-R * 0.06, -R * 0.55]], true); fill(hl, WH); GT(hl).property("ADBE Vector Group Opacity").setValue(70);   // 1er groupe = au-dessus
+            var gd = grp(ex, "point"); ellipse(gd, [R * 0.62, R * 0.62], [0, R * 0.95]);
+            var gb = grp(ex, "barre"); path(gb, [[-R * 0.34, -R * 1.55], [R * 0.4, -R * 1.5], [R * 0.13, R * 0.38], [-R * 0.13, R * 0.38]], true);
+            var gs = [gd, gb];
+            for (var gi = 0; gi < gs.length; gi++) {
+                var sk = stroke(gs[gi], BK, R * 0.17); try { sk.property("ADBE Vector Stroke Line Join").setValue(2); } catch (e) {}
+                fill(gs[gi], [0.95, 0.15, 0.15], E("MK Couleur"));
+            }
+            T(ex).property("ADBE Rotate Z").setValue(8);
+            T(ex).property("ADBE Scale").expression = POP("0", E("MK Taille %") + '/100');
+            T(ex).property("ADBE Rotate Z").expression = 'var t=time-inPoint; 8+14*Math.exp(-5*t)*Math.cos(t*16)';
+            T(ex).property("ADBE Opacity").expression = FADE_OUT;
+            timeRange(ex, c, t0, D);
+            return ex;
+        }
+        if (kind == "question") {
             var t = v2Text(c, kind == "question" ? "?" : "!", { size: 190 * u, fill: kind == "question" ? [1, 0.82, 0.2] : [0.95, 0.15, 0.15], stroke: BK, sw: 12 * u, name: "MK Emote " + kind, pos: pos });
             T(t).property("ADBE Scale").expression = POP("0");
             T(t).property("ADBE Rotate Z").expression = 'var t=time-inPoint; 14*Math.exp(-5*t)*Math.cos(t*16)';
@@ -5355,7 +5373,7 @@
             else if (kind == "rouge") { e = fx(L, "ADBE Tint"); e.name = c7Name(L, "MK Effet rouge"); setP(e, "ADBE Tint-0001", c4([0.12, 0, 0.02])); setP(e, "ADBE Tint-0002", c4([1, 0.25, 0.25])); setP(e, "ADBE Tint-0003", 100); var bc = fx(L, "ADBE Brightness & Contrast 2"); setP(bc, "ADBE Brightness & Contrast 2-0002", 25); }
             else if (kind == "lumiere") { e = fx(L, "ADBE Brightness & Contrast 2"); e.name = c7Name(L, "MK Lumiere 100"); c7Keys(c, e.property("ADBE Brightness & Contrast 2-0001"), t0, [[0, 100], [12, 0]], "sk"); }
             else if (kind == "ombre") shadow(L, 75, Math.round(18 * u), Math.round(40 * u), BK);
-            else if (kind == "omori") { e = fx(L, "ADBE Turbulent Displace"); e.name = c7Name(L, "MK Turbulence Omori"); setP(e, "ADBE Turbulent Displace-0002", 15); setP(e, "ADBE Turbulent Displace-0003", Math.round(40 * u)); try { e.property("ADBE Turbulent Displace-0005").expression = 'posterizeTime(8); time*720'; } catch (er) {} }
+            else if (kind == "omori") { e = fx(L, "ADBE Turbulent Displace"); e.name = c7Name(L, "MK Turbulence Omori"); setP(e, "ADBE Turbulent Displace-0002", 6); setP(e, "ADBE Turbulent Displace-0003", Math.round(70 * u)); try { e.property("ADBE Turbulent Displace-0005").expression = 'posterizeTime(6); time*360'; } catch (er) {} }
             else if (kind == "shine") shineSweep(c, L);
             out = L;
         }
@@ -5380,6 +5398,12 @@
     }
 
     // ---- REGISTRE : [cle, nom affiche, section (0 Jeux & manga, 1 Stream & reactions, 2 Recit & finitions, 3 Effets SK), fonction, aide, rangee]
+    // v6.0 : familles du catalogue 7 regroupees en un bouton personnalisable (rangee -> nom du bouton)
+    var V2_VARIANTS = { "Woggle :": "Woggle", "Basic :": "Apparition", "Pop in :": "Pop in", "Pop out :": "Pop out", "Squish :": "Squish", "Rotation :": "Rotation boucle",
+        "Slide in :": "Slide in", "Slide out :": "Slide out", "In / Out :": "In / Out", "3D :": "3D in / out", "Debut :": "Debut d'element", "Divers :": "Divers MMVA",
+        "Right / Wrong :": "Right / Wrong", "Swish :": "Swish", "Sous-titres :": "Sous-titre", "Shake texte :": "Shake texte", "Auto :": "Transition auto",
+        "Smooth slide :": "Smooth slide", "Spin / zoom :": "Spin / zoom", "Whip :": "Whip", "Wipe lines :": "Wipe lines", "Cadres 90 % :": "Cadre 90 %",
+        "Good :": "Good", "Bad :": "Bad", "Finzar video :": "Effet video Finzar", "Visuels :": "Visuel perso" };
     var V2_SECTIONS = ["Jeux & manga", "Stream & reactions", "Recit & finitions", "Effets SK (zooms, secousses)", "Pack Trash", "Transitions +", "Documentaire", "Interview (AHH)", "Apparitions", "Secousses & camera", "Textes animes", "Transitions & cadres", "Visuels, CTA & outils"];
     var V2 = [
         ["hudcombat", "Interface de combat retro", 0, v2FightHud, "Lignes : nom J1 / nom J2 / texte de debut. Reglages : MK Vie J1 % et MK Vie J2 %."],
@@ -5571,7 +5595,6 @@
         ["te_shake_rot", "Rotation", 10, function (c, P, o) { return c7TextShake(c, o, "rot"); }, "Texte sel. : oscille de 6 deg sur toute sa duree. Reglage MK Force shake.", "Shake texte :"],
         ["te_shake_zoom", "Zoom", 10, function (c, P, o) { return c7TextShake(c, o, "zoom"); }, "Texte sel. : zoom saccade sur toute sa duree. Reglage MK Force shake.", "Shake texte :"],
         ["te_loann", "Pop Loann", 10, function (c, P, o) { return c7LoannPop(c, o); }, "Texte sel. : les lettres poppent une par une avec un rebond.", "Texte :"],
-        ["te_glow", "Glow + ombre", 10, c7GlowShadow, "Texte sel. : halo (couleur Accent) + ombre portee douce, sans plugin.", "Texte :"],
         ["te_digits", "Chiffres qui defilent", 10, function (c, P, o) { return c7Digits(c, o); }, "Texte sel. : chaque chiffre tourne au hasard puis se fige (gauche -> droite) sur la Duree. Reglage MK Duree defilement.", "Chiffres :"],
         ["te_countdown", "Compte a rebours...", 10, c7Countdown, "Ouvre une fenetre : duree, format (10 / 0:10 / 00:10 / 00:00:10 / centiemes), et ce qui se passe a la fin.", "Chiffres :"],
         ["tf_auto_d", "Droite", 11, function (c, P, o) { return c7Trans(c, P, o, "auto_d"); }, "Tete de lecture sur la coupe ; duree = champ Transition. Pinguins : Glisse vers la droite.", "Auto :"],
@@ -6977,13 +7000,36 @@
             if (cbSfx.value) { var kk = sfxKey("v2_" + it[0]); if (kk) sfxAuto(c, kk, t0s); }
         }), it[4]);
     }
+    var V2FAM = {}, V2FAMS = [];
     for (var vs = 0; vs < V2_SECTIONS.length; vs++) {
-        var sv = sec(), V2ROWS = {};
+        var sv = sec(), V2ROWS = {}; V2FAM = {};
         note(sv, vs == 0 ? "Texte : 1 ligne = 1 element (noms, mots...). Les emotes et bulles se placent a cote du calque selectionne."
             : (vs == 1 ? "Selectionne tes webcams / ton perso avant de cliquer. Texte : 1 ligne = 1 element."
             : "Texte : 1 ligne = 1 element. Les effets ponctuels se placent sur le calque selectionne."));
         for (var vk = 0; vk < V2.length; vk++) {
             var it = V2[vk]; if (it[2] != vs) continue;
+            if (vs >= 8 && it[5] && V2_VARIANTS[it[5]]) {   // v6.0 : une famille = un bouton + un menu (direction, style...)
+                var fam = V2FAM[it[5]];
+                if (!fam) {
+                    var fr = row(sv, ""); fr.alignment = ["fill", "top"];
+                    fam = V2FAM[it[5]] = { items: [], dd: null };
+                    (function (fm, label) {
+                        var bb = btn(fr, V2_VARIANTS[label], function () { var k = fm.dd.selection ? fm.dd.selection.index : 0; fm.items[k].b.onClick(); }, "");
+                        fm.dd = fr.add("dropdownlist", undefined, []); fm.dd.preferredSize = [150, -1];
+                        fm.dd.onChange = function () { if (fm.dd.selection) { bb.helpTip = fm.items[fm.dd.selection.index].tip; saveStr("v6fam_" + label, fm.dd.selection.index); } };
+                        fm.label = label; fm.bb = bb;
+                    })(fam, it[5]);
+                    V2FAMS.push(fam);
+                }
+                var ghost = { onClick: null };
+                (function (item, g) { g.onClick = run(item[1], function () {
+                    var c = comp(); if (!c) return; prep();
+                    var t0s = c.time; item[3](c, PAL(), { L: lines(et.text), sel: v2Arr(c.selectedLayers), dur: DUR(), tdur: num(eTd, 0.25), start: t0s });
+                    if (cbSfx.value) { var kk = sfxKey("v2_" + item[0]); if (kk) sfxAuto(c, kk, t0s); }
+                }); })(it, ghost);
+                fam.items.push({ b: ghost, tip: it[4] }); fam.dd.add("item", it[1]);
+                continue;
+            }
             var par = sv;
             if (it[5]) {
                 var rw = V2ROWS[it[5]];
@@ -6994,6 +7040,10 @@
         }
     }
 
+    for (var fz = 0; fz < V2FAMS.length; fz++) {
+        var fmz = V2FAMS[fz], kz = parseInt(loadStr("v6fam_" + fmz.label, "0"), 10) || 0;
+        fmz.dd.selection = Math.min(fmz.items.length - 1, kz); fmz.bb.helpTip = fmz.items[fmz.dd.selection.index].tip;
+    }
     // ---------------- 6) bouton d'action principal (toujours visible, libelle selon la section / categorie)
     mainB = w.add("button", undefined, "Creer");
     mainB.alignment = ["fill", "bottom"];

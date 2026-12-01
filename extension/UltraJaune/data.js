@@ -1,8 +1,9 @@
 /* UltraJaune : animations de chibi (valeurs de tes presets Creators' Home, Pinguins, TrashEssentiel ; images a 30 i/s)
    x / y = decalage en % de l'image ; ax / ay = position absolue 0-1 ; pv = agrandissement de l'apercu */
 window.PLUGIN = {
-  id: "ultrajaune", nom: "UltraJaune", couleur: "#f5c518", sprite: "chibi",
+  id: "ultrajaune", nom: "UltraJaune", couleur: "#f8e6c2", encre: "#2b2116", logo: "img/logo.png", chibi: "img/chibi.png", hotes: "Premiere Pro et After Effects", sprite: "chibi",
   aide: "Sélectionne le chibi dans la timeline, place la tête de lecture, clique un mouvement.",
+  aideAE: "Sélectionne le calque du chibi, place la tête de lecture, clique un mouvement (images clés modifiables).",
   params: { dur: 2, amp: 100 },
   groupes: [
     { t: "Parler & réagir", fx: [

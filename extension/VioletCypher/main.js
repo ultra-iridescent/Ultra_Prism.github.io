@@ -343,7 +343,6 @@
     { a: "v2_te_shake_rot", n: "Shake texte Rotation", c: "c7txt", k: "deg duree force oscille reglage sel shake sur texte toute", sel: 1 },
     { a: "v2_te_shake_zoom", n: "Shake texte Zoom", c: "c7txt", k: "duree force reglage saccade sel shake sur texte toute zoom", sel: 1 },
     { a: "v2_te_loann", n: "Pop Loann", c: "c7txt", k: "avec les lettres par poppent rebond sel texte une", sel: 1 },
-    { a: "v2_te_glow", n: "Glow + ombre", c: "c7txt", k: "accent couleur douce halo ombre plugin portee sans sel texte", sel: 1 },
     { a: "v2_te_digits", n: "Chiffres qui défilent", c: "c7txt", k: "chaque chiffre chiffres defilement droite duree fige gauche hasard puis reglage sel sur texte tourne", sel: 1 },
     { a: "v2_te_countdown", n: "Compte à rebours…", c: "c7txt", k: "centiemes chiffres duree fenetre fin format ouvre passe qui une" },
     { a: "v2_tf_auto_d", n: "Auto Droite", c: "c7tr", k: "auto champ coupe droite duree glisse lecture pinguins sur tete transition vers" },
@@ -398,6 +397,25 @@
     { a: "v2_vi_omori", n: "Turbulence Omori", c: "c7vis", k: "calque image ondule par qui saccades sel visuels", sel: 1 },
     { a: "v2_vi_shine", n: "Shine", c: "c7vis", k: "calque passe qui reflet sel visuels", sel: 1 }
   ];
+
+  // v6.0 : effets en double regroupes en une carte personnalisable (‹ variante ›), choix memorise par carte
+  var GROUPS = [{"n": "Woggle", "items": [["v2_ap_woggle_pop", "Pop"], ["v2_ap_woggle_gring", "Gring"], ["v2_ap_woggle_compression", "Compression"], ["v2_ap_woggle_etirement", "Étirement"], ["v2_ap_woggle_rotate", "Rotate"], ["v2_ap_woggle_zoom", "Zoom wobble"], ["v2_ap_woggle_haut", "Haut"], ["v2_ap_woggle_bas", "Bas"]]}, {"n": "Apparition basic", "items": [["v2_ap_choc", "Choc"], ["v2_ap_chocopop", "ChocoPop"], ["v2_ap_b_gring", "Gring"], ["v2_ap_b_pop", "Pop"], ["v2_ap_b_rotation", "Rotation"], ["v2_ap_b_stretch", "Stretch"], ["v2_ap_b_tremble", "Tremblement"]]}, {"n": "Pop in", "items": [["v2_ap_popin110", "110"], ["v2_ap_popin0", "0"], ["v2_ap_popin80", "80"]]}, {"n": "Pop out", "items": [["v2_ap_popout10", "10"], ["v2_ap_popout80", "80"]]}, {"n": "Squish Tahaa", "items": [["v2_ap_squish_h", "Hauteur"], ["v2_ap_squish_hr", "Hauteur rapide"], ["v2_ap_squish_l", "Largeur"], ["v2_ap_squish_lr", "Largeur rapide"], ["v2_ap_arrivee", "Arrivée"]]}, {"n": "Rotation en boucle", "items": [["v2_ap_rot_g_lent", "G lent"], ["v2_ap_rot_g", "Gauche"], ["v2_ap_rot_g_rapide", "G rapide"], ["v2_ap_rot_d_lent", "D lent"], ["v2_ap_rot_d", "Droite"], ["v2_ap_rot_d_rapide", "D rapide"]]}, {"n": "Slide in", "items": [["v2_ap_sl_in_b", "↑ du bas"], ["v2_ap_sl_in_h", "↓ du haut"], ["v2_ap_sl_in_g", "→ de gauche"], ["v2_ap_sl_in_d", "← de droite"], ["v2_ap_sl_in_z", "Zoom"]]}, {"n": "Slide out", "items": [["v2_ap_sl_out_b", "↓ en bas"], ["v2_ap_sl_out_h", "↑ en haut"], ["v2_ap_sl_out_g", "← à gauche"], ["v2_ap_sl_out_d", "→ à droite"], ["v2_ap_sl_out_z", "Zoom"]]}, {"n": "In / Out kdo", "items": [["v2_ap_io_in_d", "In droite"], ["v2_ap_io_in_g", "In gauche"], ["v2_ap_io_in_h", "In haut"], ["v2_ap_io_out_d", "Out droite"], ["v2_ap_io_out_g", "Out gauche"], ["v2_ap_io_out_h", "Out haut"]]}, {"n": "3D in / out", "items": [["v2_ap_d3_in_g", "In G"], ["v2_ap_d3_in_d", "In D"], ["v2_ap_d3_in_h", "In H"], ["v2_ap_d3_in_b", "In B"], ["v2_ap_d3_out_g", "Out G"], ["v2_ap_d3_out_d", "Out D"], ["v2_ap_d3_out_h", "Out H"], ["v2_ap_d3_out_b", "Out B"]]}, {"n": "Début d'élément", "items": [["v2_ap_deb_dezoom", "Dézoom"], ["v2_ap_deb_dezoomshake", "Dézoom shake"], ["v2_ap_deb_zoomshake", "Zoom 110 shake"], ["v2_ap_deb_goofy", "Zoom goofy"], ["v2_ap_deb_rotation", "Zoom rotation"]]}, {"n": "Divers MMVA", "items": [["v2_ap_mm_etire", "Étiré goofy"], ["v2_ap_mm_fadeup", "Fade up"], ["v2_ap_mm_rebond", "Rebond"], ["v2_ap_mm_tourniquet", "Tourniquet 3D"]]}, {"n": "Right / Wrong", "items": [["v2_ap_right", "Right"], ["v2_ap_wrong", "Wrong"]]}, {"n": "Swish", "items": [["v2_se_swish1", "01"], ["v2_se_swish2", "02"], ["v2_se_swish3", "03"], ["v2_se_swish4", "04"], ["v2_se_swish5", "05"]]}, {"n": "Sous-titre MMVA", "items": [["v2_te_st_compression", "Compression"], ["v2_te_st_pop", "Pop"], ["v2_te_st_pop2", "Pop 2"], ["v2_te_st_rotate", "Rotate"], ["v2_te_st_slide", "Slide"], ["v2_te_st_stretch", "Stretch"]]}, {"n": "Shake texte", "items": [["v2_te_shake_doux", "Doux"], ["v2_te_shake_heavy", "Heavy"], ["v2_te_shake_pulse", "Pulsation"], ["v2_te_shake_epi", "Épileptique"], ["v2_te_shake_rot", "Rotation"], ["v2_te_shake_zoom", "Zoom"]]}, {"n": "Transition auto", "items": [["v2_tf_auto_d", "Droite"], ["v2_tf_auto_d_rapide", "Droite rapide"], ["v2_tf_auto_zoom", "Zoom"], ["v2_tf_auto_loupe", "Loupe"], ["v2_tf_auto_pelld", "Pellicule droite"], ["v2_tf_auto_pellh", "Pellicule haut"]]}, {"n": "Smooth slide", "items": [["v2_tf_slide_g", "←"], ["v2_tf_slide_d", "→"], ["v2_tf_slide_h", "↑"], ["v2_tf_slide_b", "↓"], ["v2_tf_slide_hg", "↖"], ["v2_tf_slide_hd", "↗"], ["v2_tf_slide_bg", "↙"], ["v2_tf_slide_bd", "↘"]]}, {"n": "Spin / zoom", "items": [["v2_tf_spin_g", "Spin G"], ["v2_tf_spin_d", "Spin D"], ["v2_tf_zoom_in", "Zoom in"], ["v2_tf_zoom_out", "Zoom out"]]}, {"n": "Whip", "items": [["v2_tf_whip_g", "←"], ["v2_tf_whip_d", "→"], ["v2_tf_whip_h", "↑"], ["v2_tf_whip_b", "↓"]]}, {"n": "Wipe lines", "items": [["v2_tf_wipe1", "01"], ["v2_tf_wipe2", "02"], ["v2_tf_wipe3", "03"], ["v2_tf_wipe4", "04"], ["v2_tf_wipe5", "05"]]}, {"n": "Cadre 90 %", "items": [["v2_tf_cadre_basflou", "Bas flou"], ["v2_tf_cadre_haut169", "Haut 16:9"], ["v2_tf_cadre_haut43", "Haut 4:3"]]}, {"n": "Good", "items": [["v2_vi_good1", "01"], ["v2_vi_good2", "02"], ["v2_vi_good3", "03"], ["v2_vi_good4", "04"], ["v2_vi_good5", "05"]]}, {"n": "Bad", "items": [["v2_vi_bad1", "01"], ["v2_vi_bad2", "02"], ["v2_vi_bad3", "03"], ["v2_vi_bad4", "04"], ["v2_vi_bad5", "05"]]}, {"n": "Effet vidéo Finzar", "items": [["v2_vi_rainbow", "Rainbow"], ["v2_vi_cadre", "Cadre blanc"], ["v2_vi_rond", "Recadrage rond"], ["v2_vi_pixel", "Pixélisé"], ["v2_vi_deform", "Déformation"]]}, {"n": "Visuel perso", "items": [["v2_vi_rouge", "Effet rouge"], ["v2_vi_lumiere", "Lumière 100"], ["v2_vi_ombre", "Ombre d'affichage"], ["v2_vi_omori", "Turbulence Omori"], ["v2_vi_shine", "Shine"]]}, {"n": "Zoom / dézoom smooth", "items": [["v2_sk_zoomsmooth", "Zoom +10 %"], ["v2_sk_dezoomsmooth", "Dézoom −10 %"]]}, {"n": "Zoom / dézoom continu", "items": [["v2_sk_zoomcontinu", "Zoom +3 %"], ["v2_sk_dezoomcontinu", "Dézoom −3 %"]]}, {"n": "Zoom côté", "items": [["v2_tr_zoomcote", "Normal"], ["v2_tr_zoomcoteinv", "Inversé"]]}, {"n": "Chibi entrée côté", "items": [["v2_tr_chibicote", "→ de gauche"], ["v2_tr_chibicoteinv", "← de droite"]]}, {"n": "Recadrage vertical", "items": [["v2_tr_cadrecentre", "Centre"], ["v2_tr_cadrebas", "Bas"]]}, {"n": "Fond trash qui défile", "items": [["v2_tr_fondrayures", "Rayures"], ["v2_tr_fonddents", "Dents de scie"], ["v2_tr_fonddollars", "Dollars"]]}, {"n": "Émote", "items": [["v2_emote_colere", "Colère"], ["v2_emote_sueur", "Sueur"], ["v2_emote_etoiles", "Étoiles"], ["v2_emote_rougir", "Rougir"], ["v2_emote_exclamation", "!"], ["v2_emote_question", "?"], ["v2_emote_choc", "Choc"]]}, {"n": "Bulle BD", "items": [["v2_bulle_ronde", "Ronde"], ["v2_bulle_cri", "Cri"], ["v2_bulle_pensee", "Pensée"]]}, {"n": "Censure", "items": [["censurepixel", "Pixel"], ["censureflou", "Flou"], ["censurenoir", "Bande noire"]]}, {"n": "Coche / croix", "items": [["coche", "Coche ✓"], ["croix", "Croix ✗"]]}, {"n": "Fond animé", "items": [["fond", "Damier", "Damier"], ["fond", "Rayures", "Rayures"], ["fond", "Pois", "Pois"], ["fond", "Grille", "Grille"], ["fond", "Rayons", "Rayons"], ["fond", "Damier étoiles", "Damier etoiles"]]}];
+  (function () {
+    GROUPS.forEach(function (g) {
+      var idx = -1, v = [], kw = [], sel = 0, base = null;
+      g.items.forEach(function (it) {
+        for (var i = 0; i < FX.length; i++) if (FX[i].a === it[0] && (it[2] ? (FX[i].arg && FX[i].arg.type === it[2]) : !FX[i].arg)) {
+          if (idx < 0) { idx = i; base = FX[i]; }
+          v.push({ a: it[0], l: it[1], arg: FX[i].arg || null }); kw.push(FX[i].n, FX[i].k || "", it[1]); if (FX[i].sel) sel = 1;
+          if (FX[i] !== base) FX.splice(i, 1);
+          break;
+        }
+      });
+      if (!base || v.length < 2) return;
+      var gid = "grp_" + norm(g.n).replace(/[^a-z0-9]+/g, "_");
+      FX[FX.indexOf(base)] = { a: gid, n: g.n, c: base.c, k: kw.join(" "), sel: sel, img: base.img, css: base.css, v: v };
+    });
+  })();
   function fxId(f) { return f.a + (f.arg ? ":" + f.arg.type : ""); }
   function fxById(id) { for (var i = 0; i < FX.length; i++) if (fxId(FX[i]) === id) return FX[i]; return null; }
   function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
@@ -436,6 +454,18 @@
     if (getList("favs").indexOf(id) >= 0) b.classList.add("fav");
     var nm = document.createElement("span"); nm.className = "fxname"; nm.textContent = f.n;
     b.appendChild(media); b.appendChild(nm); b.appendChild(star);
+    var vi = 0;
+    if (f.v) {   // v6.0 : carte personnalisable
+      vi = parseInt(load("var_" + id) || "0", 10); if (!(vi >= 0 && vi < f.v.length)) vi = 0;
+      var vr = document.createElement("span"); vr.className = "fxvar";
+      var pv = document.createElement("span"), lb = document.createElement("span"), nx = document.createElement("span");
+      pv.className = "vbtn"; nx.className = "vbtn"; pv.textContent = "‹"; nx.textContent = "›"; lb.className = "vlab";
+      pv.setAttribute("role", "button"); nx.setAttribute("role", "button"); pv.title = "Variante precedente"; nx.title = "Variante suivante";
+      var upd = function () { lb.textContent = f.v[vi].l + "  " + (vi + 1) + "/" + f.v.length; b.title = f.n + " : " + f.v[vi].l + (f.sel ? "  (selectionne d'abord le calque)" : ""); };
+      var step = function (d) { return function (e) { e.stopPropagation(); e.preventDefault(); vi = (vi + d + f.v.length) % f.v.length; store("var_" + id, String(vi)); upd(); }; };
+      pv.addEventListener("click", step(-1)); nx.addEventListener("click", step(1));
+      vr.appendChild(pv); vr.appendChild(lb); vr.appendChild(nx); b.appendChild(vr); upd();
+    }
     star.addEventListener("click", function (e) {
       e.stopPropagation();
       var fav = getList("favs"), i = fav.indexOf(id);
@@ -445,7 +475,7 @@
     b.addEventListener("click", function () {
       var rec = getList("recents"), i = rec.indexOf(id);
       if (i >= 0) rec.splice(i, 1); rec.unshift(id); setList("recents", rec.slice(0, 8));
-      runAct(f.a, f.arg || null, f.n, b);
+      runAct(f.v ? f.v[vi].a : f.a, f.v ? f.v[vi].arg : (f.arg || null), f.v ? f.n + " (" + f.v[vi].l + ")" : f.n, b);
       renderStrips();
     });
     var vid = media.querySelector("video");
