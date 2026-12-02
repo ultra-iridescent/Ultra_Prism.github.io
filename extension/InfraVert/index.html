@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infra-Vert</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .pv { position: relative; background: #0c0c0d; border-bottom: 1px solid var(--line); }
+  .pv canvas { display: block; width: 100%; height: auto; }
+  .pv .tag { position: absolute; left: 8px; top: 8px; font: 700 10px Consolas, monospace; background: #000a; color: #fff; padding: 2px 6px; border-radius: 4px; }
+  .pv .ab { position: absolute; right: 8px; top: 8px; display: flex; gap: 4px; }
+  .pv .ab button { padding: 3px 8px; font-size: 11px; background: #000a; border-color: #fff3; color: #fff; }
+  .row2 { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .row2 button { flex: 1 1 auto; }
+  .looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+  .lk { padding: 0; overflow: hidden; display: flex; flex-direction: column; text-align: left; background: var(--panel); border-radius: 8px; border: 1px solid var(--line); }
+  .lk img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+  .lk span { padding: 4px 6px 5px; font-size: 11px; font-weight: 600; line-height: 1.2; }
+  .lk small { display: block; color: var(--dim); font-weight: 500; font-size: 9.5px; }
+  .lk[aria-pressed="true"] { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
+  .sliders { display: grid; grid-template-columns: 1fr; gap: 4px; }
+  details.simple { border-bottom: 1px solid var(--line); background: var(--panel); }
+  details.simple summary { padding: 8px 10px; cursor: pointer; font-weight: 700; }
+  details.simple .in { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .sl span { width: 84px; }
+  main { padding-bottom: 60px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <header class="hd"><img id="logo" src="img/logo.png" alt="Logo Infra-Vert"><div class="tt"><b>Infra-Vert</b><small id="app">Étalonnage</small></div></header>
+</div>
+<div class="pv"><canvas id="cv" width="480" height="270" aria-label="Aperçu de l'étalonnage"></canvas><span class="tag" id="tag">Aperçu : image d'essai</span>
+  <div class="ab"><button type="button" id="ba" title="Maintenir pour voir l'original">Avant</button><button type="button" id="shot">Mon image</button></div></div>
+<div class="row2">
+  <button type="button" class="main" id="applyLook">Appliquer le look</button>
+  <button type="button" id="applySimple">Appliquer mes réglages</button>
+</div>
+<details class="simple" id="simple">
+  <summary>Réglages simples</summary>
+  <div class="in" id="sliders"></div>
+  <div class="in"><div class="row"><button type="button" id="reset">Remettre à zéro</button><button type="button" id="dirLut">Dossier des LUT</button><button type="button" id="dirLr">Dossier Lightroom</button></div></div>
+</details>
+<div class="bar"><input type="search" id="q" placeholder="Chercher un look (jojo, nuit, pastel…)" aria-label="Chercher un look"><nav class="cats" id="cats" aria-label="Créateurs"></nav></div>
+<main><div class="looks" id="list"></div></main>
+<footer class="insp"><div class="status" id="status" role="status">Choisis un look : l'aperçu se met à jour. Maintiens « Avant » pour comparer.</div></footer>
+<textarea id="clip" style="position:absolute;left:-9999px" aria-hidden="true"></textarea>
+<script src="looks.js"></script>
+<script src="vert.js"></script>
+</body>
+</html>

@@ -1,5 +1,10 @@
 # Violet Cypher - historique des versions
 
+## 6.1 - 02/12/2026
+- Nouveau : Infra-Vert (Premiere + After Effects). 53 looks releves image par image dans les reels alexandergrades (31) et fancienton (22) : LUT .cube (Lumetri > Creatif > Look, Photoshop), presets Lightroom / Camera Raw (groupe Infra-Vert), apercu en direct sur ton image, reglages simples.
+- Nouveau : Infra-Orange (After Effects). Outils pour animer des cases de manga d'apres les tutos : decoupe en parties, cheveux et vetements (turbulence 4 / 42 et 52), clignement, sourcils, respiration, tete sur un nul, bouche, parallax 3D, ombre rouge soft light, colorisation.
+- Corrections Creators Home : flou de mouvement par l'effet Transformation (angle 250) dans UltraJaune et Infra-Rouge ; apparition etiree, stretch en boucle, item qui flotte ; deformation goofy, flicker, transition glissee ; reverbe de fin et musique sous la voix (Ultra Bleu) ; flicker texte, compteur, texte qui monte, texte glisse, surligneur, fantome, mettre en valeur (Violet Cypher).
+
 ## 6.0 - 02/12/2026
 - Interview A Hauteur d'Homme (AHH) retire : bandeau nom et fonction, logo en filigrane, carton de question, et le logo AHH des assets (AHH retire).
 - Retours des fiches appliques. Identites : UltraJaune (creme), Infra-Rouge (rose, nouveau nom), Ultra Bleu (turquoise), Violet Cypher, chacun avec ta pfp en logo et une DA "case de manga en bichromie" (trame de points).

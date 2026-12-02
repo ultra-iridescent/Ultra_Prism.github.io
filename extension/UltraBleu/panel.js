@@ -12,7 +12,8 @@
   // ---------- hote (Premiere ou After Effects)
   var APP = "PPRO";
   try { APP = JSON.parse(cep.getHostEnvironment()).appName || "PPRO"; } catch (e) {}
-  var HOSTFILE = APP === "AEFT" ? "/host/vcae.jsx" : "/host/vcpr.jsx";
+  var HOSTFILE = P.host === "io" ? "/host/io.jsx" : (APP === "AEFT" ? "/host/vcae.jsx" : "/host/vcpr.jsx");
+  var RUNFN = P.host === "io" ? "IO_run" : "VCP_run";
   var extPath = "";
   try { extPath = decodeURI(cep.getSystemPath("extension")).replace(/^file:\/\/\//, navigator.platform.indexOf("Win") === 0 ? "" : "/").replace(/^file:\/\//, ""); } catch (e) {}
   function evalScript(code, cb) { if (!cep) { if (cb) cb('{"ok":false,"err":"Apercu navigateur : ouvre ce panneau dans ' + (P.hotes || "Premiere Pro") + '."}'); return; } cep.evalScript(code, function (r) { if (cb) cb(r); }); }
@@ -25,6 +26,7 @@
 
   // ---------- apercus (memes valeurs que celles envoyees au logiciel)
   var SVG = {
+    manga: '<svg viewBox="0 0 100 100" class="sp"><path d="M20 52q0-36 30-38t30 38q-2 30-30 34t-30-34z" fill="#fff6ea" stroke="#1a1a1a" stroke-width="3"/><path d="M16 50q4-38 34-40t36 34q-12-16-30-18t-40 24z" fill="#7a5a44" stroke="#f5e6d6" stroke-width="1.5"/><path d="M34 56q6-5 12 0M56 56q6-5 12 0" stroke="#1a1a1a" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M45 72q5 3 10 0" stroke="#1a1a1a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M30 64h6M64 64h6" stroke="#f39c9c" stroke-width="3" stroke-linecap="round"/></svg>',
     photo: '<svg viewBox="0 0 150 96" class="sp wide"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd0e0"/><stop offset="1" stop-color="#fc7aa8"/></linearGradient></defs><rect width="150" height="96" rx="4" fill="url(#g)"/><circle cx="112" cy="30" r="12" fill="#fff6fa"/><path d="M0 96l40-44 26 26 22-20 62 38z" fill="#5a2340"/></svg>'
   };
   function wave() {
@@ -35,7 +37,7 @@
   function sprite() {
     if (P.sprite === "chibi") return '<img class="sp chibi" src="' + (P.chibi || "img/chibi.png") + '" alt="">';
     if (P.sprite === "wave") return wave();
-    return SVG.photo;
+    return SVG[P.sprite] || SVG.photo;
   }
   function lerp(ch, f, d) { if (!ch || !ch.length) return d; if (f <= ch[0][0]) return ch[0][1]; for (var i = 1; i < ch.length; i++) if (f <= ch[i][0]) { var a = ch[i - 1], b = ch[i], t = (f - a[0]) / Math.max(1e-4, b[0] - a[0]); return a[1] + (b[1] - a[1]) * t; } return ch[ch.length - 1][1]; }
   function anim(el, fx) {
@@ -97,17 +99,21 @@
   }
   function apply(fx, b) {
     if (APP === "AEFT" && (P.audio || fx.ae === false)) { status("Cet effet ne marche que dans Premiere Pro.", true); return; }
+    if (P.host === "io" && APP !== "AEFT" && cep) { status("Infra-Orange marche dans After Effects.", true); return; }
     if (b) b.classList.add("busy");
     var r = list("recents"), j = r.indexOf(fx.id); if (j >= 0) r.splice(j, 1); r.unshift(fx.id); store("recents", JSON.stringify(r.slice(0, 12)));
     var done = function (res0) { if (b) b.classList.remove("busy"); var res = parse(res0); status(res.ok ? res.msg : (res.err || "Echec"), !res.ok); if (CAT === "Recents") render(); };
     if (P.audio) {
-      if (fx.ramp) evalScript("VCP_ramp(" + fx.ramp.join(",") + ")", done);
+      if (fx.call) evalScript(fx.call + "()", done);
+      else if (fx.ramp) evalScript("VCP_ramp(" + fx.ramp.join(",") + ")", done);
       else if (fx.speed) evalScript("VCP_speed(" + fx.speed + ")", done);
       else evalScript("VCP_audio(" + JSON.stringify(fx.id) + ")", done);
       return;
     }
     var spec = JSON.parse(JSON.stringify(fx)); delete spec.info; delete spec.pv; delete spec._g;
-    var opt = { dur: parseFloat($("#durV").value) || 2, amp: parseFloat($("#ampV").value) || 100 };
+    var opt = { dur: parseFloat($("#durV").value) || 2, amp: parseFloat($("#ampV").value) || 100, mb: $("#mb") && $("#mb").checked ? 1 : 0 };
+    if (fx.vfx) { evalScript("VCP_vfx(" + JSON.stringify(fx.vfx) + "," + JSON.stringify(fx.dir || "") + ")", done); return; }
+    if (P.host === "io") { evalScript("IO_run(" + JSON.stringify(fx.id) + "," + JSON.stringify(JSON.stringify(opt)) + ")", done); return; }
     evalScript("VCP_run(" + JSON.stringify(JSON.stringify(spec)) + "," + JSON.stringify(JSON.stringify(opt)) + ")", done);
   }
   // ---------- categories (pastilles), recherche, grille
@@ -145,6 +151,7 @@
   $("#nom").textContent = P.nom; $("#logo").src = P.logo || "img/logo.png"; $("#logo").alt = "Logo " + P.nom;
   $("#app").textContent = APP === "AEFT" ? "After Effects" : (cep ? "Premiere Pro" : (P.hotes || "Premiere Pro"));
   $("#aide").textContent = APP === "AEFT" && P.aideAE ? P.aideAE : P.aide;
+  if (P.mb && APP !== "AEFT") { $("#mbw").hidden = false; $("#mb").checked = load("mb", "1") === "1"; $("#mb").addEventListener("change", function () { store("mb", this.checked ? "1" : "0"); }); }
   if (P.audio) { $("#params").hidden = true; }
   else {
     [["dur", "durV", " s"], ["amp", "ampV", " %"]].forEach(function (a) {

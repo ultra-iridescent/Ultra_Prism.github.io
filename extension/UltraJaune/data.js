@@ -1,11 +1,16 @@
 /* UltraJaune : animations de chibi (valeurs de tes presets Creators' Home, Pinguins, TrashEssentiel ; images a 30 i/s)
    x / y = decalage en % de l'image ; ax / ay = position absolue 0-1 ; pv = agrandissement de l'apercu */
 window.PLUGIN = {
-  id: "ultrajaune", nom: "UltraJaune", couleur: "#f8e6c2", encre: "#2b2116", logo: "img/logo.png", chibi: "img/chibi.png", hotes: "Premiere Pro et After Effects", sprite: "chibi",
+  id: "ultrajaune", nom: "UltraJaune", couleur: "#f8e6c2", encre: "#2b2116", logo: "img/logo.png", chibi: "img/chibi.png", hotes: "Premiere Pro et After Effects", sprite: "chibi", mb: true,
   aide: "Sélectionne le chibi dans la timeline, place la tête de lecture, clique un mouvement.",
   aideAE: "Sélectionne le calque du chibi, place la tête de lecture, clique un mouvement (images clés modifiables).",
   params: { dur: 2, amp: 100 },
   groupes: [
+    { t: "Creators Home", fx: [
+      { id: "ch_etire", n: "Apparition étirée", d: 10, k: { sx: [[0, 0], [7, 102], [10, 100]] }, info: "0 → 102 → 100 % en 10 img + flou" },
+      { id: "ch_stretch", n: "Stretch (boucle)", d: 120, loop: 1, k: { sx: [[0, 105], [30, 100], [60, 105], [90, 100], [120, 105]], r: [[0, -2], [60, 2], [120, -2]] }, info: "largeur 105/100 %, ±2°" },
+      { id: "ch_flotte", n: "Item qui flotte", d: 60, loop: 1, k: { y: [[0, 0], [30, -6.9], [60, 0]] }, pv: 3, info: "−75 px puis retour, chaque seconde" }
+    ]},
     { t: "Parler & réagir", fx: [
       { id: "parle", n: "Parle", d: 7, loop: 1, k: { sy: [[0, 100], [3.5, 97], [7, 100]] }, info: "97 % toutes les 3,5 img, sur la Durée" },
       { id: "rire_calme", n: "Rire calme", d: 10, loop: 1, k: { y: [[0, 0], [5, -0.6], [10, 0]] }, pv: 8 },

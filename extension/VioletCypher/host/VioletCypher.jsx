@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "6.0";
+    var VERSION = "6.1";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -5357,6 +5357,102 @@
         return out;
     }
 
+    // ================================================================ v6.1 : EFFETS CREATORS HOME (valeurs relevees dans leurs tutos)
+    function c8Text(o, msg) { var s = c6Lay(o), r = []; for (var i = 0; i < s.length; i++) if (s[i] instanceof TextLayer) r.push(s[i]); if (!r.length) throw msg; return r; }
+    // flicker : copie en contour (6 px) dessous + opacite par lettre en ordre aleatoire, graine = time*20
+    function c8Flicker(c, P, o) {
+        var s = c8Text(o, "Flicker : selectionne un calque de texte."), u = v2u(c), out = null;
+        for (var i = 0; i < s.length; i++) {
+            var L = s[i], d = L.duplicate(); d.name = uniq(c, L.name + " (contour)"); d.moveAfter(L);
+            var tp = d.property("ADBE Text Properties").property("ADBE Text Document"), doc = tp.value;
+            try { doc.applyStroke = true; doc.strokeColor = doc.fillColor; doc.strokeWidth = Math.max(2, Math.round(6 * u)); doc.applyFill = false; tp.setValue(doc); } catch (e) {}
+            try { while (d.property("ADBE Text Properties").property("ADBE Text Animators").numProperties) d.property("ADBE Text Properties").property("ADBE Text Animators").property(1).remove(); } catch (e) {}
+            var an = textAnimator(L, "MK Flicker"); animProp(an, "ADBE Text Opacity", 0);
+            var sl = fullSelector(an);
+            c7Keys(c, sl.property("ADBE Text Percent Start"), o.start, [[0, 0], [Math.max(6, o.dur * 30), 80]], "lin");
+            try { var adv = sl.property("ADBE Text Range Advanced"); adv.property("ADBE Text Randomize Order").setValue(1); adv.property("ADBE Text Random Seed").expression = 'Math.round(time*20)'; } catch (e) {}
+            out = L;
+        }
+        return out;
+    }
+    // compteur : curseur 0 -> nombre (ligne 1 du Texte, sinon 1000) sur la Duree, arrondi + espaces des milliers, arrivee tres freinee
+    function c8Counter(c, P, o) {
+        var u = v2u(c), target = parseFloat(String(v2L(o, 0, "1000")).replace(/[^\d.,-]/g, "").replace(",", ".")) || 1000;
+        var s = c6Lay(o), L = null; for (var i = 0; i < s.length; i++) if (s[i] instanceof TextLayer) { L = s[i]; break; }
+        if (!L) { L = v2Text(c, "0", { size: 150 * u, fill: WH, stroke: BK, sw: 6 * u, name: "MK Compteur", pos: [c.width / 2, c.height / 2] }); timeRange(L, c, o.start, Math.max(o.dur + 2, 3)); }
+        var sc = c7Ctrl(L, "slider", "MK Compteur", 0), sp = sc.property(1);
+        c7Keys(c, sp, o.start, [[0, 0], [Math.max(6, o.dur * 30), target]], "sk");
+        L.property("ADBE Text Properties").property("ADBE Text Document").expression =
+            'var n=Math.round(effect(' + c7Q(sc.name) + ')(1)), s=String(Math.abs(n)), r=""; while(s.length>3){r=" "+s.slice(-3)+r; s=s.slice(0,-3);} (n<0?"-":"")+s+r';
+        return L;
+    }
+    // texte qui monte dans un cadre : animateur position +250 px et opacite 0 -> 0 (depart franc, arrivee tres freinee) + masque autour du texte
+    function c8Rise(c, P, o) {
+        var s = c8Text(o, "Texte qui monte : selectionne un calque de texte."), u = v2u(c), out = null;
+        for (var i = 0; i < s.length; i++) {
+            var L = s[i], r = L.sourceRectAtTime(o.start, false), pad = 12 * u;
+            var an = textAnimator(L, "MK Monte"), pp = animProp(an, "ADBE Text Position 3D", [0, 250 * u, 0]), op = animProp(an, "ADBE Text Opacity", 0);
+            fullSelector(an);
+            c7Keys(c, pp, o.start, [[0, [0, 250 * u, 0]], [12, [0, 0, 0]]], "sk");
+            c7Keys(c, op, o.start, [[0, 0], [12, 100]], "sk");
+            var m = L.property("ADBE Mask Parade").addProperty("ADBE Mask Atom"), sh = new Shape();
+            sh.vertices = [[r.left - pad, r.top - pad], [r.left + r.width + pad, r.top - pad], [r.left + r.width + pad, r.top + r.height + pad], [r.left - pad, r.top + r.height + pad]]; sh.closed = true;
+            m.property("ADBE Mask Shape").setValue(sh); m.name = "MK Cadre";
+            out = L;
+        }
+        return out;
+    }
+    // texte glisse lettre par lettre : position 150 + opacite 0, decalage -100 -> 100, forme rampe montante, lissage bas 100 %
+    function c8Slide(c, P, o) {
+        var s = c8Text(o, "Texte glisse : selectionne un calque de texte."), u = v2u(c), out = null;
+        for (var i = 0; i < s.length; i++) {
+            var L = s[i], an = textAnimator(L, "MK Glisse");
+            animProp(an, "ADBE Text Position 3D", [150 * u, 0, 0]); animProp(an, "ADBE Text Opacity", 0);
+            var sl = fullSelector(an);
+            c7Keys(c, sl.property("ADBE Text Percent Offset"), o.start, [[0, -100], [Math.max(10, o.dur * 30), 100]], "doux");
+            try { var adv = sl.property("ADBE Text Range Advanced"); adv.property("ADBE Text Range Shape").setValue(2); adv.property("ADBE Text Levels Min Ease").setValue(100); } catch (e) {}
+            out = L;
+        }
+        return out;
+    }
+    // surligneur : rectangle jaune 50 % sous le texte, qui se deroule de gauche a droite en 10 images
+    function c8Highlight(c, P, o) {
+        var s = c8Text(o, "Surligneur : selectionne le calque de texte."), u = v2u(c), out = null;
+        for (var i = 0; i < s.length; i++) {
+            var L = s[i], b = c7Box(c, L, o.start); if (!b) throw "Surligneur : le texte ne doit pas avoir de parent ni de rotation.";
+            var h = v2Shape(c, "MK Surligneur " + L.name), g = grp(h, "surligneur");
+            rect(g, [b.w + 16 * u, b.h * 0.62], [(b.w + 16 * u) / 2, 0], 6 * u); fill(g, [1, 0.86, 0.1]);
+            T(h).property("ADBE Anchor Point").setValue([0, 0]); T(h).property("ADBE Position").setValue([b.x - 8 * u, b.cy + b.h * 0.12]);
+            T(h).property("ADBE Opacity").setValue(55); h.moveAfter(L); timeRange(h, c, o.start, Math.max(o.dur + 1, 2));
+            c7Keys(c, T(h).property("ADBE Scale"), o.start, [[0, [0, 100]], [10, [100, 100]]], "sk");
+            out = h;
+        }
+        return out;
+    }
+    // fantome : effet Echo (3 echos, attenuation 0,3, intervalle -0,02 s)
+    function c8Echo(c, P, o) {
+        var s = c6Need(o, "Fantome : selectionne l'element qui bouge."), out = null;
+        for (var i = 0; i < s.length; i++) {
+            var e = fx(s[i], "ADBE Echo"); e.name = c7Name(s[i], "MK Fantome");
+            setP(e, "ADBE Echo-0001", -0.02); setP(e, "ADBE Echo-0002", 3); setP(e, "ADBE Echo-0003", 1); setP(e, "ADBE Echo-0004", 0.3);
+            out = s[i];
+        }
+        return out;
+    }
+    // mettre en valeur : calque d'effets au-dessus, masque elliptique inverse autour de l'element (contour 60), exposition 0 -> -2,5
+    function c8Focus(c, P, o) {
+        var s = c6Need(o, "Mettre en valeur : selectionne l'element a garder lumineux."), u = v2u(c), b = c7Box(c, s[0], o.start);
+        if (!b) b = { cx: c.width / 2, cy: c.height / 2, w: c.width * 0.4, h: c.height * 0.4 };
+        var a = adjust(c, "MK Focus", o.start, Math.max(o.dur + 1, c.duration - o.start)); a.moveToBeginning();
+        var m = a.property("ADBE Mask Parade").addProperty("ADBE Mask Atom"), sh = new Shape(), rx = b.w * 0.62, ry = b.h * 0.62, kk = 0.5523;
+        sh.vertices = [[b.cx, b.cy - ry], [b.cx + rx, b.cy], [b.cx, b.cy + ry], [b.cx - rx, b.cy]];
+        sh.inTangents = [[-rx * kk, 0], [0, -ry * kk], [rx * kk, 0], [0, ry * kk]]; sh.outTangents = [[rx * kk, 0], [0, ry * kk], [-rx * kk, 0], [0, -ry * kk]]; sh.closed = true;
+        m.property("ADBE Mask Shape").setValue(sh); m.inverted = true; m.property("ADBE Mask Feather").setValue([60 * u, 60 * u]); m.name = "MK Zone gardee";
+        var ex = fx(a, "ADBE Exposure2"), ep = c6P(ex, /^(exposure|exposition)$/i, undefined, PropertyValueType.OneD) || c6P(ex, /expo/i, undefined, PropertyValueType.OneD);
+        if (ep) c7Keys(c, ep, o.start, [[0, 0], [12, -2.5]], "doux");
+        return a;
+    }
+
     // ---- REGISTRE : [cle, nom affiche, section (0 Jeux & manga, 1 Stream & reactions, 2 Recit & finitions, 3 Effets SK), fonction, aide, rangee]
     // v6.0 : familles du catalogue 7 regroupees en un bouton personnalisable (rangee -> nom du bouton)
     var V2_VARIANTS = { "Woggle :": "Woggle", "Basic :": "Apparition", "Pop in :": "Pop in", "Pop out :": "Pop out", "Squish :": "Squish", "Rotation :": "Rotation boucle",
@@ -5604,7 +5700,14 @@
         ["vi_lumiere", "Lumiere 100", 12, function (c, P, o) { return c7Visuel(c, P, o, "lumiere"); }, "Calque sel. : luminosite +100 -> 0 en 12 images.", "Visuels :"],
         ["vi_ombre", "Ombre d'affichage", 12, function (c, P, o) { return c7Visuel(c, P, o, "ombre"); }, "Calque sel. : grande ombre portee douce.", "Visuels :"],
         ["vi_omori", "Turbulence Omori", 12, function (c, P, o) { return c7Visuel(c, P, o, "omori"); }, "Calque sel. : image qui ondule par saccades.", "Visuels :"],
-        ["vi_shine", "Shine", 12, function (c, P, o) { return c7Visuel(c, P, o, "shine"); }, "Calque sel. : reflet qui passe.", "Visuels :"]
+        ["vi_shine", "Shine", 12, function (c, P, o) { return c7Visuel(c, P, o, "shine"); }, "Calque sel. : reflet qui passe.", "Visuels :"],
+        ["te_ch_flicker", "Flicker texte", 10, c8Flicker, "Texte sel. : copie en contour dessous + lettres qui clignotent en ordre aleatoire (Creators Home).", "Creators Home :"],
+        ["te_ch_counter", "Compteur 0 -> N", 10, c8Counter, "Compte de 0 jusqu'au nombre de la ligne 1 (sinon 1000) sur la Duree, arrondi, arrivee freinee. Texte sel. ou nouveau.", "Creators Home :"],
+        ["te_ch_rise", "Texte qui monte (cadre)", 10, c8Rise, "Texte sel. : monte de 250 px dans un cadre masque, en 12 images (depart franc, arrivee tres freinee).", "Creators Home :"],
+        ["te_ch_slide", "Texte glisse", 10, c8Slide, "Texte sel. : les lettres glissent de 150 px une par une (decalage -100 -> 100, rampe, lissage bas 100 %).", "Creators Home :"],
+        ["te_ch_highlight", "Surligneur", 10, c8Highlight, "Texte sel. : rectangle jaune 55 % qui se deroule sous le texte en 10 images.", "Creators Home :"],
+        ["vi_ch_echo", "Fantome (echo)", 12, c8Echo, "Calque sel. qui bouge : effet Echo, 3 echos, attenuation 0,3, intervalle -0,02 s.", "Creators Home :"],
+        ["vi_ch_focus", "Mettre en valeur", 12, c8Focus, "Calque sel. : tout autour s'assombrit (exposition -2,5, masque inverse adouci 60) en 12 images.", "Creators Home :"]
     ];
 
     if (HEADLESS) {

@@ -19,7 +19,9 @@ window.PLUGIN = {
       { id: "etouffe", n: "Son étouffé", wave: "muffle", info: "derrière une porte" },
       { id: "telephone", n: "Téléphone", wave: "phone", info: "passe-bande 1,5 kHz" },
       { id: "radio", n: "Radio / talkie", wave: "phone", info: "passe-bande + distorsion" },
-      { id: "echo", n: "Écho", wave: "echo", info: "delay" }
+      { id: "echo", n: "Écho", wave: "echo", info: "delay" },
+      { id: "reverb_fin", n: "Réverbe de fin (dernière note)", wave: "reverb", call: "VCP_reverbEnd", info: "tête de lecture sur la note" },
+      { id: "musiquevoix", n: "Musique sous la voix", wave: "muffle", info: "creuse 200 / 800 / 3000 Hz" }
     ]},
     { t: "Nettoyer", fx: [
       { id: "nettoyer", n: "Nettoyer la voix", wave: "clean", info: "débruitage + de-esser + limiteur" },

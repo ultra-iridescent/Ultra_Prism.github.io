@@ -27,8 +27,14 @@ New-Item -ItemType Directory -Force $ext | Out-Null
 robocopy (Join-Path $src "extension\VioletCypher") $ext /MIR /XD thumbs /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { Write-Host "ERREUR : copie de l'extension ($LASTEXITCODE)"; exit 1 }
 Write-Host " - extension : $ext"
+# 1 ter) Infra-Vert : LUT (Premiere / After Effects) et presets Lightroom Classic / Camera Raw
+$lut = Join-Path $env:APPDATA "Adobe\Common\LUTs\Creative"; New-Item -ItemType Directory -Force $lut | Out-Null
+Copy-Item (Join-Path $src "infravert\LUT\*.cube") $lut -Force -ErrorAction SilentlyContinue
+$crs = Join-Path $env:APPDATA "Adobe\CameraRaw\Settings\Infra-Vert"; New-Item -ItemType Directory -Force $crs | Out-Null
+Copy-Item (Join-Path $src "infravert\Lightroom\*.xmp") $crs -Force -ErrorAction SilentlyContinue
+Write-Host " - Infra-Vert : LUT et presets Lightroom installes"
 # 1 bis) extensions Premiere Pro (UltraJaune, Infrarouge, Ultra Bleu)
-foreach ($e in @("UltraJaune", "Infrarouge", "UltraBleu")) {
+foreach ($e in @("UltraJaune", "Infrarouge", "UltraBleu", "InfraOrange", "InfraVert")) {
     $from = Join-Path $src ("extension\" + $e)
     if (Test-Path $from) {
         $to = Join-Path $env:APPDATA ("Adobe\CEP\extensions\" + $e)

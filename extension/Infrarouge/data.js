@@ -3,7 +3,7 @@ window.PLUGIN = {
   id: "infrarouge", nom: "Infra-Rouge", couleur: "#fc7aa8", encre: "#2a0a17", logo: "img/logo.png", sprite: "photo",
   aide: "Sélectionne le clip, place la tête de lecture, clique un zoom. « Zone » : clique un point de l'image pour zoomer dessus.",
   params: { dur: 2, amp: 100 },
-  zoomPairs: true, zone: true,
+  zoomPairs: true, zone: true, mb: true,
   groupes: [
     { t: "Zooms continus (sur la Durée)", fx: [
       { id: "leger", n: "Zoom léger +5 %", d: 60, dynDur: 1, k: { s: [[0, 100], [60, 105]] }, lin: 1 },
@@ -37,6 +37,15 @@ window.PLUGIN = {
       { id: "go_r", n: "Smooth go right", d: 20, k: { x: [[0, 0], [20, 100]] } },
       { id: "sfade", n: "Smooth scale fade (sortie)", d: 20, k: { s: [[0, 100], [20, 115]], o: [[0, 100], [20, 0]] } },
       { id: "sfade2", n: "Smooth scale fade (entrée)", d: 20, k: { s: [[0, 85], [20, 100]], o: [[0, 0], [20, 100]] } }
+    ]},
+    { t: "Effets & transitions (Creators Home)", fx: [
+      { id: "ch_focus", n: "Zoom focus lent", d: 60, dynDur: 2, k: { s: [[0, 100], [60, 130]] }, info: "tout le clip, progressif + flou" },
+      { id: "ch_goofy", n: "Déformation goofy", vfx: "goofy", info: "turbulence 75/75, évolution 0 → 750" },
+      { id: "ch_flicker", n: "Flicker", vfx: "flicker", info: "stroboscope 0,04 / 0,08, 95 %" },
+      { id: "ch_slide_h", n: "Transition glissée ↑", vfx: "slide", dir: "h", info: "sélectionne les 2 clips" },
+      { id: "ch_slide_b", n: "Transition glissée ↓", vfx: "slide", dir: "b" },
+      { id: "ch_slide_g", n: "Transition glissée ←", vfx: "slide", dir: "g" },
+      { id: "ch_slide_d", n: "Transition glissée →", vfx: "slide", dir: "d" }
     ]}
   ]
 };

@@ -50,6 +50,25 @@ function VCP_motion(item) {
     if (!m) return null;
     return { pos: VCP_param(m, 0), sc: VCP_param(m, 1), scw: VCP_param(m, 2), uni: VCP_param(m, 3), rot: VCP_param(m, 4), anc: VCP_param(m, 5) };
 }
+// v6.1 : effet Transformation (comme Creators Home) : memes reglages + angle d'obturateur = flou de mouvement
+// ordre : 0 Point d'ancrage, 1 Position, 2 Echelle uniforme, 3 Hauteur d'echelle, 4 Largeur d'echelle, 5 Inclinaison, 6 Axe, 7 Rotation, 8 Opacite, 9 Angle de la compo, 10 Angle d'obturateur
+function VCP_transform(item) {
+    var t = null, i;
+    for (i = item.components.numItems - 1; i >= 0; i--) if (/^(transform|transformation|transformer)$/i.test(item.components[i].displayName)) { t = item.components[i]; break; }
+    if (!t) {
+        var qi = VCP_qeItem(item); if (!qi) return null;
+        var list = qe.project.getVideoEffectList(), name = null;
+        for (i = 0; i < list.length; i++) if (/^(transform|transformation|transformer)$/i.test(String(list[i]))) { name = String(list[i]); break; }
+        if (!name) return null;
+        qi.addVideoEffect(qe.project.getVideoEffectByName(name));
+        for (i = item.components.numItems - 1; i >= 0; i--) if (/^(transform|transformation|transformer)$/i.test(item.components[i].displayName)) { t = item.components[i]; break; }
+        if (!t) return null;
+        try { VCP_param(t, 9, /composition|compo/i).setValue(false, true); } catch (e) {}
+        try { VCP_param(t, 10, /shutter angle|angle d.obturat/i).setValue(250, true); } catch (e) {}
+    }
+    return { pos: VCP_param(t, 1, /^position$/i), sc: VCP_param(t, 3, /scale height|hauteur d.?.chelle|^(scale|.chelle)$/i), scw: VCP_param(t, 4, /scale width|largeur d.?.chelle/i),
+        uni: VCP_param(t, 2, /uniform|uniforme/i), rot: VCP_param(t, 7, /^rotation$/i), anc: VCP_param(t, 0, /anchor|ancrage/i) };
+}
 // temps dans le media du clip (les images cles de Premiere sont exprimees en temps media)
 function VCP_t0(seq, item) {
     var ph = seq.getPlayerPosition().seconds, st = item.start.seconds, en = item.end.seconds;
@@ -80,7 +99,7 @@ function VCP_frames(ch, spec, durF) {
 }
 // applique une spec a un clip video
 function VCP_apply(seq, item, spec, opt) {
-    var M = VCP_motion(item); if (!M) throw "Ce clip n'a pas de Trajectoire (clip audio ?).";
+    var M = (opt.mb ? VCP_transform(item) : null) || VCP_motion(item); if (!M) throw "Ce clip n'a pas de Trajectoire (clip audio ?).";
     var fps = VCP_fps(seq), T = VCP_t0(seq, item), amp = opt.amp, durF = Math.max(spec.d, Math.round(opt.dur * 30));
     if (spec.dynDur) {   // zoom etale sur la Duree (1) ou sur tout le reste du clip (2)
         var target = Math.max(6, spec.dynDur == 2 ? T.left * 30 : opt.dur * 30), f0 = target / spec.d, kk = {}, ch;
@@ -228,7 +247,9 @@ var VCP_AUDIO = {
     distorsion: { fx: [/distortion/i, /distorsion/i], set: [] },
     echo: { fx: [/analog delay/i, /retard analogique/i, /^delay$/i, /^retard$/i, /delay/i, /retard/i], set: [] },
     robot: { fx: [/flanger/i], set: [], then: ["chorus"] },
-    chorus: { fx: [/chorus/i], set: [] }
+    chorus: { fx: [/chorus/i], set: [] },
+    // v6.1 (Creators Home) : musique sous la voix = egaliseur parametrique qui creuse 200 / 800 / 3000 Hz
+    musiquevoix: { fx: [/parametric equalizer/i, /.galiseur param/i], set: [[/band ?2.*gain|gain.*2/i, -9], [/band ?3.*gain|gain.*3/i, -18], [/band ?4.*gain|gain.*4/i, -9]] }
 };
 function VCP_audio(kind) {
     var seq = VCP_seq(); if (!seq) return VCP_err("Ouvre d'abord une sequence.");
@@ -317,4 +338,76 @@ function VCP_ramp(p0, p1, n) {
         if (!done) return VCP_err("Coupes faites, mais la vitesse n'a pas pu etre changee sur ta version de Premiere.");
         return VCP_ok("Vitesse progressive " + p0 + " -> " + p1 + " % entre I et O (" + n + " paliers, voix conservee), puis normal.");
     } catch (e) { return VCP_err("Vitesse progressive impossible : " + e); }
+}
+
+// ---------------------------------------------------------------- v6.1 : effets d'image et transition (methodes Creators Home)
+function VCP_addVfx(item, res) {
+    var qi = VCP_qeItem(item); if (!qi) return null;
+    var list = qe.project.getVideoEffectList(), names = [], i;
+    for (i = 0; i < list.length; i++) names.push(String(list[i]));
+    var nm = VCP_fxName(names, res); if (!nm) return null;
+    qi.addVideoEffect(qe.project.getVideoEffectByName(nm));
+    return item.components[item.components.numItems - 1];
+}
+function VCP_setP(comp, re, v) { for (var i = 0; i < comp.properties.numItems; i++) { var p = comp.properties[i]; if (re.test(p.displayName)) { try { p.setValue(v, true); return p; } catch (e) {} } } return null; }
+function VCP_vfx(kind, dir) {
+    var seq = VCP_seq(); if (!seq) return VCP_err("Ouvre d'abord une sequence.");
+    var clips = VCP_selected(true); if (!clips.length) return VCP_err("Selectionne le ou les clips dans la timeline.");
+    app.enableQE();
+    var fps = VCP_fps(seq), done = 0, i, c;
+    try {
+        if (kind == "goofy" || kind == "flicker") {
+            for (i = 0; i < clips.length; i++) {
+                c = clips[i];
+                if (kind == "goofy") {   // turbulence : quantite 75, taille 75, evolution 0 -> 750 en 5 s
+                    var tb = VCP_addVfx(c, [/turbulent displace/i, /d.placement de turbulence/i, /turbulence/i]); if (!tb) continue;
+                    VCP_setP(tb, /^(amount|quantit.)$/i, 75); VCP_setP(tb, /^(size|taille)$/i, 75);
+                    var ev = null; for (var j = 0; j < tb.properties.numItems; j++) if (/^(evolution|.volution)$/i.test(tb.properties[j].displayName)) ev = tb.properties[j];
+                    if (ev) { var T = VCP_t0(seq, c); VCP_key(ev, T.media, 0, 0); VCP_key(ev, T.media + 5, 750, 0); }
+                } else {   // stroboscope 0,04 / 0,08 / 95 %
+                    var sb = VCP_addVfx(c, [/strobe light/i, /stroboscope/i, /strobo/i]); if (!sb) continue;
+                    VCP_setP(sb, /(strobe duration|dur.e)/i, 0.04); VCP_setP(sb, /(strobe period|p.riode)/i, 0.08); VCP_setP(sb, /(blend with original|fusion|original)/i, 95);
+                }
+                done++;
+            }
+            if (!done) return VCP_err("Effet introuvable dans ta version de Premiere.");
+            return VCP_ok((kind == "goofy" ? "Deformation goofy (turbulence 75 / 75, evolution 0 -> 750 en 5 s)" : "Flicker (stroboscope 0,04 / 0,08, 95 %)") + " sur " + done + " clip(s).");
+        }
+        if (kind == "slide") {   // transition glissee : decalage sur la fin du clip A et le debut du clip B (+ flou directionnel)
+            if (clips.length < 2) return VCP_err("Selectionne les 2 clips qui se touchent (Maj+clic), sur la meme piste.");
+            clips.sort(function (a, b) { return a.start.seconds - b.start.seconds; });
+            var A = clips[0], B = clips[1], n = 10 / fps;
+            var v = { h: [0, -1], b: [0, 1], g: [-1, 0], d: [1, 0] }[dir || "h"] || [0, -1];
+            var oa = VCP_addVfx(A, [/^offset$/i, /^d.calage$/i, /d.caler/i]), ob = VCP_addVfx(B, [/^offset$/i, /^d.calage$/i, /d.caler/i]);
+            if (!oa || !ob) return VCP_err("Effet Decalage introuvable dans ta version de Premiere.");
+            var pa = VCP_param(oa, 0, /shift center|d.caler le centre|centre/i), pb = VCP_param(ob, 0, /shift center|d.caler le centre|centre/i);
+            var tA1 = A.inPoint.seconds + (A.end.seconds - A.start.seconds), tA0 = tA1 - n, tB0 = B.inPoint.seconds, tB1 = tB0 + n;
+            VCP_key(pa, tA0, [0.5, 0.5], 5); VCP_key(pa, tA1, [0.5 + v[0], 0.5 + v[1]], 5);
+            VCP_key(pb, tB0, [0.5 - v[0], 0.5 - v[1]], 5); VCP_key(pb, tB1, [0.5, 0.5], 5);
+            var da = VCP_addVfx(A, [/directional blur/i, /flou directionnel/i]), db = VCP_addVfx(B, [/directional blur/i, /flou directionnel/i]);
+            var ang = (v[0] ? 90 : 0);
+            if (da) { VCP_setP(da, /^(direction)$/i, ang); var la = VCP_param(da, 1, /(blur length|longueur|distance)/i); if (la) { VCP_key(la, tA0, 0, 5); VCP_key(la, tA1, 25, 5); } }
+            if (db) { VCP_setP(db, /^(direction)$/i, ang); var lb = VCP_param(db, 1, /(blur length|longueur|distance)/i); if (lb) { VCP_key(lb, tB0, 25, 5); VCP_key(lb, tB1, 0, 5); } }
+            return VCP_ok("Transition glissee (10 images de chaque cote, flou directionnel 25). Ajuste les poignees de vitesse pour plus de punch.");
+        }
+    } catch (e) { return VCP_err("Effet impossible : " + e); }
+    return VCP_err("Effet inconnu.");
+}
+// reverbe de fin : coupe a la tete de lecture et met la reverbe studio (grande salle) sur la fin du son
+function VCP_reverbEnd() {
+    var seq = VCP_seq(); if (!seq) return VCP_err("Ouvre d'abord une sequence.");
+    var clips = VCP_selected(false); if (!clips.length) return VCP_err("Selectionne la musique, place la tete de lecture sur la derniere note.");
+    try {
+        app.enableQE(); var q = qe.project.getActiveSequence(), st = seq.getSettings(), ph = seq.getPlayerPosition();
+        q.razor(ph.getFormatted(st.videoFrameRate, st.videoDisplayFormat));
+        var tr = null, ci; for (var t = 0; t < seq.audioTracks.numTracks && !tr; t++) for (ci = 0; ci < seq.audioTracks[t].clips.numItems; ci++) if (seq.audioTracks[t].clips[ci].nodeId == clips[0].nodeId) tr = seq.audioTracks[t];
+        var after = null; if (tr) for (ci = 0; ci < tr.clips.numItems; ci++) { var cl = tr.clips[ci]; if (Math.abs(cl.start.seconds - ph.seconds) < 0.05) after = cl; }
+        if (!after) return VCP_err("Coupe faite, mais la fin du son est introuvable.");
+        var list = []; var L = qe.project.getAudioEffectList(); for (var i = 0; i < L.length; i++) list.push(String(L[i]));
+        var nm = VCP_fxName(list, VCP_AUDIO.reverbL.fx); if (!nm) return VCP_err("Reverbe introuvable.");
+        VCP_qeItem(after).addAudioEffect(qe.project.getAudioEffectByName(nm));
+        var comp = after.components[after.components.numItems - 1];
+        for (var p = 0; p < comp.properties.numItems; p++) { var pr = comp.properties[p]; if (/size|taille/i.test(pr.displayName)) try { pr.setValue(100, true); } catch (e) {} if (/mix|dry|sec/i.test(pr.displayName)) try { pr.setValue(70, true); } catch (e) {} }
+        return VCP_ok("Reverbe de fin ajoutee apres la tete de lecture. Pour que l'echo depasse la fin : rallonge le clip avec du silence, imbrique (clic droit > Imbriquer), puis relance.");
+    } catch (e) { return VCP_err("Reverbe de fin impossible : " + e); }
 }

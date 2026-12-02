@@ -392,7 +392,14 @@
     { a: "v2_vi_lumiere", n: "Lumière 100", c: "c7vis", k: "100 calque images luminosite sel visuels", sel: 1 },
     { a: "v2_vi_ombre", n: "Ombre d'affichage", c: "c7vis", k: "calque douce grande ombre portee sel visuels", sel: 1 },
     { a: "v2_vi_omori", n: "Turbulence Omori", c: "c7vis", k: "calque image ondule par qui saccades sel visuels", sel: 1 },
-    { a: "v2_vi_shine", n: "Shine", c: "c7vis", k: "calque passe qui reflet sel visuels", sel: 1 }
+    { a: "v2_vi_shine", n: "Shine", c: "c7vis", k: "calque passe qui reflet sel visuels", sel: 1 },
+    { a: "v2_te_ch_flicker", n: "Flicker texte", c: "c7txt", k: "creators home clignote contour aleatoire", sel: 1 },
+    { a: "v2_te_ch_counter", n: "Compteur 0 → N", c: "c7txt", k: "creators home nombre chiffres compte", sel: 1 },
+    { a: "v2_te_ch_rise", n: "Texte qui monte (cadre)", c: "c7txt", k: "creators home apparition masque", sel: 1 },
+    { a: "v2_te_ch_slide", n: "Texte glissé", c: "c7txt", k: "creators home lettres glissement", sel: 1 },
+    { a: "v2_te_ch_highlight", n: "Surligneur", c: "c7txt", k: "creators home surligner jaune", sel: 1 },
+    { a: "v2_vi_ch_echo", n: "Fantôme (écho)", c: "c7vis", k: "creators home echo trainee", sel: 1 },
+    { a: "v2_vi_ch_focus", n: "Mettre en valeur", c: "c7vis", k: "creators home focus assombrir vignette", sel: 1 }
   ];
 
   // v6.0 : effets en double regroupes en une carte personnalisable (‹ variante ›), choix memorise par carte

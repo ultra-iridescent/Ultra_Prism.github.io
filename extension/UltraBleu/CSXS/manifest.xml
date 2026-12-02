@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.gseven.ultrableu" ExtensionBundleVersion="6.0.0" ExtensionBundleName="Ultra Bleu"
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.gseven.ultrableu" ExtensionBundleVersion="6.1.0" ExtensionBundleName="Ultra Bleu"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.gseven.ultrableu.panel" Version="6.0.0"/>
+    <Extension Id="com.gseven.ultrableu.panel" Version="6.1.0"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>

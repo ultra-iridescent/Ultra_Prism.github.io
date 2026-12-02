@@ -1,0 +1,98 @@
+<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 7.0">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+    xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
+    crs:PresetType="Normal"
+    crs:UUID="A60614276F2A5469A2A440E143514C76"
+    crs:SupportsAmount2="True"
+    crs:SupportsAmount="True"
+    crs:SupportsColor="True"
+    crs:SupportsMonochrome="True"
+    crs:SupportsHighDynamicRange="True"
+    crs:SupportsNormalDynamicRange="True"
+    crs:SupportsSceneReferred="True"
+    crs:SupportsOutputReferred="True"
+    crs:Version="15.0"
+    crs:ProcessVersion="11.0"
+    crs:Exposure2012="+0.00"
+    crs:Contrast2012="0"
+    crs:Highlights2012="0"
+    crs:Shadows2012="0"
+    crs:Whites2012="0"
+    crs:Blacks2012="0"
+    crs:IncrementalTemperature="+7"
+    crs:IncrementalTint="-5"
+    crs:Vibrance="-9"
+    crs:Saturation="+9"
+    crs:Texture="+11"
+    crs:Clarity2012="-11"
+    crs:Dehaze="-11"
+    crs:PostCropVignetteAmount="0"
+    crs:PostCropVignetteMidpoint="50"
+    crs:PostCropVignetteFeather="50"
+    crs:PostCropVignetteStyle="1"
+    crs:GrainAmount="43"
+    crs:GrainSize="25"
+    crs:GrainFrequency="50"
+    crs:HasSettings="True"
+    crs:HueAdjustmentRed="0"
+    crs:SaturationAdjustmentRed="0"
+    crs:LuminanceAdjustmentRed="0"
+    crs:HueAdjustmentOrange="-5"
+    crs:SaturationAdjustmentOrange="-7"
+    crs:LuminanceAdjustmentOrange="-7"
+    crs:HueAdjustmentYellow="0"
+    crs:SaturationAdjustmentYellow="-13"
+    crs:LuminanceAdjustmentYellow="+13"
+    crs:HueAdjustmentGreen="0"
+    crs:SaturationAdjustmentGreen="0"
+    crs:LuminanceAdjustmentGreen="0"
+    crs:HueAdjustmentAqua="-30"
+    crs:SaturationAdjustmentAqua="-11"
+    crs:LuminanceAdjustmentAqua="+10"
+    crs:HueAdjustmentBlue="-22"
+    crs:SaturationAdjustmentBlue="-5"
+    crs:LuminanceAdjustmentBlue="+7"
+    crs:HueAdjustmentPurple="0"
+    crs:SaturationAdjustmentPurple="0"
+    crs:LuminanceAdjustmentPurple="0"
+    crs:HueAdjustmentMagenta="-7"
+    crs:SaturationAdjustmentMagenta="-16"
+    crs:LuminanceAdjustmentMagenta="-5"
+    crs:ColorGradeShadowHue="0"
+    crs:ColorGradeShadowSat="0"
+    crs:ColorGradeShadowLum="0"
+    crs:ColorGradeMidtoneHue="48"
+    crs:ColorGradeMidtoneSat="10"
+    crs:ColorGradeMidtoneLum="-23"
+    crs:ColorGradeHighlightHue="49"
+    crs:ColorGradeHighlightSat="18"
+    crs:ColorGradeHighlightLum="0"
+    crs:ColorGradeGlobalHue="0"
+    crs:ColorGradeGlobalSat="0"
+    crs:ColorGradeGlobalLum="0"
+    crs:ColorGradeBlending="61"
+    crs:ColorGradeBalance="+12"
+    crs:ToneCurveName2012="Custom">
+   <crs:Name>
+    <rdf:Alt>
+     <rdf:li xml:lang="x-default">IV - Better Call Saul (desert)</rdf:li>
+    </rdf:Alt>
+   </crs:Name>
+   <crs:Group>
+    <rdf:Alt>
+     <rdf:li xml:lang="x-default">Infra-Vert</rdf:li>
+    </rdf:Alt>
+   </crs:Group>
+   <crs:ToneCurvePV2012>
+    <rdf:Seq>
+     <rdf:li>0, 12</rdf:li>
+     <rdf:li>64, 58</rdf:li>
+     <rdf:li>128, 128</rdf:li>
+     <rdf:li>192, 200</rdf:li>
+     <rdf:li>255, 250</rdf:li>
+    </rdf:Seq>
+   </crs:ToneCurvePV2012>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
