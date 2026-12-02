@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugin</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top">
+  <header class="hd"><img id="logo" src="img/logo.png" alt=""><div class="tt"><b id="nom">Plugin</b><small id="app">Premiere Pro</small></div></header>
+  <div class="bar">
+    <p class="hint" id="aide"></p>
+    <input type="search" id="q" placeholder="Rechercher un effet…  ( / )" aria-label="Rechercher un effet">
+    <nav class="cats" id="cats" aria-label="Catégories"></nav>
+  </div>
+</div>
+<section class="tools" id="tools" hidden>
+  <div class="row" id="zoompairs" hidden>
+    <label>Zoom de <select id="zfrom" aria-label="Zoom de départ"></select></label>
+    <label>à <select id="zto" aria-label="Zoom d'arrivée"></select> %</label>
+    <select id="zacc" title="Accélération (presets Mx6)" aria-label="Accélération"><option value="debut">accélère au début</option><option value="tout">accélère au tout début</option><option value="lin">linéaire</option></select>
+    <button class="main" type="button" id="zgo">Appliquer</button>
+  </div>
+  <div id="zone" hidden>
+    <div class="row"><button type="button" id="zshot">Zone : capturer l'image</button><label>Zoom <input type="number" id="zz" value="160" min="105" max="400" step="5"> %</label></div>
+    <div id="zbox" hidden><img id="zimg" alt="Image de la tête de lecture : clique la zone à zoomer"><span id="zmark" hidden></span></div>
+  </div>
+</section>
+<main id="list"></main>
+<footer class="insp">
+  <div class="row" id="params">
+    <label class="sl"><span>Durée</span><input type="range" id="dur" min="0.2" max="8" step="0.1" value="2"><input type="number" id="durV" min="0.2" max="30" step="0.1" value="2" aria-label="Durée en secondes"></label>
+    <label class="sl"><span>Intensité</span><input type="range" id="amp" min="10" max="300" step="5" value="100"><input type="number" id="ampV" min="10" max="300" step="5" value="100" aria-label="Intensité en pourcentage"></label>
+    <label class="check" id="mbw" hidden title="Passe par l'effet Transformation (angle d'obturateur 250) : flou de mouvement sur les mouvements rapides"><input type="checkbox" id="mb"> Flou de mouvement</label>
+  </div>
+  <div class="status" id="status" role="status">Clique un effet pour l'appliquer. Survole pour l'aperçu.</div>
+</footer>
+<script src="data.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>
