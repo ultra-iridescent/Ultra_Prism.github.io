@@ -227,9 +227,6 @@
     { a: "v2_doc_commentaire", n: "Commentaire qui se tape", c: "doc", k: "youtube comment" },
     { a: "v2_doc_cartontitre", n: "Carton titre N&B", c: "doc", k: "titre gris" },
     { a: "v2_doc_metronome", n: "Métronome", c: "doc", k: "bpm pendule" },
-    { a: "v2_itw_bandeau", n: "Bandeau nom et fonction", c: "itw", k: "lower third nom" },
-    { a: "v2_itw_logo", n: "Logo AHH en filigrane", c: "itw", k: "logo hauteur homme" },
-    { a: "v2_itw_question", n: "Carton de question", c: "itw", k: "question plein ecran" },
     // effets SK (recrees d'apres le projet SK DISCORD PRESET)
     { a: "v2_sk_boom", n: "Boom (punch)", c: "sk", k: "sk discord punch impact entree zoom", sel: 1 },
     { a: "v2_sk_pop", n: "Pop SK", c: "sk", k: "sk discord pop texte emoji", sel: 1 },

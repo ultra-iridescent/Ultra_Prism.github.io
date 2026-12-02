@@ -4319,7 +4319,7 @@
     // ================================================================ v5.8 : CATALOGUE 6
     // A = pack trash (valeurs relevees dans tes presets TrashEssentiel / CHIBIE / Petite secousse)
     // B = transitions (familles Hadwin, reecrites avec les effets natifs d'AE) ; C = documentaire (videos Mario)
-    // D = bruitage auto (Assets trash) ; E = interview A Hauteur d'Homme
+    // D = bruitage auto (Assets trash)
     var VC_LIB = function () { return Folder.desktop.fsName + "/Violet Cypher/2 - Bibliotheque"; };
     function c6Sel(o, msg) { return v2Sel(o, 1, msg); }
     function c6Lay(o) { var s = o.sel || [], r = []; for (var i = 0; i < s.length; i++) if (!(s[i] instanceof CameraLayer || s[i] instanceof LightLayer)) r.push(s[i]); return r; }
@@ -4667,51 +4667,11 @@
         return null;
     }
 
-    // ---- E : INTERVIEW (couleurs du logo A Hauteur d'Homme)
-    var AHH_BLEU = [0.12, 0.29, 0.56], AHH_JAUNE = [0.96, 0.78, 0.12];
-    function c6Itw(c, P, o, kind) {
-        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3, k;
-        if (kind == "bandeau") {   // E1 : nom + fonction, entree decalee depuis la gauche, sortie inverse
-            var nm = v2L(o, 0, "PRENOM NOM").toUpperCase(), fn = v2L(o, 1, "Fonction"), x0 = W * 0.06, y0 = H * 0.78;
-            var tn = v2Text(c, nm, { size: 56 * u, font: pickFont(["Gotham-Black", "GothamBlack", "Gotham-Bold", "Montserrat-Black", "Arial-BoldMT"]), fill: WH, just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Bandeau nom", pos: [x0 + 40 * u, y0] });
-            var tf = v2Text(c, fn, { size: 34 * u, font: pickFont(["Gotham-Medium", "GothamMedium", "Montserrat-SemiBold", "Arial-BoldMT"]), fill: [0.08, 0.1, 0.2], just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Bandeau fonction", pos: [x0 + 40 * u, y0 + 64 * u] });
-            var bn = v2Box(c, tn, "MK Bandeau fond nom", AHH_BLEU, 40 * u, 16 * u, 0), bf = v2Box(c, tf, "MK Bandeau fond fonction", AHH_JAUNE, 40 * u, 10 * u, 0);
-            var ls = [[bn, 0], [tn, 0.08], [bf, 0.16], [tf, 0.24]];
-            for (k = 0; k < ls.length; k++) {
-                var L = ls[k][0], dl = ls[k][1];
-                T(L).property("ADBE Position").expression = 'var t=time-inPoint-' + dl + ', o=outPoint-time-' + (0.24 - dl).toFixed(2) + '; var a=Math.pow(1-Math.min(1,Math.max(0,t/0.35)),4), b=Math.pow(1-Math.min(1,Math.max(0,o/0.3)),3); value-[' + Math.round(W * 0.6) + '*Math.max(a,b),0]';
-                timeRange(L, c, t0, D); L.motionBlur = true;
-            }
-            c.motionBlur = true;
-            return tn;
-        }
-        if (kind == "logo") {   // E2 : logo AHH en filigrane (coin haut droit)
-            var f = new File(VC_LIB() + "/Assets effets/Logos/a-hauteur-d-homme.png");
-            if (!f.exists) throw "Logo introuvable : " + f.fsName;
-            var it = app.project.importFile(new ImportOptions(f)), L2 = c.layers.add(it); L2.name = uniq(c, "MK Logo AHH");
-            var r = L2.sourceRectAtTime(0, false), sc = W * 0.16 / r.width * 100; T(L2).property("ADBE Scale").setValue([sc, sc]);
-            T(L2).property("ADBE Position").setValue([W - W * 0.04 - r.width * sc / 200, H * 0.06 + r.height * sc / 200]);
-            ctrl(L2, "slider", "MK Opacite", 85); T(L2).property("ADBE Opacity").expression = E("MK Opacite");
-            timeRange(L2, c, t0, c.duration - t0);
-            return L2;
-        }
-        if (kind == "question") {   // E3 : la question en plein ecran (fond bleu, guillemets jaunes), volet d'entree / sortie
-            var bg = v2Solid(c, AHH_BLEU, "MK Question fond", t0, D);
-            T(bg).property("ADBE Position").expression = 'var t=time-inPoint, o=outPoint-time; var a=Math.pow(1-Math.min(1,Math.max(0,t/0.35)),3), b=Math.pow(1-Math.min(1,Math.max(0,o/0.3)),3); value+[' + W + '*(b-a),0]';
-            var q = v2Text(c, wrapText(v2L(o, 0, "Ta question ici ?"), 24), { size: 80 * u, font: pickFont(["Gotham-Bold", "GothamBold", "Montserrat-Black", "Arial-BoldMT"]), fill: WH, name: "MK Question", pos: [W / 2, H / 2] });
-            var gq = v2Text(c, "“", { size: 300 * u, fill: AHH_JAUNE, name: "MK Question guillemet", pos: [W * 0.14, H * 0.3] });
-            var ls3 = [q, gq]; for (k = 0; k < 2; k++) { T(ls3[k]).property("ADBE Opacity").expression = 'Math.min(linear(time-inPoint,0.3,0.5,0,100),linear(outPoint-time,0.25,0.4,0,100))'; timeRange(ls3[k], c, t0, D); }
-            return q;
-        }
-        return null;
-    }
-
-    // ---- D : BRUITAGE AUTO (sons de Assets trash, places sous l'effet ; pic du whoosh cale sur la coupe)
     function sfxKey(name) {   // nom d'action -> famille de son ("" : pas de son)
         if (/^v2_tx_(glitchvideo|encre)/.test(name)) return "";
         if (/^v2_tx_/.test(name)) return "whoosh";
         if (/^censure/.test(name)) return "bip";
-        var k = String(name).replace(/^v2_(sk|tr|doc|itw|ap|se|te|tf|vi)_/, "");
+        var k = String(name).replace(/^v2_(sk|tr|doc|ap|se|te|tf|vi)_/, "");
         return SFX_KIND[k] || "";
     }
     var SFX_KIND = {
@@ -5404,7 +5364,7 @@
         "Right / Wrong :": "Right / Wrong", "Swish :": "Swish", "Sous-titres :": "Sous-titre", "Shake texte :": "Shake texte", "Auto :": "Transition auto",
         "Smooth slide :": "Smooth slide", "Spin / zoom :": "Spin / zoom", "Whip :": "Whip", "Wipe lines :": "Wipe lines", "Cadres 90 % :": "Cadre 90 %",
         "Good :": "Good", "Bad :": "Bad", "Finzar video :": "Effet video Finzar", "Visuels :": "Visuel perso" };
-    var V2_SECTIONS = ["Jeux & manga", "Stream & reactions", "Recit & finitions", "Effets SK (zooms, secousses)", "Pack Trash", "Transitions +", "Documentaire", "Interview (AHH)", "Apparitions", "Secousses & camera", "Textes animes", "Transitions & cadres", "Visuels, CTA & outils"];
+    var V2_SECTIONS = ["Jeux & manga", "Stream & reactions", "Recit & finitions", "Effets SK (zooms, secousses)", "Pack Trash", "Transitions +", "Documentaire", "(retire)", "Apparitions", "Secousses & camera", "Textes animes", "Transitions & cadres", "Visuels, CTA & outils"];
     var V2 = [
         ["hudcombat", "Interface de combat retro", 0, v2FightHud, "Lignes : nom J1 / nom J2 / texte de debut. Reglages : MK Vie J1 % et MK Vie J2 %."],
         ["ecrantitre", "Ecran titre retro", 0, v2RetroTitle, "Lignes : titre du jeu / sous-titre (VERSION...) / texte qui clignote / ton nom (copyright)."],
@@ -5503,9 +5463,6 @@
         ["doc_commentaire", "Commentaire qui se tape", 6, function (c, P, o) { return c6Doc(c, P, o, "commentaire"); }, "Ligne 1 = commentaire, tape lettre par lettre.", "Doc :"],
         ["doc_cartontitre", "Carton titre N&B", 6, function (c, P, o) { return c6Doc(c, P, o, "cartontitre"); }, "Image en N&B assombri + gros titre (ligne 1).", "Doc :"],
         ["doc_metronome", "Metronome", 6, function (c, P, o) { return c6Doc(c, P, o, "metronome"); }, "Pendule qui bat la mesure (MK BPM).", "Doc :"],
-        ["itw_bandeau", "Bandeau nom et fonction", 7, function (c, P, o) { return c6Itw(c, P, o, "bandeau"); }, "Ligne 1 = nom, ligne 2 = fonction. Couleurs du logo A Hauteur d'Homme.", "Interview :"],
-        ["itw_logo", "Logo AHH en filigrane", 7, function (c, P, o) { return c6Itw(c, P, o, "logo"); }, "Logo en haut a droite, MK Opacite.", "Interview :"],
-        ["itw_question", "Carton de question", 7, function (c, P, o) { return c6Itw(c, P, o, "question"); }, "Ligne 1 = la question, plein ecran bleu.", "Interview :"],
         // v5.9 : catalogue 7 (tes presets perso P24-P53)
         ["ap_woggle_pop", "Pop", 8, function (c, P, o) { return c7Apply(c, o, "woggle_pop"); }, "Calque sel., tete de lecture au debut. 1 -> 110 -> 90 -> 100 % en 16 images, avec etirement.", "Woggle :"],
         ["ap_woggle_gring", "Gring", 8, function (c, P, o) { return c7Apply(c, o, "woggle_gring"); }, "Calque sel., tete de lecture au debut. Pop + oblique +/-5 deg.", "Woggle :"],
@@ -6348,7 +6305,7 @@
     // --- sections
     var SECTIONS = ["Fonds animes", "Sous-titres", "Titres & textes", "Cadres", "Animations", "Transitions", "Looks", "Layouts", "Effets +", "Chat & RPG", "Evolution & combat (tes images)", "Pokemon", "Bonus", "Premiere / export"].concat(V2_SECTIONS);
     // onglets (v5.2) : chaque onglet regroupe des sections existantes (indices dans SECTIONS)
-    var TABS = [["G\u00e9n\u00e9ral", [0, 3, 7, 6, 13]], ["Pok\u00e9mon", [11, 10, 9]], ["Transitions", [5, 4]], ["Textes", [1, 2]], ["Effets", [8, 12]], ["Nouveaux", [14, 15, 16, 17]], ["Catalogue 6", [18, 19, 20, 21]], ["Catalogue 7", [22, 23, 24, 25, 26]]];
+    var TABS = [["G\u00e9n\u00e9ral", [0, 3, 7, 6, 13]], ["Pok\u00e9mon", [11, 10, 9]], ["Transitions", [5, 4]], ["Textes", [1, 2]], ["Effets", [8, 12]], ["Nouveaux", [14, 15, 16, 17]], ["Catalogue 6", [18, 19, 20]], ["Catalogue 7", [22, 23, 24, 25, 26]]];
     var tp = w.add("tabbedpanel"); tp.alignChildren = ["fill", "top"];
     var TABDD = [];
     for (var ti0 = 0; ti0 < TABS.length; ti0++) {

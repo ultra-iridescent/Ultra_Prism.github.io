@@ -1,6 +1,7 @@
 # Violet Cypher - historique des versions
 
 ## 6.0 - 02/12/2026
+- Interview A Hauteur d'Homme (AHH) retire : bandeau nom et fonction, logo en filigrane, carton de question, et le logo AHH des assets (AHH retire).
 - Retours des fiches appliques. Identites : UltraJaune (creme), Infra-Rouge (rose, nouveau nom), Ultra Bleu (turquoise), Violet Cypher, chacun avec ta pfp en logo et une DA "case de manga en bichromie" (trame de points).
 - Panneaux Premiere refaits facon Animation Composer / Flow : categories en pastilles, favoris, recents, recherche ( / ), apercus animes au survol, Duree / Intensite fixes en bas.
 - UltraJaune marche aussi dans After Effects (images cles modifiables sur le calque selectionne). Ses apercus utilisent ton chibi.
