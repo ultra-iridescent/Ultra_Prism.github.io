@@ -1,5 +1,26 @@
 # Violet Cypher - historique des versions
 
+## 6.2 - 04/12/2026
+- Retours Violet Cypher appliques :
+  - Recapitulatif : fenetre avant de lancer, autant d'objets que tu veux (image + nom, renommer, monter / descendre), titre + phrase facon reference.
+  - Mot impact : plus de grosse etoile, seul le mouvement reste (aussi sur le VS).
+  - Badge d'avertissement : rouge a l'exterieur, blanc a l'interieur.
+  - Carte de fin : lueur bien plus forte (Deep Glow s'il est installe, sinon triple lueur native).
+  - Reflet lumineux plus lumineux (MK Reflet intensite) ; eclat = vraie etoile a 4 branches.
+  - Papier dechire : seulement les bords (calque selectionne = ses bords a lui).
+  - Vieil ecran : ecran noir qui s'allume, et s'eteint a la fin du calque MK Vieil ecran (tu choisis le moment).
+  - Grille plein ecran sans limite de calques ; appel video style Discord (ton PSD) : nombre de participants, noms, webcams ou photos de profil, qui parle ; celui qui parle = bordure verte Discord.
+  - Bandes cinema en vraies images cles (MK Hauteur %).
+  - Cases manga refaites : seulement des bandes verticales qui glissent.
+  - Fumee facon Minecraft (blocs de pixels) ; fleche etiquette dessinee a la main (lueur bleue) ; vitre brisee plus riche ; cercle au marqueur autour du calque.
+  - Menace : un gros ゴ violet de chaque cote + traits blancs depuis les bords, comme l'image d'origine.
+  - ! et ? identiques (meme rouge, meme contour) ; nouvelle emote "Ton PNG" pour tes images.
+  - Combat retro : fenetre (noms, image de chaque combattant, police) ; challenger refait facon titre de jeu de combat ; combo : fenetre (nombre 1 a 9) + entree 3D ; victoire : anneau plus epais ; ecran VS sans bulle ni eclair, violet / bleu.
+  - Barre de progression : suit la duree du media selectionne, en haut pour les Shorts.
+  - Trajet : "Ajouter un point" puis "Fini" trace le chemin (les points restent deplacables).
+  - Silhouette : sans rayons, nom qui poppe lettre par lettre.
+  - Barre de PV retiree du panneau.
+
 ## 6.1 - 02/12/2026
 - Retires a ta demande : alerte d'abonnement, carte de profil, reaction de perso, trainee de lumiere, lunettes de soleil, les 3 bulles, emote choc, ecran titre retro, cartes de statistiques et de sequence, generique sur le cote.
 - Nouveau : Infra-Vert (Premiere + After Effects). 53 looks releves image par image dans les reels alexandergrades (31) et fancienton (22) : LUT .cube (Lumetri > Creatif > Look, Photoshop), presets Lightroom / Camera Raw (groupe Infra-Vert), apercu en direct sur ton image, reglages simples.

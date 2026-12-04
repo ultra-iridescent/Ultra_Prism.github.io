@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "6.1";
+    var VERSION = "6.2";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -776,11 +776,15 @@
 
     // barre de progression (toute la duree de la compo)
     function progressBar(c, col) {
+        // v6.2 : suit la duree du media selectionne (sinon la compo) ; en Shorts (vertical) : en haut et plus epaisse par defaut
+        var sl = c.selectedLayers, src = null, vert = c.height > c.width;
+        for (var i = 0; i < sl.length; i++) if (!(sl[i] instanceof CameraLayer || sl[i] instanceof LightLayer)) { src = sl[i]; break; }
         var l = c.layers.addShape(); l.name = uniq(c, "MK Barre progression"); l.label = 11;
         ctrl(l, "color", "MK Couleur", col);
-        ctrl(l, "slider", "MK Hauteur", Math.max(6, Math.round(c.height * 0.012)));
+        ctrl(l, "slider", "MK Hauteur", Math.max(6, Math.round(c.height * (vert ? 0.006 : 0.012))));
         ctrl(l, "slider", "MK Opacite fond %", 35);
-        ctrl(l, "check", "MK En haut", 0);
+        ctrl(l, "check", "MK En haut", vert ? 1 : 0);
+        ctrl(l, "slider", "MK Marge", 0);
         var P = 'var p=Math.min(1,Math.max(0,(time-inPoint)/Math.max(0.01,outPoint-inPoint)));';
         var g = grp(l, "barre");
         var r = rect(g, [10, 10], [0, 0]);
@@ -792,8 +796,9 @@
         rb.property("ADBE Vector Rect Size").expression = '[thisComp.width,' + E("MK Hauteur") + ']';
         var fb = fill(bg, [0, 0, 0]);
         fb.property("ADBE Vector Fill Opacity").expression = E("MK Opacite fond %");
-        T(l).property("ADBE Position").expression = 'var h=' + E("MK Hauteur") + '; [thisComp.width/2,' + E("MK En haut") + '?h/2:thisComp.height-h/2]';
-        timeRange(l, c, 0, c.duration);
+        T(l).property("ADBE Position").expression = 'var h=' + E("MK Hauteur") + ', m=' + E("MK Marge") + '; [thisComp.width/2,' + E("MK En haut") + '?h/2+m:thisComp.height-h/2-m]';
+        if (src) { timeRange(l, c, Math.max(0, src.inPoint), Math.max(0.1, Math.min(c.duration, src.outPoint) - Math.max(0, src.inPoint))); l.moveBefore(src); }
+        else timeRange(l, c, 0, c.duration);
         return l;
     }
 
@@ -1000,23 +1005,8 @@
 
     // silhouette sur rayons, puis revelation (flash + nom)
     function silhouetteReveal(c, L, acc, wait, name) {
+        // v6.2 : sans rayons de soleil ; le nom arrive lettre par lettre, gros et lisible
         var t0 = c.time, tr = t0 + wait;
-        var pos = [c.width / 2, c.height / 2];
-        if (!L.parent) try { var pv = T(L).property("ADBE Position").valueAtTime(t0, false); pos = [pv[0], pv[1]]; } catch (e) {}
-        var r = c.layers.addShape(); r.name = uniq(c, "MK Rayons " + L.name); r.label = 11;
-        ctrl(r, "color", "MK Couleur", acc);
-        ctrl(r, "slider", "MK Rayons", 16);
-        ctrl(r, "slider", "MK Vitesse", 25);
-        var R = diag(c) * 0.6;
-        var g = grp(r, "rayon");
-        path(g, [[0, 0], [R, -R * 0.1], [R, R * 0.1]], true);
-        fill(g, acc, E("MK Couleur"));
-        repeater(g, 'Math.round(' + E("MK Rayons") + ')', '[0,0]', '360/Math.max(1,Math.round(' + E("MK Rayons") + '))');
-        T(r).property("ADBE Position").setValue(pos);
-        T(r).property("ADBE Rotate Z").expression = 'time*' + E("MK Vitesse");
-        T(r).property("ADBE Scale").expression = POP("0");
-        r.moveAfter(L);
-        timeRange(r, c, t0, wait + 2);
         var s = gluedCopy(c, L, "MK Silhouette " + L.name);
         s.moveBefore(L);
         ctrl(s, "color", "MK Couleur silhouette", [0.05, 0.04, 0.1]);
@@ -1025,7 +1015,7 @@
         try { fl.property("ADBE Fill-0002").expression = E("MK Couleur silhouette"); } catch (e) {}
         T(s).property("ADBE Opacity").expression = 'var tr=' + t0.toFixed(3) + '+' + E("MK Revelation (s)") + '; linear(time,tr,tr+0.12,100,0)';
         flashAt(c, WH, tr, 0.3);
-        if (name) nameTag(c, name, acc, tr, 2);
+        if (name) { var b = c7Box(c, L, t0); vcRevealName(c, name, acc, tr, 2.2, b ? [b.cx, Math.min(c.height * 0.9, b.y + b.h * 0.92)] : [c.width / 2, c.height * 0.84]); }
         return s;
     }
 
@@ -1451,6 +1441,7 @@
     // ================================================================ v5 : TITRES
     // mot impact : arrive en "claque" (zoom qui s'ecrase), rebond, secousse, relief colore, eclat BD
     function impactWord(c, txt, acc, start, dur) {
+        // v6.2 : plus de grosse etoile BD derriere le mot, seul le mouvement reste
         var sz = Math.round(Math.min(c.width, c.height) * 0.17);
         var t = mkText(c, String(txt).toUpperCase(), { size: sz, font: pickFont(FONT_BOLD), fill: WH, stroke: BK, sw: Math.round(sz * 0.09) });
         t.name = uniq(c, "MK Impact " + String(txt).substr(0, 12)); t.label = 9;
@@ -1460,7 +1451,6 @@
         ctrl(t, "slider", "MK Taille %", 100);
         ctrl(t, "slider", "MK Relief", Math.round(sz * 0.07));
         ctrl(t, "slider", "MK Secousse", Math.round(c.height * 0.026));
-        ctrl(t, "check", "MK Eclat", 1);
         var an = textAnimator(t, "Couleurs");
         animProp(an, "ADBE Text Fill Color", c4(WH), E("MK Couleur"));
         animProp(an, "ADBE Text Stroke Color", c4(BK), E("MK Couleur contour"));
@@ -1482,24 +1472,6 @@
         T(t).property("ADBE Rotate Z").expression = 'seedRandom(index,true); value+random(-5,5)';
         t.motionBlur = true; c.motionBlur = true;
         timeRange(t, c, start, dur);
-        // eclat BD derriere le mot
-        var b = c.layers.addShape(); b.name = uniq(c, "MK Impact eclat"); b.label = 9;
-        var g = grp(b, "eclat"), v = [], n = 18, R = sz * 2.1;
-        for (var i = 0; i < n * 2; i++) {
-            var a = i * Math.PI / n, rr = (i % 2) ? R * (0.5 + Math.random() * 0.12) : R * (0.85 + Math.random() * 0.3);
-            v.push([Math.cos(a) * rr, Math.sin(a) * rr * 0.62]);
-        }
-        path(g, v, true);
-        stroke(g, BK, Math.round(sz * 0.05), LREF(t) + '.effect("MK Couleur contour")(1)');
-        fill(g, acc, LREF(t) + '.effect("MK Couleur relief")(1)');
-        T(b).property("ADBE Position").expression = LREF(t) + '.transform.position';
-        T(b).property("ADBE Scale").expression =
-            'var t=time-inPoint-0.09; var x=Math.min(1,t/0.18)-1; var f=t<0?0:1+2.3*x*x*x+1.3*x*x; seedRandom(Math.floor(time*12),true);' +
-            'var o=outPoint-time; if(o<0.12){f*=Math.max(0,o/0.12);} value*f*random(0.97,1.03)*' + LREF(t) + '.effect("MK Taille %")(1)/100';
-        T(b).property("ADBE Rotate Z").expression = 'time*10';
-        T(b).property("ADBE Opacity").expression = LREF(t) + '.effect("MK Eclat")(1)*100';
-        b.moveAfter(t);
-        timeRange(b, c, start, dur);
         return t;
     }
 
@@ -1872,16 +1844,21 @@
         dividers(c, acc, [vert ? [[0, H / 2], [W, H / 2]] : [[W / 2, 0], [W / 2, H]]], c.time);
     }
     function layoutGrid(c, Ls, acc) {
-        if (Ls.length < 2) throw "Grille : selectionne 2 a 4 calques.";
-        var W = c.width, H = c.height, n = Math.min(4, Ls.length);
-        for (var i = 0; i < n; i++) {
-            var x = (i % 2) * W / 2, y = Math.floor(i / 2) * H / 2, h = (n <= 2) ? H : H / 2;
-            if (n == 3 && i == 2) { coverRect(c, Ls[i], 0, H / 2, W, H / 2); rectMatte(c, Ls[i], 0, H / 2, W, H / 2); continue; }
-            coverRect(c, Ls[i], x, y, W / 2, h); rectMatte(c, Ls[i], x, y, W / 2, h);
+        // v6.2 : autant de calques que tu veux (avant : 4 maximum) ; la derniere rangee s'etale sur toute la largeur
+        if (Ls.length < 2) throw "Grille : selectionne au moins 2 calques.";
+        var W = c.width, H = c.height, n = Ls.length, cols = Math.ceil(Math.sqrt(n * (W >= H ? 1 : 0.5))), rows, i, lines = [];
+        cols = Math.max(1, Math.min(n, cols)); rows = Math.ceil(n / cols);
+        var h = H / rows;
+        for (var r = 0; r < rows; r++) {
+            var inRow = Math.min(cols, n - r * cols), w = W / inRow;
+            for (var k = 0; k < inRow; k++) {
+                i = r * cols + k;
+                coverRect(c, Ls[i], k * w, r * h, w, h); rectMatte(c, Ls[i], k * w, r * h, w, h);
+                if (k > 0) lines.push([[k * w, r * h], [k * w, (r + 1) * h]]);
+            }
+            if (r > 0) lines.push([[0, r * h], [W, r * h]]);
         }
-        var lines = [[[W / 2, 0], [W / 2, (n == 3) ? H / 2 : H]]];
-        if (n > 2) lines.push([[0, H / 2], [W, H / 2]]);
-        dividers(c, acc, lines, c.time);
+        if (lines.length) dividers(c, acc, lines, c.time);
     }
     var CORNERS = ["Haut droite", "Haut gauche", "Bas droite", "Bas gauche"];
     function layoutPip(c, L, corner, acc) {
@@ -1893,20 +1870,23 @@
         frameCard(c, L, acc);
     }
     function letterbox(c) {
-        var l = c.layers.addShape(); l.name = uniq(c, "MK Bandes cine"); l.label = 13;
-        ctrl(l, "slider", "MK Hauteur %", 11);
+        // v6.2 : vraies images cles sur MK Hauteur % (ouverture a la tete de lecture, fermeture a la fin de la compo) : deplace-les a la main
+        var t0 = c.time, l = c.layers.addShape(); l.name = uniq(c, "MK Bandes cine"); l.label = 13;
+        ctrl(l, "slider", "MK Hauteur %", 0);
         ctrl(l, "color", "MK Couleur", BK);
         for (var i = 0; i < 2; i++) {
             var g = grp(l, i ? "bas" : "haut");
             var rr = rect(g, [100, 100], [0, 0]);
-            rr.property("ADBE Vector Rect Size").expression = '[thisComp.width+20, thisComp.height*' + E("MK Hauteur %") + '/100]';
-            rr.property("ADBE Vector Rect Position").expression =
-                'var h=thisComp.height*' + E("MK Hauteur %") + '/100, p=ease(time-inPoint,0,0.5,0,1), o=ease(outPoint-time,0,0.5,0,1); var k=Math.min(p,o);' +
-                '[thisComp.width/2, ' + (i ? 'thisComp.height+h/2-h*k' : '-h/2+h*k') + ']';
+            rr.property("ADBE Vector Rect Size").expression = '[thisComp.width+20, thisComp.height*Math.max(0,' + E("MK Hauteur %") + ')/100]';
+            rr.property("ADBE Vector Rect Position").expression = 'var h=thisComp.height*Math.max(0,' + E("MK Hauteur %") + ')/100; [thisComp.width/2, ' + (i ? 'thisComp.height-h/2' : 'h/2') + ']';
             fill(g, BK, E("MK Couleur"));
         }
         T(l).property("ADBE Anchor Point").setValue([0, 0]); T(l).property("ADBE Position").setValue([0, 0]);
-        timeRange(l, c, c.time, c.duration - c.time);
+        timeRange(l, c, t0, c.duration - t0);
+        var hp = l.property("ADBE Effect Parade").property("MK Hauteur %").property("ADBE Slider Control-0001");
+        c7Keys(c, hp, t0, [[0, 0], [15, 11]], "doux");
+        var fEnd = (c.duration - t0) * 30;
+        if (fEnd > 45) c7Keys(c, hp, t0, [[fEnd - 15, 11], [fEnd - 1, 0]], "doux");
         return l;
     }
 
@@ -1939,27 +1919,33 @@
     }
     // cercle dessine : courbe lisse (28 points), trait effile facon marqueur, trace en douceur
     function circleMark(c, col, start, dur) {
-        var ctr = selPos(c);
+        // v6.2 : cercle au marqueur qui entoure le calque selectionne (a sa taille), trace souple, bouts effiles, leger contour sombre
+        var b = c.selectedLayers.length ? c7Box(c, c.selectedLayers[0], c.time) : null, u = Math.min(c.width, c.height) / 1080;
+        var ctr = b ? [b.cx, b.cy] : selPos(c);
+        var rx = b ? Math.max(70 * u, b.w * 0.62) : Math.round(Math.min(c.width, c.height) * 0.24), ry = b ? Math.max(60 * u, b.h * 0.6) : Math.round(rx * 0.64);
         var l = c.layers.addShape(); l.name = uniq(c, "MK Cercle"); l.label = 11;
         ctrl(l, "color", "MK Couleur", col);
-        ctrl(l, "slider", "MK Epaisseur", Math.max(6, Math.round(c.height * 0.012)));
-        ctrl(l, "slider", "MK Trace (s)", 0.5);
-        var g = grp(l, "cercle");
-        var N = 28, turns = 1.1, rx = Math.round(Math.min(c.width, c.height) * 0.24), ry = Math.round(rx * 0.64);
-        var v = [], it = [], ot = [], dt = turns * 2 * Math.PI / (N - 1);
-        for (var i = 0; i < N; i++) {
-            var t = -Math.PI * 0.62 + i * dt;
-            var k = 1 + 0.03 * Math.sin(i * 0.8) + 0.07 * i / N;
+        ctrl(l, "slider", "MK Epaisseur", Math.max(8, Math.round(15 * u)));
+        ctrl(l, "slider", "MK Trace (s)", 0.45);
+        var N = 26, turns = 1.12, v = [], it = [], ot = [], dt = turns * 2 * Math.PI / (N - 1), i;
+        for (i = 0; i < N; i++) {
+            var t = -Math.PI * 0.6 + i * dt, k = 1 - 0.025 + 0.06 * i / (N - 1) + 0.015 * Math.sin(i * 1.3);
             var dx = -Math.sin(t) * rx * k * dt / 3, dy = Math.cos(t) * ry * k * dt / 3;
             v.push([Math.cos(t) * rx * k, Math.sin(t) * ry * k]); it.push([-dx, -dy]); ot.push([dx, dy]);
         }
-        pathT(g, v, it, ot, false);
-        drawOn2(g, '0', E("MK Trace (s)"));
-        taper(roundCap(stroke(g, col, 12, E("MK Couleur"), E("MK Epaisseur"))), 12, 30);
-        GT(g).property("ADBE Vector Rotation").setValue(-8);
+        var parts = [["cercle", col, 0, E("MK Couleur")], ["contour sombre", [0.05, 0.05, 0.07], 7 * u, null]];
+        for (i = 0; i < 2; i++) {
+            var g = grp(l, parts[i][0]);
+            pathT(g, v, it, ot, false);
+            try { var rg = C(g).addProperty("ADBE Vector Filter - Roughen"); rg.property("ADBE Vector Roughen Size").setValue(1.6 * u); rg.property("ADBE Vector Roughen Detail").setValue(3); } catch (e) {}
+            drawOn2(g, '0', E("MK Trace (s)"));
+            taper(roundCap(stroke(g, parts[i][1], 14 * u, parts[i][3], E("MK Epaisseur") + '+' + parts[i][2].toFixed(1))), 22, 45);
+            GT(g).property("ADBE Vector Rotation").setValue(-6);
+            if (i) GT(g).property("ADBE Vector Group Opacity").setValue(40);
+        }
         T(l).property("ADBE Position").setValue(ctr);
+        T(l).property("ADBE Scale").expression = 'var t=time-inPoint; value*ease(t,0,0.3,0.94,1)';
         T(l).property("ADBE Opacity").expression = FADE_OUT;
-        shadow(l, 40, 4, 6);
         timeRange(l, c, start, dur);
         return l;
     }
@@ -2950,25 +2936,19 @@
     }
     // ecran VS : 2 panneaux en diagonale + eclair + "VS" qui claque. Avec 2 calques selectionnes : ils remplissent chaque moitie.
     function vsScreen(c, P, l1, l2, start, dur, Ls) {
-        var W = c.width, H = c.height, s = W * 0.07, n0 = c.numLayers;
-        var polys = [[[0, 0], [W / 2 + s, 0], [W / 2 - s, H], [0, H]], [[W / 2 + s, 0], [W, 0], [W, H], [W / 2 - s, H]]];
+        // v6.2 : sans bulle ni eclair ; violet / bleu francs, VS rouge contour blanc
+        var W = c.width, H = c.height, s = W * 0.07, LEFT = [0.46, 0.16, 0.86], RIGHT = [0.09, 0.42, 0.96];
+        var polys = [[[0, 0], [W / 2 + s, 0], [W / 2 - s, H], [0, H]], [[W / 2 + s, 0], [W, 0], [W, H], [W / 2 - s, H]]], k;
         var l = c.layers.addShape(); l.name = uniq(c, "MK VS"); l.label = 9;
-        ctrl(l, "color", "MK Couleur gauche", P.c2);
-        ctrl(l, "color", "MK Couleur droite", P.acc);
-        ctrl(l, "color", "MK Couleur eclair", WH);
+        ctrl(l, "color", "MK Couleur gauche", LEFT);
+        ctrl(l, "color", "MK Couleur droite", RIGHT);
         T(l).property("ADBE Anchor Point").setValue([0, 0]); T(l).property("ADBE Position").setValue([0, 0]);
-        var ge = grp(l, "eclair"), zz = [], k;
-        for (k = 0; k <= 8; k++) { var yy = H * k / 8, xx = W / 2 + s - 2 * s * k / 8 + (k % 2 ? 1 : -1) * W * 0.018 * (k > 0 && k < 8 ? 1 : 0); zz.push([xx, yy]); }
-        path(ge, zz, false);
-        drawOn2(ge, '0.25', '0.2');
-        roundCap(stroke(ge, WH, Math.round(H * 0.012), E("MK Couleur eclair")));
         for (k = 0; k < 2; k++) {
             var g = grp(l, k ? "droite" : "gauche");
             path(g, polys[k], true);
-            fill(g, k ? P.acc : P.c2, E(k ? "MK Couleur droite" : "MK Couleur gauche"));
+            fill(g, k ? RIGHT : LEFT, E(k ? "MK Couleur droite" : "MK Couleur gauche"));
             GT(g).property("ADBE Vector Position").expression = 'var t=time-inPoint; [' + (k ? '' : '-') + W + '*(1-ease(t,0,0.35,0,1)),0]';
         }
-        var gw = fx(l, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 60); setP(gw, "ADBE Glo2-0003", 20);
         timeRange(l, c, start, dur);
         if (Ls && Ls.length >= 2) {
             for (k = 0; k < 2; k++) {
@@ -2982,8 +2962,8 @@
                 setMatte(Ls[k], m);
             }
         }
-        var vs = impactWord(c, "VS", WH, start + 0.3, dur - 0.3);
-        try { vs.property("ADBE Effect Parade").property("MK Couleur").property("ADBE Color Control-0001").setValue(c4(P.acc)); } catch (e) {}
+        var vs = impactWord(c, "VS", [0.42, 0.02, 0.05], start + 0.3, dur - 0.3), ep = vs.property("ADBE Effect Parade");
+        try { ep.property("MK Couleur").property("ADBE Color Control-0001").setValue(c4([0.95, 0.12, 0.15])); ep.property("MK Couleur contour").property("ADBE Color Control-0001").setValue(c4(WH)); } catch (e) {}
         var names = [l1, l2];
         for (k = 0; k < 2; k++) if (names[k]) {
             var t = mkText(c, String(names[k]).toUpperCase(), { size: Math.round(H * 0.075), font: pickFont(FONT_BOLD), fill: WH, stroke: BK, sw: Math.round(H * 0.008),
@@ -2999,32 +2979,52 @@
     }
     // vitre brisee : fissures qui partent d'un point (calque selectionne ou centre), tracees en 0,15 s
     function glassShatter(c, start, dur) {
-        var ctr = selPos(c), D = diag(c);
+        // v6.2 : meme forme (fissures depuis un point) + branches, anneaux casses, eclats qui accrochent la lumiere, point d'impact ecrase
+        var ctr = selPos(c), D = diag(c), u = Math.min(c.width, c.height) / 1080;
         var l = c.layers.addShape(); l.name = uniq(c, "MK Vitre brisee"); l.label = 11;
         ctrl(l, "color", "MK Couleur", WH);
         ctrl(l, "slider", "MK Epaisseur", Math.max(2, Math.round(c.height * 0.004)));
-        var rays = 13, pts = [], i, j;
+        ctrl(l, "slider", "MK Eclats %", 100);
+        var rays = 14, pts = [], i, j, R = 6;
         for (i = 0; i < rays; i++) {
             var a = (i + Math.random() * 0.6) * 2 * Math.PI / rays, v = [[0, 0]], r = 0;
-            for (j = 0; j < 6; j++) { r += D * (0.05 + Math.random() * 0.12); a += (Math.random() - 0.5) * 0.35; v.push([Math.cos(a) * r, Math.sin(a) * r]); }
+            for (j = 0; j < R; j++) { r += D * (j ? 0.05 + Math.random() * 0.11 : 0.025 + Math.random() * 0.02); a += (Math.random() - 0.5) * 0.3; v.push([Math.cos(a) * r, Math.sin(a) * r]); }
             pts.push(v);
-            var g = grp(l, "fissure " + (i + 1)); path(g, v, false);
-            drawOn2(g, '0', '0.15');
-            stroke(g, WH, 3, E("MK Couleur"), E("MK Epaisseur") + '*' + (0.6 + Math.random() * 0.9).toFixed(2));
         }
-        for (var ring = 1; ring <= 3; ring++) {
-            var gr = grp(l, "anneau " + ring);
-            for (i = 0; i < rays; i++) if (Math.random() < 0.75) {
-                var p1 = pts[i][Math.min(6, ring + 1)], p2 = pts[(i + 1) % rays][Math.min(6, ring + 1)];
-                path(gr, [p1, [(p1[0] + p2[0]) / 2 * 0.92, (p1[1] + p2[1]) / 2 * 0.92], p2], false);
+        var cent = grp(l, "impact");   // dessus : petites fissures serrees + verre ecrase
+        for (i = 0; i < 22; i++) { var aa = Math.random() * 2 * Math.PI, r1 = (4 + Math.random() * 10) * u, r2 = r1 + (12 + Math.random() * 28) * u; path(cent, [[Math.cos(aa) * r1, Math.sin(aa) * r1], [Math.cos(aa + 0.1) * r2, Math.sin(aa + 0.1) * r2]], false); }
+        drawOn2(cent, '0', '0.06');
+        stroke(cent, WH, 2, E("MK Couleur"), E("MK Epaisseur") + '*0.6');
+        var gc = grp(l, "verre ecrase"); ellipse(gc, [26 * u, 22 * u], [0, 0]); fill(gc, WH, E("MK Couleur")); GT(gc).property("ADBE Vector Group Opacity").setValue(55);
+        for (i = 0; i < rays; i++) {
+            var g = grp(l, "fissure " + (i + 1)); path(g, pts[i], false);
+            if (Math.random() < 0.7) {   // branche
+                var jb = 2 + Math.floor(Math.random() * 3), pb = pts[i][jb], ab = Math.atan2(pb[1], pb[0]) + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.4), lb = D * (0.04 + Math.random() * 0.08);
+                path(g, [pb, [pb[0] + Math.cos(ab) * lb * 0.55, pb[1] + Math.sin(ab) * lb * 0.55], [pb[0] + Math.cos(ab + 0.2) * lb, pb[1] + Math.sin(ab + 0.2) * lb]], false);
             }
-            drawOn2(gr, (0.08 + ring * 0.03).toFixed(2), '0.12');
-            stroke(gr, WH, 2, E("MK Couleur"), E("MK Epaisseur") + '*0.7');
+            drawOn2(g, '0', '0.15');
+            taper(stroke(g, WH, 3, E("MK Couleur"), E("MK Epaisseur") + '*' + (0.8 + Math.random() * 0.9).toFixed(2)), 0, 60);
         }
+        for (var ring = 1; ring <= 4; ring++) {
+            var gr = grp(l, "anneau " + ring), q = Math.min(R, ring + 1);
+            for (i = 0; i < rays; i++) if (Math.random() < 0.8) {
+                var p1 = pts[i][q], p2 = pts[(i + 1) % rays][q], jit = 0.86 + Math.random() * 0.1;
+                path(gr, [p1, [(p1[0] + p2[0]) / 2 * jit + (Math.random() - 0.5) * 8 * u, (p1[1] + p2[1]) / 2 * jit + (Math.random() - 0.5) * 8 * u], p2], false);
+            }
+            drawOn2(gr, (0.06 + ring * 0.03).toFixed(2), '0.12');
+            stroke(gr, WH, 2, E("MK Couleur"), E("MK Epaisseur") + '*' + (0.75 - ring * 0.08).toFixed(2));
+        }
+        var gf = grp(l, "eclats");   // dessous : quelques facettes claires entre les fissures
+        for (i = 0; i < rays; i++) for (j = 1; j < R; j++) if (Math.random() < 0.18) {
+            var gq = grp(gf, "eclat " + i + "-" + j), A = pts[i][j], B = pts[(i + 1) % rays][j], Cc = pts[(i + 1) % rays][j + 1 > R ? R : j + 1], Dd = pts[i][j + 1 > R ? R : j + 1];
+            path(gq, [A, B, Cc, Dd], true); fill(gq, WH, E("MK Couleur"));
+            GT(gq).property("ADBE Vector Group Opacity").setValue(5 + Math.random() * 13);
+        }
+        GT(gf).property("ADBE Vector Group Opacity").expression = 'time-inPoint>0.14?' + E("MK Eclats %") + ':0';
         T(l).property("ADBE Position").setValue(ctr);
         T(l).property("ADBE Position").expression = 'var d=time-inPoint; d<0.35?value+[Math.sin(d*90)*' + Math.round(c.height * 0.01) + '*(1-d/0.35),0]:value';
         T(l).property("ADBE Opacity").expression = FADE_OUT;
-        shadow(l, 70, 3, 4);
+        shadow(l, 75, 3, 4);
         timeRange(l, c, start, dur);
         flashAt(c, WH, start, 0.18);
         return l;
@@ -3075,17 +3075,21 @@
     }
     // reflet lumineux qui balaie un texte / logo / image (en boucle)
     function shineSweep(c, L) {
+        // v6.2 : reflet nettement plus lumineux (intensite reglable + lueur sur le passage du reflet)
         ctrl(L, "slider", "MK Reflet intervalle (s)", 2);
-        ctrl(L, "slider", "MK Reflet largeur", 60);
+        ctrl(L, "slider", "MK Reflet largeur", 70);
+        ctrl(L, "slider", "MK Reflet intensite", 220);
         ctrl(L, "color", "MK Reflet couleur", WH);
         var e = fx(L, "CC Light Sweep");
         try {
             e.property("CC Light Sweep-0001").expression = 'var r=sourceRectAtTime(time,false), per=Math.max(0.4,effect("MK Reflet intervalle (s)")(1)); var t=(time-inPoint)%per; var p=ease(t,0,0.7,-0.3,1.3); [r.left+r.width*p, r.top+r.height/2]';
             setP(e, "CC Light Sweep-0002", 30);
             e.property("CC Light Sweep-0004").expression = 'effect("MK Reflet largeur")(1)';
-            setP(e, "CC Light Sweep-0005", 90);
+            e.property("CC Light Sweep-0005").expression = 'effect("MK Reflet intensite")(1)';
+            setP(e, "CC Light Sweep-0006", 1.2);
             e.property("CC Light Sweep-0008").expression = 'effect("MK Reflet couleur")(1)';
         } catch (er) {}
+        try { var gw = fx(L, "ADBE Glo2"); gw.name = "MK Reflet lueur"; setP(gw, "ADBE Glo2-0002", 82); setP(gw, "ADBE Glo2-0003", Math.round(c.height * 0.02)); setP(gw, "ADBE Glo2-0004", 1.4); } catch (er2) {}
         return e;
     }
     // separation RVB (aberration chromatique) sur un calque : 3 couches R / V / B decalees, qui tremblent
@@ -3254,7 +3258,25 @@
 
     // ---- JEUX VIDEO
     function v2FightHud(c, P, o) {
-        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(4, o.dur + 3);
+        // v6.2 : fenetre de reglage (noms, image de chaque combattant, police) ; style Street Fighter
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(4, o.dur + 3), i;
+        var d = c7Dialog("Interface de combat retro");
+        var eN1 = c7Row(d, "Joueur 1 :").add("edittext", undefined, v2L(o, 0, loadStr("v62hudN1", "JOUEUR 1"))); eN1.characters = 22;
+        var g1 = c7Row(d, "Image J1 :"), lb1 = g1.add("statictext", undefined, "(aucune)"), bt1 = g1.add("button", undefined, "Choisir..."); lb1.characters = 18;
+        var eN2 = c7Row(d, "Joueur 2 :").add("edittext", undefined, v2L(o, 1, loadStr("v62hudN2", "JOUEUR 2"))); eN2.characters = 22;
+        var g2 = c7Row(d, "Image J2 :"), lb2 = g2.add("statictext", undefined, "(aucune)"), bt2 = g2.add("button", undefined, "Choisir..."); lb2.characters = 18;
+        var eGo = c7Row(d, "Texte debut :").add("edittext", undefined, v2L(o, 2, loadStr("v62hudGo", "FIGHT!"))); eGo.characters = 22;
+        var fonts = vcFonts(["Impact", "PressStart2P-Regular", "Arial-Black", "Montserrat-Black", "Arial-BoldMT"]);
+        var dF = c7Row(d, "Police :").add("dropdownlist", undefined, fonts); dF.selection = 0;
+        for (i = 0; i < fonts.length; i++) if (fonts[i] == loadStr("v62hudF", "")) dF.selection = i;
+        var cbF = d.add("checkbox", undefined, "Poser les combattants en bas de l'ecran (J2 retourne)"); cbF.value = loadStr("v62hudFt", "1") == "1";
+        var F1 = null, F2 = null;
+        bt1.onClick = function () { var f = vcPickImage("Image du joueur 1", false); if (f) { F1 = f; lb1.text = decodeURI(f.name); } };
+        bt2.onClick = function () { var f = vcPickImage("Image du joueur 2", false); if (f) { F2 = f; lb2.text = decodeURI(f.name); } };
+        c7Buttons(d, "Creer");
+        if (d.show() != 1) throw "Interface de combat annulee.";
+        saveStr("v62hudN1", eN1.text); saveStr("v62hudN2", eN2.text); saveStr("v62hudGo", eGo.text); saveStr("v62hudF", dF.selection.text); saveStr("v62hudFt", cbF.value ? "1" : "0");
+        var fp = dF.selection.text;
         var l = v2Shape(c, "MK Combat retro");
         ctrl(l, "slider", "MK Vie J1 %", 100);
         ctrl(l, "slider", "MK Vie J2 %", 100);
@@ -3262,7 +3284,7 @@
         ctrl(l, "color", "MK Couleur perte", [0.78, 0.08, 0.08]);
         var v2 = l.property("ADBE Effect Parade").property("MK Vie J2 %").property("ADBE Slider Control-0001");
         v2.setValueAtTime(t0 + 1.4, 100); v2.setValueAtTime(t0 + D - 1.5, 0);
-        var BW = Math.round(W * 0.37), BH = Math.round(30 * u), Y = Math.round(92 * u), M = Math.round(46 * u);
+        var BW = Math.round(W * 0.34), BH = Math.round(30 * u), Y = Math.round(92 * u), M = Math.round(46 * u), PS = Math.round(BH * 2.6);
         var gk = grp(l, "KO"); rect(gk, [M * 1.7, BH * 1.9], [W / 2, Y], 3 * u); stroke(gk, BK, 5 * u); fill(gk, [0.85, 0.1, 0.05]);
         for (var s = 0; s < 2; s++) {
             var x0 = s ? W / 2 + M : W / 2 - M - BW, nm = s ? "MK Vie J2 %" : "MK Vie J1 %";
@@ -3278,18 +3300,37 @@
             var gt = grp(l, "piste " + (s + 1)); rect(gt, [BW, BH], [x0 + BW / 2, Y]); fill(gt, [0.78, 0.08, 0.08], E("MK Couleur perte"));
             var go2 = grp(l, "cadre " + (s + 1)); rect(go2, [BW + 10 * u, BH + 10 * u], [x0 + BW / 2, Y]); stroke(go2, WH, 3 * u); fill(go2, BK);
         }
-        var DROP = 'value+[0,-' + (Y * 3) + '*(1-ease(time-inPoint,0,0.4,0,1))]';
+        var DROP = 'value+[0,-' + (Y * 4) + '*(1-ease(time-inPoint,0,0.4,0,1))]';
         T(l).property("ADBE Position").expression = DROP;
         timeRange(l, c, t0, D);
-        var fp = pickFont(FONT_PIXEL), tx = [];
+        var tx = [];
         tx.push(v2Text(c, "1P    0        HI  67400        2P    0", { size: 30 * u, font: fp, stroke: BK, sw: 5 * u, name: "MK Combat retro score", pos: [W / 2, Y - BH - 26 * u] }));
-        tx.push(v2Text(c, v2L(o, 0, "JOUEUR 1").toUpperCase(), { size: 34 * u, font: fp, stroke: BK, sw: 6 * u, just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Combat retro J1", pos: [W / 2 - M - BW, Y + BH + 32 * u] }));
-        tx.push(v2Text(c, v2L(o, 1, "JOUEUR 2").toUpperCase(), { size: 34 * u, font: fp, stroke: BK, sw: 6 * u, just: ParagraphJustification.RIGHT_JUSTIFY, anchor: "right-center", name: "MK Combat retro J2", pos: [W / 2 + M + BW, Y + BH + 32 * u] }));
+        tx.push(v2Text(c, trim(eN1.text).toUpperCase() || "JOUEUR 1", { size: 34 * u, font: fp, stroke: BK, sw: 6 * u, just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Combat retro J1", pos: [W / 2 - M - BW, Y + BH + 32 * u] }));
+        tx.push(v2Text(c, trim(eN2.text).toUpperCase() || "JOUEUR 2", { size: 34 * u, font: fp, stroke: BK, sw: 6 * u, just: ParagraphJustification.RIGHT_JUSTIFY, anchor: "right-center", name: "MK Combat retro J2", pos: [W / 2 + M + BW, Y + BH + 32 * u] }));
         tx.push(v2Text(c, "KO", { size: 38 * u, font: fp, fill: [1, 0.86, 0.1], stroke: BK, sw: 5 * u, name: "MK Combat retro KO", pos: [W / 2, Y] }));
-        for (var i = 0; i < tx.length; i++) { T(tx[i]).property("ADBE Position").expression = DROP; timeRange(tx[i], c, t0, D); }
-        var go = v2Text(c, v2L(o, 2, "COMBAT !").toUpperCase(), { size: 170 * u, font: fp, fill: [1, 0.82, 0.1], stroke: [0.75, 0.05, 0.05], sw: 14 * u, name: "MK Combat retro debut", pos: [W / 2, H * 0.5] });
+        for (i = 0; i < tx.length; i++) { T(tx[i]).property("ADBE Position").expression = DROP; timeRange(tx[i], c, t0, D); }
+        var FS = [F1, F2];
+        for (s = 0; s < 2; s++) if (FS[s]) {
+            var px = s ? W / 2 + M + BW + 18 * u + PS / 2 : W / 2 - M - BW - 18 * u - PS / 2, py = Y + PS * 0.18;
+            var pl = c.layers.add(importImg(FS[s])); pl.name = uniq(c, "MK Combat retro portrait J" + (s + 1)); timeRange(pl, c, t0, D);
+            vcFit(c, pl, px, py, PS, PS, true, s == 1);
+            var pm = v2ShapeAt(c, "MK Combat retro cadre portrait J" + (s + 1), [px, py]), gpm = grp(pm, "cadre"); rect(gpm, [PS, PS], [0, 0]); fill(gpm, WH); timeRange(pm, c, t0, D);
+            var pb = v2ShapeAt(c, "MK Combat retro bord portrait J" + (s + 1), [px, py]), gpb = grp(pb, "bord"); rect(gpb, [PS, PS], [0, 0]); stroke(gpb, WH, 4 * u); timeRange(pb, c, t0, D);
+            setMatte(pl, pm); pb.moveBefore(pm);
+            T(pb).property("ADBE Position").expression = DROP; T(pm).property("ADBE Position").expression = DROP;
+            T(pl).property("ADBE Position").expression = DROP;
+            if (cbF.value) {
+                var fl = c.layers.add(importImg(FS[s])); fl.name = uniq(c, "MK Combat retro combattant J" + (s + 1)); timeRange(fl, c, t0, D);
+                var fh = H * 0.62, fw = W * 0.4, fx0 = s ? W * 0.76 : W * 0.24;
+                vcFit(c, fl, fx0, H - fh / 2, fw, fh, false, s == 1);
+                c7Anim(c, fl, t0 + 0.2, { k: { x: [[0, s ? 45 : -45], [10, 0]] }, e: "sk" });
+                fl.moveAfter(l); mb(c, fl);
+            }
+        }
+        var go = v2Text(c, (trim(eGo.text) || "FIGHT!").toUpperCase(), { size: 190 * u, font: fp, fill: [0.98, 0.32, 0.1], stroke: [0.08, 0.14, 0.62], sw: 14 * u, name: "MK Combat retro debut", pos: [W / 2, H * 0.48] });
         T(go).property("ADBE Scale").expression = 'var t=time-inPoint, o=outPoint-time; var x=Math.min(1,t/0.18)-1; var f=t<0?0:1+2.3*x*x*x+1.3*x*x; value*f*(o<0.15?o/0.15:1)';
-        shadow(go, 90, 10 * u, 0, [0.1, 0.2, 0.85]);
+        try { var bv = fx(go, "ADBE Bevel Alpha"); setP(bv, "ADBE Bevel Alpha-0001", Math.max(1, 5 * u)); setP(bv, "ADBE Bevel Alpha-0004", 0.6); } catch (e) {}
+        shadow(go, 90, 10 * u, 0, [0.04, 0.06, 0.3]);
         timeRange(go, c, t0 + 0.4, 1.3);
         var kk = v2Text(c, "K.O.", { size: 260 * u, font: fp, fill: [0.95, 0.12, 0.1], stroke: WH, sw: 14 * u, name: "MK Combat retro K.O.", pos: [W / 2, H * 0.5] });
         T(kk).property("ADBE Position").expression = 'var t=time-inPoint; var y=t<0.3?-' + Math.round(H * 0.7) + '*Math.pow(1-t/0.3,2):-Math.abs(Math.sin((t-0.3)*10))*' + Math.round(30 * u) + '*Math.exp(-5*(t-0.3)); value+[0,y]';
@@ -3322,45 +3363,62 @@
         return lg;
     }
     function v2Challenger(c, P, o) {
-        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2;
-        var l1 = v2Text(c, v2L(o, 0, "NOM"), { size: 140 * u, fill: [0.97, 0.97, 0.97], stroke: [0.12, 0.12, 0.14], sw: 12 * u, name: "MK Challenger nom", pos: [W * 0.5, H * 0.42] });
-        var l2 = v2Text(c, v2L(o, 1, "Arrive dans l'arene"), { size: 100 * u, fill: [1, 0.8, 0.12], stroke: [0.32, 0.16, 0.02], sw: 10 * u, name: "MK Challenger sous-titre", pos: [W * 0.5, H * 0.6] });
-        T(l1).property("ADBE Position").expression = 'var t=time-inPoint; value+[-' + W + '*Math.pow(1-ease(t,0,0.3,0,1),3),0]';
-        T(l2).property("ADBE Position").expression = 'var t=time-inPoint-0.12; value+[' + W + '*Math.pow(1-ease(t,0,0.3,0,1),3),0]';
-        var ls = [l1, l2];
+        // v6.2 : facon reference (titre d'entree style jeu de combat) : NOM en blanc metal + phrase doree, en relief, qui claquent puis reflet
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2.5;
+        var f = pickFont(["FuturaPT-ExtraBoldCond", "Oswald-Bold", "BebasNeue-Regular", "Impact", "Arial-Black"]), cx = W * (W >= H ? 0.36 : 0.5);
+        var band = v2ShapeAt(c, "MK Challenger bande", [W / 2, H * 0.46]), gb = grp(band, "bande"); rect(gb, [W * 1.2, H * 0.36], [0, 0]); fill(gb, BK);
+        T(band).property("ADBE Opacity").expression = 'Math.min(linear(time-inPoint,0,0.2,0,55),linear(outPoint-time,0,0.3,0,55))';
+        var bb = fx(band, "ADBE Gaussian Blur 2"); setP(bb, "ADBE Gaussian Blur 2-0001", Math.round(60 * u)); setP(bb, "ADBE Gaussian Blur 2-0003", 0);
+        timeRange(band, c, t0, D);
+        var l1 = v2Text(c, v2L(o, 0, "NOM"), { size: 165 * u, font: f, fill: [0.97, 0.97, 0.98], stroke: [0.12, 0.12, 0.14], sw: 4 * u, name: "MK Challenger nom", pos: [cx, H * 0.38] });
+        var l2 = v2Text(c, v2L(o, 1, "Affronte les Maths"), { size: 112 * u, font: f, fill: [1, 0.84, 0.08], stroke: [0.22, 0.1, 0], sw: 5 * u, name: "MK Challenger sous-titre", pos: [cx, H * 0.53] });
+        var ls = [l1, l2], depth = [[0.42, 0.43, 0.48], [0.55, 0.32, 0.02]];
         for (var i = 0; i < 2; i++) {
-            try { var bv = fx(ls[i], "ADBE Bevel Alpha"); setP(bv, "ADBE Bevel Alpha-0001", Math.max(1, 5 * u)); setP(bv, "ADBE Bevel Alpha-0004", 0.6); } catch (e) {}
-            shadow(ls[i], 75, 8 * u, 6);
-            T(ls[i]).property("ADBE Opacity").expression = 'linear(outPoint-time,0,0.25,0,100)';
+            var dl = (i * 0.12).toFixed(2);
+            try { var bv = fx(ls[i], "ADBE Bevel Alpha"); setP(bv, "ADBE Bevel Alpha-0001", Math.max(1, 6 * u)); setP(bv, "ADBE Bevel Alpha-0004", 0.75); } catch (e) {}
+            shadow(ls[i], 100, Math.round(7 * u), 0, depth[i]);   // epaisseur 3D
+            shadow(ls[i], 70, Math.round(12 * u), Math.round(22 * u), BK);
+            T(ls[i]).property("ADBE Scale").expression = 'var t=time-inPoint-' + dl + '; value*(t<0?0:(t<0.12?linear(t,0,0.12,1.7,0.96):ease(t,0.12,0.26,0.96,1)))';
+            T(ls[i]).property("ADBE Opacity").expression = 'var t=time-inPoint-' + dl + '; Math.min(linear(t,0,0.05,0,100),linear(outPoint-time,0,0.25,0,100))';
+            mb(c, ls[i]);
             timeRange(ls[i], c, t0, D);
         }
-        try { var gw = fx(l2, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 60); setP(gw, "ADBE Glo2-0003", 18); setP(gw, "ADBE Glo2-0004", 0.6); } catch (e) {}
-        try { shineSweep(c, l2); } catch (e) {}
-        flashAt(c, WH, t0 + 0.35, 0.4);
-        var b = burst(c, P, t0 + 0.35, 1.6, "etincelles"); T(b).property("ADBE Position").setValue([W / 2, H * 0.6]);
+        try { var gw = fx(l2, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 60); setP(gw, "ADBE Glo2-0003", Math.round(20 * u)); setP(gw, "ADBE Glo2-0004", 0.6); } catch (e) {}
+        try { shineSweep(c, l1); shineSweep(c, l2); } catch (e) {}
+        flashAt(c, WH, t0 + 0.12, 0.3);
         return l1;
     }
     function v2Combo(c, P, o) {
-        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2;
-        var n = parseInt(v2L(o, 1, "3"), 10); if (isNaN(n) || n < 1) n = 3; n = Math.min(n, 20);
-        var pos = [W * 0.3, H * 0.84];
-        var lab = v2Text(c, v2L(o, 0, "COMBO").toUpperCase(), { size: 90 * u, fill: WH, stroke: [0.08, 0.08, 0.1], sw: 11 * u, font: pickFont(["Montserrat-BlackItalic", "Poppins-BlackItalic", "Arial-BoldItalicMT", "Arial-BoldMT"]), name: "MK Combo texte", pos: pos });
+        // v6.2 : petite fenetre (texte + nombre de 1 a 9), entree 3D simple, badge xN facon reference
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, i;
+        var d = c7Dialog("Compteur de combo");
+        var eT = c7Row(d, "Texte :").add("edittext", undefined, v2L(o, 0, loadStr("v62comboT", "COMBO"))); eT.characters = 22;
+        var nums = []; for (i = 1; i <= 9; i++) nums.push(String(i));
+        var dN = c7Row(d, "Nombre :").add("dropdownlist", undefined, nums); dN.selection = Math.max(0, Math.min(8, (parseInt(v2L(o, 1, loadStr("v62comboN", "3")), 10) || 3) - 1));
+        var cb3 = d.add("checkbox", undefined, "Entree en 3D (le texte pivote)"); cb3.value = loadStr("v62combo3", "1") == "1";
+        c7Buttons(d, "Creer");
+        if (d.show() != 1) throw "Compteur de combo annule.";
+        var n = dN.selection.index + 1; saveStr("v62comboT", eT.text); saveStr("v62comboN", n); saveStr("v62combo3", cb3.value ? "1" : "0");
+        var D = Math.max(o.dur + 2, n * 0.55 + 1.2), pos = [W * 0.3, H * 0.84];
+        var lab = v2Text(c, (trim(eT.text) || "COMBO").toUpperCase(), { size: 92 * u, fill: WH, stroke: [0.06, 0.06, 0.08], sw: 11 * u, font: pickFont(["Montserrat-BlackItalic", "Poppins-BlackItalic", "Impact", "Arial-BoldItalicMT"]), name: "MK Combo texte", pos: pos });
         T(lab).property("ADBE Rotate Z").setValue(-5);
-        T(lab).property("ADBE Scale").expression = POP("0");
-        shadow(lab, 70, 6 * u, 6);
+        shadow(lab, 75, 7 * u, 6);
         timeRange(lab, c, t0, D);
-        var bp = [pos[0] + lab.sourceRectAtTime(c.time, false).width / 2 + 40 * u, pos[1] - 62 * u];
-        var bt = v2Text(c, "×1", { size: 96 * u, fill: [1, 0.8, 0.12], stroke: [0.12, 0.22, 0.7], sw: 11 * u, name: "MK Combo nombre", pos: bp });
+        if (cb3.value) { lab.threeDLayer = true; c7Anim(c, lab, t0, { k: { s: [[0, 45], [8, 106], [12, 100]], ry: [[0, -95], [8, 10], [12, 0]], o: [[0, 0], [3, 100]] } }); }
+        else T(lab).property("ADBE Scale").expression = POP("0");
+        mb(c, lab);
+        var bp = [pos[0] + lab.sourceRectAtTime(c.time, false).width / 2 + 34 * u, pos[1] - 60 * u];
+        var bt = v2Text(c, "×1", { size: 92 * u, fill: [1, 0.86, 0.12], stroke: [0.82, 0.08, 0.08], sw: 10 * u, font: pickFont(["Montserrat-BlackItalic", "Impact", "Arial-Black"]), name: "MK Combo nombre", pos: bp });
         ctrl(bt, "slider", "MK Combo", 1);
         var cs = bt.property("ADBE Effect Parade").property("MK Combo").property("ADBE Slider Control-0001");
-        var stp = Math.max(0.35, (D - 1) / n);
-        for (var i = 1; i <= n; i++) cs.setValueAtTime(t0 + (i - 1) * stp, i);
+        var st0 = t0 + (cb3.value ? 0.35 : 0.15), stp = Math.max(0.4, (D - 1.2) / n);
+        for (i = 1; i <= n; i++) cs.setValueAtTime(st0 + (i - 1) * stp, i);
         for (var k = 1; k <= cs.numKeys; k++) try { cs.setInterpolationTypeAtKey(k, KeyframeInterpolationType.HOLD); } catch (e) {}
         bt.property("ADBE Text Properties").property("ADBE Text Document").expression = '"×"+Math.round(effect("MK Combo")(1))';
-        T(bt).property("ADBE Rotate Z").setValue(-12);
-        T(bt).property("ADBE Scale").expression = 'var s=effect("MK Combo")(1), tk=inPoint; for(var i=1;i<=s.numKeys;i++){ if(s.key(i).time<=time) tk=s.key(i).time; } var t=time-tk; var f=t<0?0:(1+0.6*Math.exp(-9*t)*Math.cos(t*22)); [100*f,100*f]';
+        T(bt).property("ADBE Rotate Z").setValue(-14);
+        T(bt).property("ADBE Scale").expression = 'var s=effect("MK Combo")(1), tk=-1; for(var i=1;i<=s.numKeys;i++){ if(s.key(i).time<=time) tk=s.key(i).time; } var t=time-tk; var f=tk<0?0:(1+0.6*Math.exp(-9*t)*Math.cos(t*22)); var o=outPoint-time; if(o<0.12)f*=Math.max(0,o/0.12); [100*f,100*f]';
         try { var bv = fx(bt, "ADBE Bevel Alpha"); setP(bv, "ADBE Bevel Alpha-0001", Math.max(1, 3 * u)); setP(bv, "ADBE Bevel Alpha-0004", 0.5); } catch (e) {}
-        shadow(bt, 70, 6 * u, 6);
+        shadow(bt, 80, 6 * u, 4, BK);
         timeRange(bt, c, t0, D);
         return lab;
     }
@@ -3369,7 +3427,10 @@
         var r = v2ShapeAt(c, "MK Victoire anneau", pos);
         var gr = grp(r, "anneau"), el = ellipse(gr, [10, 10], [0, 0]);
         el.property("ADBE Vector Ellipse Size").expression = 'var s=easeOut(time-inPoint,0,0.9,60,' + Math.round(H * 0.55) + '); [s,s]';
-        stroke(gr, [1, 0.85, 0.3], 5 * u);
+        stroke(gr, [1, 0.85, 0.3], 16 * u);   // v6.2 : anneau plus epais (avant 5)
+        var gr2 = grp(r, "anneau fin"), el2 = ellipse(gr2, [10, 10], [0, 0]);
+        el2.property("ADBE Vector Ellipse Size").expression = 'var s=easeOut(time-inPoint,0.08,0.95,40,' + Math.round(H * 0.47) + '); [s,s]';
+        stroke(gr2, [1, 0.93, 0.6], 5 * u);
         T(r).property("ADBE Opacity").expression = 'linear(time-inPoint,0.3,1.0,100,0)';
         var rg = fx(r, "ADBE Glo2"); setP(rg, "ADBE Glo2-0002", 40); setP(rg, "ADBE Glo2-0003", 30); setP(rg, "ADBE Glo2-0004", 1.2);
         timeRange(r, c, t0 + 0.05, 1.1);
@@ -3408,32 +3469,30 @@
     var V2_EMOTES = [["colere", "Colere"], ["sueur", "Sueur"], ["etoiles", "Yeux etoiles"], ["exclamation", "!"], ["question", "?"], ["rougir", "Rougir"], ["choc", "Choc"]];
     function v2Emote(c, P, o, kind) {
         var u = v2u(c), base = selPos(c), t0 = o.start, D = o.dur + 1;
-        var pos = v2Clamp([base[0] + 120 * u, base[1] - 180 * u], c, 90 * u), R = 60 * u;
-        if (kind == "exclamation") {   // v6.0 : forme dessinee, style manga (la police rendait mal)
-            var ex = v2ShapeAt(c, "MK Emote exclamation", pos);
-            ctrl(ex, "color", "MK Couleur", [0.95, 0.15, 0.15]); ctrl(ex, "slider", "MK Taille %", 100);
-            var hl = grp(ex, "reflet"); path(hl, [[-R * 0.16, -R * 1.32], [R * 0.02, -R * 1.3], [-R * 0.06, -R * 0.55]], true); fill(hl, WH); GT(hl).property("ADBE Vector Group Opacity").setValue(70);   // 1er groupe = au-dessus
-            var gd = grp(ex, "point"); ellipse(gd, [R * 0.62, R * 0.62], [0, R * 0.95]);
-            var gb = grp(ex, "barre"); path(gb, [[-R * 0.34, -R * 1.55], [R * 0.4, -R * 1.5], [R * 0.13, R * 0.38], [-R * 0.13, R * 0.38]], true);
-            var gs = [gd, gb];
-            for (var gi = 0; gi < gs.length; gi++) {
-                var sk = stroke(gs[gi], BK, R * 0.17); try { sk.property("ADBE Vector Stroke Line Join").setValue(2); } catch (e) {}
-                fill(gs[gi], [0.95, 0.15, 0.15], E("MK Couleur"));
+        var pos = v2Clamp([base[0] + 120 * u, base[1] - 180 * u], c, 90 * u), R = 60 * u, RED = [0.95, 0.15, 0.15];
+        if (kind == "exclamation" || kind == "question") {   // v6.2 : ! et ? dessines pareil (meme rouge, meme contour, meme animation)
+            var ex = v2ShapeAt(c, "MK Emote " + kind, pos);
+            ctrl(ex, "color", "MK Couleur", RED); ctrl(ex, "slider", "MK Taille %", 100);
+            if (kind == "exclamation") {
+                var hl = grp(ex, "reflet"); path(hl, [[-R * 0.16, -R * 1.32], [R * 0.02, -R * 1.3], [-R * 0.06, -R * 0.55]], true); fill(hl, WH); GT(hl).property("ADBE Vector Group Opacity").setValue(70);
+                var gb = grp(ex, "barre"); path(gb, [[-R * 0.34, -R * 1.55], [R * 0.4, -R * 1.5], [R * 0.13, R * 0.38], [-R * 0.13, R * 0.38]], true);
+                var sk2 = stroke(gb, BK, R * 0.17); try { sk2.property("ADBE Vector Stroke Line Join").setValue(2); } catch (e) {}
+                fill(gb, RED, E("MK Couleur"));
+            } else {
+                var hook = [[-R * 0.5, -R * 0.82], [0, -R * 1.38], [R * 0.52, -R * 0.86], [R * 0.06, -R * 0.2], [0, R * 0.28]];
+                var hin = [[0, 0], [-R * 0.3, 0], [0, -R * 0.32], [R * 0.2, -R * 0.2], [0, -R * 0.12]];
+                var hout = [[0, -R * 0.32], [R * 0.3, 0], [0, R * 0.3], [-R * 0.06, R * 0.1], [0, 0]];
+                var gq = grp(ex, "crochet"); pathT(gq, hook, hin, hout, false); roundCap(stroke(gq, RED, R * 0.4, E("MK Couleur")));
+                var go = grp(ex, "crochet contour"); pathT(go, hook, hin, hout, false); roundCap(stroke(go, BK, R * 0.57));
             }
-            T(ex).property("ADBE Rotate Z").setValue(8);
+            var gd = grp(ex, "point"); ellipse(gd, [R * 0.62, R * 0.62], [0, R * 0.95]);
+            var sk = stroke(gd, BK, R * 0.17); try { sk.property("ADBE Vector Stroke Line Join").setValue(2); } catch (e) {}
+            fill(gd, RED, E("MK Couleur"));
             T(ex).property("ADBE Scale").expression = POP("0", E("MK Taille %") + '/100');
             T(ex).property("ADBE Rotate Z").expression = 'var t=time-inPoint; 8+14*Math.exp(-5*t)*Math.cos(t*16)';
             T(ex).property("ADBE Opacity").expression = FADE_OUT;
             timeRange(ex, c, t0, D);
             return ex;
-        }
-        if (kind == "question") {
-            var t = v2Text(c, kind == "question" ? "?" : "!", { size: 190 * u, fill: kind == "question" ? [1, 0.82, 0.2] : [0.95, 0.15, 0.15], stroke: BK, sw: 12 * u, name: "MK Emote " + kind, pos: pos });
-            T(t).property("ADBE Scale").expression = POP("0");
-            T(t).property("ADBE Rotate Z").expression = 'var t=time-inPoint; 14*Math.exp(-5*t)*Math.cos(t*16)';
-            T(t).property("ADBE Opacity").expression = FADE_OUT;
-            timeRange(t, c, t0, D);
-            return t;
         }
         if (kind == "rougir") pos = [base[0], base[1] - 60 * u];
         var l = v2ShapeAt(c, "MK Emote " + kind, pos);
@@ -3443,7 +3502,7 @@
             ctrl(l, "color", "MK Couleur", [0.92, 0.12, 0.15]);
             for (var i = 0; i < 4; i++) {
                 var g = grp(l, "trait " + (i + 1));
-                pathT(g, [[-R * 0.62, -R * 0.2], [-R * 0.2, -R * 0.62]], [[0, 0], [0, R * 0.3]], [[R * 0.3, 0], [0, 0]], false);   // arc courbe vers le centre (veine de colere)
+                pathT(g, [[-R * 0.62, -R * 0.2], [-R * 0.2, -R * 0.62]], [[0, 0], [0, R * 0.3]], [[R * 0.3, 0], [0, 0]], false);
                 roundCap(stroke(g, [0.92, 0.12, 0.15], R * 0.24, E("MK Couleur")));
                 GT(g).property("ADBE Vector Rotation").setValue(i * 90);
             }
@@ -3451,10 +3510,10 @@
         } else if (kind == "sueur") {
             ctrl(l, "color", "MK Couleur", [0.45, 0.75, 1]);
             var gh = grp(l, "reflet"); ellipse(gh, [R * 0.18, R * 0.3], [-R * 0.16, R * 0.2]); fill(gh, WH);
-            var gd = grp(l, "goutte");
-            pathT(gd, [[0, -R], [R * 0.55, R * 0.15], [0, R * 0.7], [-R * 0.55, R * 0.15]],
+            var gd2 = grp(l, "goutte");
+            pathT(gd2, [[0, -R], [R * 0.55, R * 0.15], [0, R * 0.7], [-R * 0.55, R * 0.15]],
                 [[0, 0], [0, -R * 0.35], [R * 0.32, 0], [0, R * 0.3]], [[0, 0], [0, R * 0.3], [-R * 0.32, 0], [0, -R * 0.35]], true);
-            stroke(gd, [0.15, 0.4, 0.75], 4 * u); fill(gd, [0.45, 0.75, 1], E("MK Couleur"));
+            stroke(gd2, [0.15, 0.4, 0.75], 4 * u); fill(gd2, [0.45, 0.75, 1], E("MK Couleur"));
             T(l).property("ADBE Position").expression = 'value+[0,(time-inPoint)*' + Math.round(45 * u) + ']';
         } else if (kind == "etoiles") {
             ctrl(l, "color", "MK Couleur", [1, 0.85, 0.2]);
@@ -3490,22 +3549,38 @@
         return l;
     }
     function v2Onomato(c, P, o, menace) {
-        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 1;
-        if (menace) {
-            var jf = pickFont(["YuGothic-Bold", "MS-Gothic", "MSGothic", "MeiryoUI-Bold", "Arial-BoldMT"]), first = null;
-            for (var s = 0; s < 2; s++) {
-                // le texte commun (souvent une phrase) n'est repris que s'il est en kana (ex. ドドド)
-                var L0 = v2L(o, 0, ""), gg = /^[぀-ヿ\s!]+$/.test(L0) ? L0.replace(/\s+/g, "").split("").join("\r") : "ゴ\rゴ\rゴ";
-                var t = v2Text(c, gg, { size: 120 * u, font: jf, fill: [0.6, 0.25, 0.85], stroke: BK, sw: 8 * u, name: "MK Menace " + (s + 1), pos: [s ? W * 0.88 : W * 0.12, H * 0.45] });
-                T(t).property("ADBE Rotate Z").expression = (s ? '' : '-') + '8+3*Math.sin(time*7+' + s + ')';
-                T(t).property("ADBE Position").expression = 'value+[Math.sin(time*41+' + (s * 3) + '),Math.cos(time*37)]*' + (4 * u).toFixed(1);
-                T(t).property("ADBE Scale").expression = POP(String(s * 0.15));
-                T(t).property("ADBE Opacity").expression = FADE_OUT;
-                timeRange(t, c, t0, D);
-                if (!first) first = t;
-            }
-            return first;
+        // v6.2 Menace : comme l'image d'origine : un gros ゴ violet de chaque cote (haut gauche / haut droite) + traits blancs depuis les bords
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 1, mn = Math.min(W, H);
+        if (!menace) return null;
+        var jf = pickFont(["YuGothic-Bold", "MS-Gothic", "MSGothic", "MeiryoUI-Bold", "Arial-BoldMT"]), first = null;
+        var L0 = v2L(o, 0, "").replace(/\s+/g, ""), gg = /^[぀-ヿ!]+$/.test(L0) ? L0 : "ゴ";
+        var spots = [[0.17, 0.3, -8], [0.86, 0.34, -8]];
+        for (var s = 0; s < 2; s++) {
+            var t = v2Text(c, gg, { size: mn * 0.27, font: jf, fill: [0.6, 0.27, 0.9], stroke: [0.17, 0.04, 0.3], sw: mn * 0.012, name: "MK Menace " + (s + 1), pos: [W * spots[s][0], H * spots[s][1]] });
+            try { var bv = fx(t, "ADBE Bevel Alpha"); setP(bv, "ADBE Bevel Alpha-0001", Math.max(1, 5 * u)); setP(bv, "ADBE Bevel Alpha-0004", 0.55); } catch (e) {}
+            shadow(t, 55, 4 * u, 8 * u, [0.1, 0, 0.2]);
+            T(t).property("ADBE Rotate Z").setValue(spots[s][2]);
+            T(t).property("ADBE Scale").expression = POP(String(s * 0.12), '(1+0.05*Math.sin(Math.floor(time*8)*1.7+' + s + '))');
+            T(t).property("ADBE Position").expression = 'var f=Math.floor(time*12); value+[Math.sin(f*7.1+' + s + '),Math.cos(f*5.3)]*' + (3 * u).toFixed(1);
+            T(t).property("ADBE Opacity").expression = FADE_OUT;
+            timeRange(t, c, t0, D);
+            if (!first) first = t;
         }
+        var sl = v2Shape(c, "MK Menace traits");
+        ctrl(sl, "slider", "MK Traits images/s", 12);
+        for (var i = 0; i < 26; i++) {
+            var side = i % 2, g = grp(sl, "trait " + (i + 1)), w = 5 * u;
+            path(g, [[0, -w], [W * 0.2, 0], [0, w]], true);
+            stroke(g, BK, 2.5 * u); fill(g, WH);
+            var S = 'var f=Math.floor(time*Math.max(1,' + E("MK Traits images/s") + ')); seedRandom(' + (i * 41 + 7) + '+f*97,true); var x=' + (side ? 'thisComp.width' : '0') + ', y=random(0.04,0.92)*thisComp.height, len=random(0.45,1.25), ep=random(0.6,1.6), on=random()<0.75;';
+            GT(g).property("ADBE Vector Position").expression = S + '[x,y]';
+            GT(g).property("ADBE Vector Rotation").expression = S + 'radiansToDegrees(Math.atan2(thisComp.height*0.42-y,thisComp.width/2-x))';
+            GT(g).property("ADBE Vector Scale").expression = S + '[100*len,100*ep]';
+            GT(g).property("ADBE Vector Group Opacity").expression = S + 'on?100:0';
+        }
+        T(sl).property("ADBE Opacity").expression = 'Math.min(linear(time-inPoint,0,0.1,0,100),linear(outPoint-time,0,0.15,0,100))';
+        timeRange(sl, c, t0, D);
+        return first;
     }
     function v2Bubble(c, P, o, kind) {
         var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2;
@@ -3565,90 +3640,120 @@
         return l;
     }
     function v2MangaPanels(c, P, o) {
-        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3;
-        var s = o.sel || [], n = Math.max(2, Math.min(4, s.length || 3));
-        var gap = Math.round(18 * u), sl = Math.round(W * 0.05), cw = (W - gap * (n + 1)) / n;
-        var paper = v2Solid(c, [0.97, 0.96, 0.93], "MK Cases papier", t0, D);
-        if (s.length) paper.moveAfter(v2Lowest(s));
-        for (var i = 0; i < n; i++) {
-            var x0 = gap + i * (cw + gap), cx = x0 + cw / 2, cy = H / 2, top = gap, bot = H - gap;
-            var lt = x0 + (i > 0 ? sl / 2 : 0), lb = x0 - (i > 0 ? sl / 2 : 0), rt = x0 + cw + (i < n - 1 ? sl / 2 : 0), rb = x0 + cw - (i < n - 1 ? sl / 2 : 0);
-            var v = [[lt - cx, top - cy], [rt - cx, top - cy], [rb - cx, bot - cy], [lb - cx, bot - cy]], dl = (i * 0.22).toFixed(2);
-            var bd = v2ShapeAt(c, "MK Case " + (i + 1) + " bord", [cx, cy]);
-            var gb = grp(bd, "bord"); path(gb, v, true); stroke(gb, BK, 10 * u);
-            T(bd).property("ADBE Scale").expression = POP(dl);
-            timeRange(bd, c, t0, D);
-            if (s[i]) {
-                var m = v2ShapeAt(c, "MK Case " + (i + 1) + " cache", [cx, cy]);
-                var gm = grp(m, "cache"); path(gm, v, true); fill(gm, WH);
-                T(m).property("ADBE Scale").expression = POP(dl);
-                timeRange(m, c, t0, D);
-                try { T(s[i]).property("ADBE Position").setValue([cx, cy]); } catch (e) {}
-                setMatte(s[i], m);
-            }
+        // v6.2 : refait : seulement des bandes verticales (1 calque selectionne = 1 bande) qui glissent en alternance haut / bas, sans case
+        var s = c6Need(o, "Bandes manga : selectionne 2 calques ou plus (images, videos) : 1 calque = 1 bande."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 3, 2), n = s.length, i;
+        var gap = Math.round(10 * u), bw = (W - gap * (n - 1)) / n;
+        var bg = v2Solid(c, [0.03, 0.03, 0.04], "MK Bandes fond", t0, D); bg.moveAfter(v2Lowest(s));
+        for (i = 0; i < n; i++) {
+            var L = s[i], x = i * (bw + gap), cx = x + bw / 2, dir = (i % 2) ? 1 : -1, f0 = i * 3;
+            coverRect(c, L, x, 0, bw, H);
+            var m = v2ShapeAt(c, "MK Bande " + (i + 1), [cx, H / 2]), g = grp(m, "bande"); rect(g, [bw, H], [0, 0]); fill(g, WH);
+            timeRange(m, c, t0, D);
+            setMatte(L, m);
+            c7Keys(c, T(m).property("ADBE Position"), t0, [[f0, [cx, H / 2 + dir * H]], [f0 + 9, [cx, H / 2]]], "sk");
+            var p0 = T(L).property("ADBE Position").value, q0 = p0.slice(0); q0[1] += dir * H * 1.15;
+            c7Keys(c, T(L).property("ADBE Position"), t0, [[f0, q0], [f0 + 9, p0]], "sk");
+            mb(c, L); m.motionBlur = true;
         }
-        return paper;
+        return bg;
     }
 
     // ---- STREAM ET APPELS VIDEO
     function v2CallGrid(c, P, o) {
-        var s = v2Sel(o, 2, "Grille d'appel : selectionne 2 a 6 calques (tes webcams)."), u = v2u(c), W = c.width, H = c.height;
-        var t0 = o.start, D = Math.max(o.dur + 3, c.duration - t0);
-        var n = Math.min(6, s.length), cols = n <= 4 ? 2 : 3, rows = Math.ceil(n / cols);
-        var gap = Math.round(24 * u), R = Math.round(16 * u);
-        var tw = (W - gap * (cols + 1)) / cols, th = (H - gap * (rows + 1)) / rows;
-        if (tw / th > 16 / 9) tw = th * 16 / 9; else th = tw * 9 / 16;
-        var ox = (W - (tw * cols + gap * (cols - 1))) / 2, oy = (H - (th * rows + gap * (rows - 1))) / 2;
-        var bg = v2Solid(c, [0.07, 0.07, 0.09], "MK Appel fond", t0, D);
-        bg.moveAfter(v2Lowest(s));
-        for (var i = 0; i < cols * rows; i++) {
-            var cx = ox + (i % cols) * (tw + gap) + tw / 2, cy = oy + Math.floor(i / cols) * (th + gap) + th / 2;
-            if (i < n) {
-                var L = s[i], r = L.sourceRectAtTime(c.time, false);
-                if (r.width && r.height) {
-                    var sc = Math.max(tw / r.width, th / r.height) * 100;
-                    try { T(L).property("ADBE Anchor Point").setValue([r.left + r.width / 2, r.top + r.height / 2]); } catch (e) {}
-                    try { T(L).property("ADBE Position").setValue([cx, cy]); } catch (e) {}
-                    try { T(L).property("ADBE Scale").setValue([sc, sc, 100]); } catch (e) {}
-                }
-                var m = v2ShapeAt(c, "MK Appel case " + (i + 1), [cx, cy]);
-                var gm = grp(m, "case"); rect(gm, [tw, th], [0, 0], R); fill(gm, WH);
-                timeRange(m, c, t0, D);
-                setMatte(L, m);
-            } else {
-                var av = v2ShapeAt(c, "MK Appel camera coupee", [cx, cy]);
-                ctrl(av, "color", "MK Couleur", [0.93, 0.68, 0.45]);
-                var ga = grp(av, "avatar"); ellipse(ga, [th * 0.32, th * 0.32], [0, 0]); fill(ga, [0.2, 0.2, 0.24]);
-                var gt = grp(av, "case"); rect(gt, [tw, th], [0, 0], R); fill(gt, [0.93, 0.68, 0.45], E("MK Couleur"));
-                timeRange(av, c, t0, D);
-                av.moveBefore(bg);
-            }
+        // v6.2 : style Discord (d'apres ton PSD) : tu choisis le nombre de participants, leurs noms, webcams ou photos de profil, et qui parle
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 3, c.duration - t0), s = o.sel || [], i, init = [];
+        for (i = 0; i < s.length; i++) init.push({ name: String(s[i].name).replace(/\.[^.]+$/, ""), src: { kind: "layer", layer: s[i], label: "webcam : " + s[i].name } });
+        if (!init.length) for (i = 0; i < 4; i++) init.push({ name: "Participant " + (i + 1), src: { kind: "none", label: "-" } });
+        var r = vcItemsDialog("Appel video (style Discord)", init, { intro: "Une ligne = un participant. Webcam = calque selectionne ; Image = photo de profil (camera coupee). Selectionne une ligne pour la renommer.",
+            empty: "Ajouter un participant", emptyName: "Participant", fields: [["parle", "Qui parle (n°) :", loadStr("v62gridT", "1")]] });
+        if (!r) throw "Appel video annule.";
+        var rows = r.rows, n = rows.length; if (!n) throw "Appel video : ajoute au moins un participant.";
+        saveStr("v62gridT", r.f.parle);
+        var talk = parseInt(r.f.parle, 10) || 0, g8 = Math.round(8 * u), m = Math.round(16 * u), barH = Math.round(96 * u), AW = W - 2 * m, AH = H - m - barH, best = null, cc;
+        for (cc = 1; cc <= n; cc++) {
+            var rr = Math.ceil(n / cc), tw = (AW - (cc - 1) * g8) / cc, th = tw * 9 / 16;
+            if (th * rr + (rr - 1) * g8 > AH) { th = (AH - (rr - 1) * g8) / rr; tw = th * 16 / 9; }
+            if (!best || tw > best.tw) best = { cc: cc, rr: rr, tw: tw, th: th };
         }
+        var tw2 = best.tw, th2 = best.th, k = tw2 / 428, Rr = Math.max(4, Math.round(8 * k)), y0 = m + (AH - (best.rr * th2 + (best.rr - 1) * g8)) / 2;
+        var bg = v2Solid(c, [0, 0, 0], "MK Appel fond", t0, D);
+        var low = null; for (i = 0; i < n; i++) if (rows[i].src.kind == "layer" && (!low || rows[i].src.layer.index > low.index)) low = rows[i].src.layer;
+        if (low) bg.moveAfter(low); else bg.moveToEnd();
+        var tops = [];
+        for (i = 0; i < n; i++) {
+            var row = Math.floor(i / best.cc), inRow = Math.min(best.cc, n - row * best.cc), col = i - row * best.cc;
+            var x = (W - (inRow * tw2 + (inRow - 1) * g8)) / 2 + col * (tw2 + g8), y = y0 + row * (th2 + g8), cx = x + tw2 / 2, cy = y + th2 / 2, R = rows[i];
+            var tile = v2ShapeAt(c, "MK Appel case " + (i + 1) + " fond", [cx, cy]), gt = grp(tile, "case"); rect(gt, [tw2, th2], [0, 0], Rr); fill(gt, [0.153, 0.184, 0.267]);
+            timeRange(tile, c, t0, D); tile.moveBefore(bg);
+            if (R.src.kind == "layer") {
+                var L = R.src.layer; vcFit(c, L, cx, cy, tw2, th2, true, false);
+                var mt = v2ShapeAt(c, "MK Appel case " + (i + 1), [cx, cy]), gm = grp(mt, "case"); rect(gm, [tw2, th2], [0, 0], Rr); fill(gm, WH);
+                timeRange(mt, c, t0, D); setMatte(L, mt);
+            } else {
+                var ad = th2 * 0.34, av = v2ShapeAt(c, "MK Appel avatar " + (i + 1), [cx, cy]), ga = grp(av, "avatar"); ellipse(ga, [ad, ad], [0, 0]);
+                fill(ga, [[0.35, 0.4, 0.95], [0.93, 0.27, 0.55], [0.13, 0.65, 0.35], [0.98, 0.65, 0.12], [0.6, 0.35, 0.9]][i % 5]);
+                timeRange(av, c, t0, D); av.moveBefore(tile);
+                if (R.src.kind == "file") {
+                    var pl = c.layers.add(importImg(R.src.file)); pl.name = uniq(c, "MK Appel photo " + (i + 1)); timeRange(pl, c, t0, D);
+                    vcFit(c, pl, cx, cy, ad, ad, true, false);
+                    var pm = v2ShapeAt(c, "MK Appel rond " + (i + 1), [cx, cy]), gpm = grp(pm, "rond"); ellipse(gpm, [ad, ad], [0, 0]); fill(gpm, WH); timeRange(pm, c, t0, D);
+                    pl.moveBefore(av); setMatte(pl, pm);
+                } else {
+                    var ini = v2Text(c, (trim(R.name) || "?").charAt(0).toUpperCase(), { size: ad * 0.5, fill: WH, name: "MK Appel initiale " + (i + 1), pos: [cx, cy] }); timeRange(ini, c, t0, D); ini.moveBefore(av);
+                }
+            }
+            if (trim(R.name)) {
+                var tn = v2Text(c, trim(R.name), { size: Math.max(10, 17 * k), fill: WH, font: pickFont(["SegoeUI-Semibold", "SegoeUI-Bold", "Arial-BoldMT"]), just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Appel nom " + (i + 1), pos: [x + 14 * k, y + th2 - 22 * k] });
+                timeRange(tn, c, t0, D);
+                var pill = v2Box(c, tn, "MK Appel etiquette " + (i + 1), BK, 10 * k, 6 * k, 6 * k); T(pill).property("ADBE Opacity").setValue(85); timeRange(pill, c, t0, D);
+                tops.push(tn);
+            }
+            var bd = v2ShapeAt(c, "MK Appel parle " + (i + 1), [cx, cy]);
+            ctrl(bd, "check", "MK Parle", (i + 1) == talk ? 1 : 0);
+            var gbd = grp(bd, "bord vert"); rect(gbd, [tw2 - 3 * k, th2 - 3 * k], [0, 0], Rr); stroke(gbd, [0.137, 0.647, 0.353], Math.max(2, 3 * k));
+            T(bd).property("ADBE Opacity").expression = E("MK Parle") + '>0?100:0';
+            timeRange(bd, c, t0, D); bd.moveToBeginning(); tops.push(bd);
+        }
+        var bar = v2ShapeAt(c, "MK Appel boutons", [W / 2, H - barH / 2 - 6 * u]), bs = Math.round(54 * u), icons = ["camera", "micro", "partage", "activites"], gx;
+        for (i = 0; i < icons.length; i++) {
+            var bx = (i - 2) * (bs + 14 * u), gi = grp(bar, icons[i]);
+            if (i == 0) { rect(gi, [bs * 0.36, bs * 0.26], [bx - bs * 0.04, 0], 3 * u); path(gi, [[bx + bs * 0.14, -bs * 0.08], [bx + bs * 0.24, -bs * 0.13], [bx + bs * 0.24, bs * 0.13], [bx + bs * 0.14, bs * 0.08]], true); }
+            else if (i == 1) { rect(gi, [bs * 0.16, bs * 0.3], [bx, -bs * 0.05], bs * 0.08); rect(gi, [bs * 0.05, bs * 0.12], [bx, bs * 0.17]); }
+            else if (i == 2) { rect(gi, [bs * 0.4, bs * 0.26], [bx, -bs * 0.02], 3 * u); }
+            else { for (var dd = -1; dd <= 1; dd++) ellipse(gi, [bs * 0.09, bs * 0.09], [bx + dd * bs * 0.14, 0]); }
+            fill(gi, WH);
+            gx = grp(bar, "bouton " + (i + 1)); ellipse(gx, [bs, bs], [bx, 0]); fill(gx, [0.17, 0.18, 0.2]);
+        }
+        var gq = grp(bar, "raccrocher icone"), hx = 2 * (bs + 14 * u) + bs * 0.3; rect(gq, [bs * 0.46, bs * 0.13], [hx, 0], bs * 0.06); fill(gq, WH);
+        var gh = grp(bar, "raccrocher"); rect(gh, [bs * 1.6, bs], [hx, 0], bs / 2); fill(gh, [0.93, 0.26, 0.27]);
+        timeRange(bar, c, t0, D);
         return bg;
     }
     function v2Speaker(c, P, o) {
+        // v6.2 : bordure verte Discord (PSD) collee a la case, sans clignotement ; MK Parle (case a cocher, animable) pour l'allumer
         var s = v2Sel(o, 1, "Selectionne la webcam de la personne qui parle."), u = v2u(c), out = null;
         for (var i = 0; i < s.length; i++) {
-            var L = s[i], m = null;
+            var L = s[i], m = null, rnd = Math.round(8 * u);
             if (L.index > 1) { var up = c.layer(L.index - 1); if (/^MK Appel case/.test(up.name)) m = up; }
+            if (m) try { rnd = m.property("ADBE Root Vectors Group").property(1).property("ADBE Vectors Group").property(1).property("ADBE Vector Rect Roundness").value; } catch (e) {}
             var b = c.layers.addShape(); b.name = uniq(c, "MK Parole " + L.name); b.label = 9;
-            ctrl(b, "color", "MK Couleur", [0.25, 0.85, 0.45]);
-            ctrl(b, "slider", "MK Epaisseur", Math.round(8 * u));
+            ctrl(b, "color", "MK Couleur", [0.137, 0.647, 0.353]);
+            ctrl(b, "slider", "MK Epaisseur", Math.max(2, Math.round(4 * u)));
             ctrl(b, "check", "MK Parle", 1);
-            var g = grp(b, "cadre"), wx = E("MK Epaisseur");
+            var g = grp(b, "cadre"), wx = E("MK Epaisseur"), ins = Math.round(2 * u);
             if (m) {
                 var rm = m.sourceRectAtTime(c.time, false);
-                rect(g, [rm.width, rm.height], [rm.left + rm.width / 2, rm.top + rm.height / 2], Math.round(16 * u));
+                rect(g, [rm.width - ins * 2, rm.height - ins * 2], [rm.left + rm.width / 2, rm.top + rm.height / 2], rnd);
                 T(b).property("ADBE Position").setValue(T(m).property("ADBE Position").value);
             } else {
                 var r = L.sourceRectAtTime(c.time, false);
-                rect(g, [r.width, r.height], [r.left + r.width / 2, r.top + r.height / 2], Math.round(16 * u));
+                rect(g, [r.width, r.height], [r.left + r.width / 2, r.top + r.height / 2], rnd);
                 b.parent = L;
                 T(b).property("ADBE Anchor Point").setValue([0, 0]); T(b).property("ADBE Position").setValue([0, 0]); T(b).property("ADBE Scale").setValue([100, 100]);
                 wx += '/Math.max(0.01,parent.transform.scale[0]/100)';
             }
-            stroke(g, [0.25, 0.85, 0.45], 8 * u, E("MK Couleur"), wx);
-            T(b).property("ADBE Opacity").expression = E("MK Parle") + '>0?(70+30*Math.abs(Math.sin(time*6))):0';
+            stroke(g, [0.137, 0.647, 0.353], 4 * u, E("MK Couleur"), wx);
+            T(b).property("ADBE Opacity").expression = E("MK Parle") + '>0?100:0';
             timeRange(b, c, o.start, Math.max(o.dur + 2, 3));
             b.moveBefore(m || L);
             out = b;
@@ -3731,33 +3836,45 @@
         return card;
     }
     function v2Recap(c, P, o) {
-        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3;
-        var s = o.sel || [], caps = o.L || [], n = Math.max(1, Math.min(6, Math.max(s.length, caps.length)));
+        // v6.2 : fenetre : autant d'objets que tu veux (image + nom), titre facon reference puis la rangee d'objets
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, s = o.sel || [], caps = o.L || [], i, init = [];
+        for (i = 0; i < s.length; i++) init.push({ name: caps[i] ? trim(caps[i]) : String(s[i].name).replace(/\.[^.]+$/, ""), src: { kind: "layer", layer: s[i], label: "calque : " + s[i].name } });
+        var r = vcItemsDialog("Recapitulatif", init, { intro: "Ajoute autant d'objets que tu veux : une image + un nom chacun. Selectionne une ligne pour la renommer ou changer son image.",
+            empty: "Ajouter un nom sans image", fields: [["titre", "Titre :", loadStr("v62recT", "POUR RESUME :")], ["phrase", "Phrase :", loadStr("v62recP", "")]] });
+        if (!r) throw "Recapitulatif annule.";
+        var rows = r.rows, n = rows.length; if (!n) throw "Recapitulatif : ajoute au moins un objet.";
+        saveStr("v62recT", r.f.titre); saveStr("v62recP", r.f.phrase);
+        var fI = pickFont(["Montserrat-BlackItalic", "Poppins-BlackItalic", "Arial-BoldItalicMT", "Arial-BoldMT"]), hasT = trim(r.f.titre) || trim(r.f.phrase), ti = hasT ? 1.8 : 0.2;
+        var D = Math.max(o.dur + 3, ti + 1.5 + n * 0.15);
         var bg = v2Solid(c, [0.02, 0.02, 0.03], "MK Recap fond", t0, D);
         T(bg).property("ADBE Opacity").expression = V2_IO;
-        if (s.length) bg.moveAfter(v2Lowest(s));
-        var box = Math.round(Math.min(200 * u, W * 0.75 / n)), step = W / (n + 1);
-        for (var i = 0; i < n; i++) {
-            var cx = step * (i + 1), cy = H * 0.46, dl = (0.3 + i * 0.3).toFixed(2), cap = caps[i] ? trim(caps[i]) : "";
-            if (s[i]) {
-                var L = s[i], r = L.sourceRectAtTime(c.time, false);
-                if (r.width && r.height) {
-                    var sc = Math.min(box / r.width, box / r.height) * 100;
-                    try { T(L).property("ADBE Anchor Point").setValue([r.left + r.width / 2, r.top + r.height / 2]); } catch (e) {}
-                    try { T(L).property("ADBE Position").setValue([cx, cy]); } catch (e) {}
-                    try { T(L).property("ADBE Scale").setValue([sc, sc, 100]); } catch (e) {}
-                }
-                try { T(L).property("ADBE Scale").expression = 'var t=time-' + t0.toFixed(3) + '-' + dl + '; var x=Math.min(1,t/0.18)-1; var f=t<0?0:1+2.3*x*x*x+1.3*x*x; value*f'; } catch (e) {}
+        var low = null; for (i = 0; i < n; i++) if (rows[i].src.kind == "layer" && (!low || rows[i].src.layer.index > low.index)) low = rows[i].src.layer;
+        if (low) bg.moveAfter(low);
+        if (hasT) {
+            var tl = [];
+            if (trim(r.f.titre)) tl.push(v2Text(c, trim(r.f.titre).toUpperCase(), { size: 46 * u, font: fI, name: "MK Recap titre", pos: [W / 2, H * 0.44] }));
+            if (trim(r.f.phrase)) tl.push(v2Text(c, trim(r.f.phrase).toUpperCase(), { size: 78 * u, font: fI, name: "MK Recap phrase", pos: [W / 2, H * (trim(r.f.titre) ? 0.53 : 0.48)] }));
+            for (i = 0; i < tl.length; i++) { T(tl[i]).property("ADBE Scale").expression = POP(String(0.1 + i * 0.12)); timeRange(tl[i], c, t0, ti); }
+        }
+        var per = W >= H ? Math.min(n, 6) : Math.min(n, 3); per = Math.ceil(n / Math.ceil(n / per));
+        var nr = Math.ceil(n / per), capS = Math.max(16, 22 * u), box = Math.min(W * 0.84 / per - 24 * u, (H * 0.7) / nr - capS * 2.6), stepY = box + capS * 2.6, yTop = H / 2 - (nr * stepY) / 2 + box / 2;
+        for (i = 0; i < n; i++) {
+            var rw = Math.floor(i / per), inRow = Math.min(per, n - rw * per), cl = i - rw * per, stepX = W * 0.84 / per;
+            var cx = W / 2 + (cl - (inRow - 1) / 2) * stepX, cy = yTop + rw * stepY, R = rows[i], ts = t0 + ti + i * 0.15, L = null;
+            if (R.src.kind == "file") { L = c.layers.add(importImg(R.src.file)); L.name = uniq(c, "MK Recap objet " + (i + 1)); }
+            else if (R.src.kind == "layer") L = R.src.layer;
+            if (L) {
+                vcFit(c, L, cx, cy, box, box, false, false);
+                try { T(L).property("ADBE Scale").expression = 'var t=time-' + ts.toFixed(3) + '; var x=Math.min(1,t/0.18)-1; var f=t<0?0:1+2.3*x*x*x+1.3*x*x; var o=' + (t0 + D).toFixed(3) + '-time; if(o<0.15)f*=Math.max(0,o/0.15); value*f'; } catch (e) {}
+                if (R.src.kind == "file") { timeRange(L, c, t0, D); L.moveBefore(bg); }
             } else {
-                var ini = v2Text(c, (cap || "?").charAt(0).toUpperCase(), { size: box * 0.62, fill: P.acc, stroke: BK, sw: 6 * u, name: "MK Recap icone " + (i + 1), pos: [cx, cy] });
-                T(ini).property("ADBE Scale").expression = POP(dl);
-                shadow(ini, 60, 6 * u, 10);
-                timeRange(ini, c, t0, D);
+                var ini = v2Text(c, (trim(R.name) || "?").charAt(0).toUpperCase(), { size: box * 0.62, fill: P.acc, stroke: BK, sw: 6 * u, name: "MK Recap icone " + (i + 1), pos: [cx, cy] });
+                T(ini).property("ADBE Scale").expression = POP(String(ti + i * 0.15)); timeRange(ini, c, t0, D);
             }
-            if (cap) {
-                var t = v2Text(c, cap.toUpperCase(), { size: 26 * u, name: "MK Recap legende " + (i + 1), pos: [cx, cy + box / 2 + 36 * u] });
-                T(t).property("ADBE Scale").expression = POP(dl);
-                timeRange(t, c, t0, D);
+            if (trim(R.name)) {
+                var tc = v2Text(c, trim(R.name).toUpperCase(), { size: capS, font: fI, name: "MK Recap legende " + (i + 1), pos: [cx, cy + box / 2 + capS * 1.2] });
+                T(tc).property("ADBE Scale").expression = POP(String(ti + i * 0.15 + 0.05));
+                timeRange(tc, c, t0, D);
             }
         }
         return bg;
@@ -3945,14 +4062,16 @@
         return panel;
     }
     function v2SpoilBadge(c, P, o) {
-        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2, R = 80 * u;
+        // v6.2 : triangle rouge a l'exterieur, blanc a l'interieur, ! rouge
+        var u = v2u(c), t0 = o.start, D = o.dur + 2, R = 80 * u, RED = [0.9, 0.08, 0.1];
         var b0 = selPos(c), pos = v2Clamp([b0[0], b0[1]], c, 220 * u);
         var l = v2ShapeAt(c, "MK Avertissement", pos);
-        var gx = grp(l, "point"); rect(gx, [R * 0.2, R * 0.6], [0, -R * 0.12], R * 0.08); ellipse(gx, [R * 0.22, R * 0.22], [0, R * 0.45]); fill(gx, WH);
-        var gt = grp(l, "triangle"); path(gt, [[0, -R], [R * 1.1, R * 0.75], [-R * 1.1, R * 0.75]], true);
-        var sk = stroke(gt, WH, 9 * u); try { sk.property("ADBE Vector Stroke Line Join").setValue(2); } catch (e) {}
-        fill(gt, [0.9, 0.1, 0.12]);
-        var t = v2Text(c, v2L(o, 0, "RISQUE DE SPOIL").toUpperCase().replace(" DE ", "\rDE "), { size: 58 * u, fill: [0.92, 0.1, 0.12], stroke: WH, sw: 9 * u, name: "MK Avertissement texte", pos: [pos[0], pos[1] + R * 1.75] });
+        ctrl(l, "color", "MK Couleur", RED);
+        var gx = grp(l, "point"); rect(gx, [R * 0.2, R * 0.62], [0, -R * 0.06], R * 0.08); ellipse(gx, [R * 0.23, R * 0.23], [0, R * 0.5]); fill(gx, RED, E("MK Couleur"));
+        var gt = grp(l, "triangle"); path(gt, [[0, -R], [R * 1.12, R * 0.8], [-R * 1.12, R * 0.8]], true);
+        var sk = stroke(gt, RED, 24 * u, E("MK Couleur")); try { sk.property("ADBE Vector Stroke Line Join").setValue(2); } catch (e) {}
+        fill(gt, WH);
+        var t = v2Text(c, v2L(o, 0, "RISQUE DE SPOIL").toUpperCase().replace(" DE ", "\rDE "), { size: 58 * u, fill: RED, stroke: WH, sw: 9 * u, name: "MK Avertissement texte", pos: [pos[0], pos[1] + R * 1.8] });
         t.parent = l;
         T(l).property("ADBE Scale").expression = POP("0");
         T(l).property("ADBE Rotate Z").expression = 'var t=time-inPoint; 10*Math.exp(-2*t)*Math.sin(t*9)+2*Math.sin(time*3)';
@@ -3963,33 +4082,35 @@
         return l;
     }
     function v2ArrowLabel(c, P, o) {
+        // v6.2 : vraie fleche dessinee a la main (trait effile qui tremble un peu, pointe ouverte), blanche a lueur bleue comme la reference
         var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2;
-        var tg = selPos(c), side = tg[0] < W * 0.4 ? 1 : -1, blue = [0.12, 0.38, 0.98];
-        var lp = v2Clamp([tg[0] + side * W * 0.26, tg[1] - H * 0.26], c, 220 * u);
+        var tg = selPos(c), side = tg[0] < W * 0.4 ? 1 : -1, blue = [0.15, 0.45, 1];
+        var lp = v2Clamp([tg[0] + side * W * 0.24, tg[1] - H * 0.28], c, 230 * u);
         var txt = v2L(o, 0, "PIRE MANAGER").toUpperCase();
         if (txt.length > 8 && txt.indexOf(" ") > 0) txt = txt.replace(" ", "\r");
-        var t = v2Text(c, txt, { size: 86 * u, fill: WH, stroke: blue, sw: 16 * u, name: "MK Etiquette fleche texte", pos: lp });
+        var t = v2Text(c, txt, { size: 88 * u, fill: WH, font: pickFont(["Montserrat-Black", "Arial-Black", "Impact"]), name: "MK Etiquette fleche texte", pos: lp });
         var r = t.sourceRectAtTime(c.time, false);
-        var sp = [lp[0] + side * 0.15 * r.width, lp[1] + r.height / 2 + 26 * u], dx = tg[0] - sp[0], dy = tg[1] - sp[1], dd = Math.max(1, Math.sqrt(dx * dx + dy * dy));
-        var ep = [tg[0] - dx / dd * 70 * u, tg[1] - dy / dd * 70 * u];
-        var oT = [(ep[0] - sp[0]) * 0.05, (ep[1] - sp[1]) * 0.75], iT = [-(ep[0] - sp[0]) * 0.65, -(ep[1] - sp[1]) * 0.05];
-        var hl = Math.max(1, Math.sqrt(iT[0] * iT[0] + iT[1] * iT[1])), hx = -iT[0] / hl, hy = -iT[1] / hl, k = 46 * u;
-        var h1 = [ep[0] - (hx * Math.cos(0.55) - hy * Math.sin(0.55)) * k, ep[1] - (hx * Math.sin(0.55) + hy * Math.cos(0.55)) * k];
-        var h2 = [ep[0] - (hx * Math.cos(-0.55) - hy * Math.sin(-0.55)) * k, ep[1] - (hx * Math.sin(-0.55) + hy * Math.cos(-0.55)) * k];
+        var sp = [lp[0] - side * 0.1 * r.width, lp[1] + r.height / 2 + 22 * u], dx = tg[0] - sp[0], dy = tg[1] - sp[1], dd = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+        var ep = [tg[0] - dx / dd * 70 * u, tg[1] - dy / dd * 70 * u], vx = ep[0] - sp[0], vy = ep[1] - sp[1], px = -vy * side, py = vx * side;
+        if (py > 0) { px = -px; py = -py; }   // la courbe se bombe vers le haut
+        var b1 = [sp[0] + vx * 0.15 + px * 0.35, sp[1] + vy * 0.15 + py * 0.35], b2 = [ep[0] - vx * 0.25 + px * 0.25, ep[1] - vy * 0.25 + py * 0.25];
+        var hx = ep[0] - b2[0], hy = ep[1] - b2[1], hl = Math.max(1, Math.sqrt(hx * hx + hy * hy)); hx /= hl; hy /= hl;
+        var k = 50 * u, arm = function (a) { return [ep[0] - (hx * Math.cos(a) - hy * Math.sin(a)) * k, ep[1] - (hx * Math.sin(a) + hy * Math.cos(a)) * k]; };
         var a = v2Shape(c, "MK Etiquette fleche");
-        var layers = [["trait blanc", WH, 12], ["contour bleu", blue, 24]];
-        for (var j = 0; j < 2; j++) {
-            var gh = grp(a, "pointe " + layers[j][0]); path(gh, [h1, ep, h2], false); roundCap(stroke(gh, layers[j][1], layers[j][2] * u));
-            GT(gh).property("ADBE Vector Group Opacity").expression = 'time-inPoint>0.7?100:0';
-            var g = grp(a, "fleche " + layers[j][0]); pathT(g, [sp, ep], [[0, 0], iT], [oT, [0, 0]], false);
-            drawOn2(g, '0.3', '0.4');
-            roundCap(stroke(g, layers[j][1], layers[j][2] * u));
-        }
-        shadow(a, 55, 5 * u, 8);
-        T(t).property("ADBE Scale").expression = POP("0");
-        shadow(t, 60, 6 * u, 8);
+        ctrl(a, "color", "MK Couleur", WH);
+        var gh = grp(a, "pointe"); path(gh, [arm(0.5), ep, arm(-0.5)], false);
+        drawOn2(gh, '0.62', '0.12');
+        var sh = stroke(gh, WH, 13 * u, E("MK Couleur")); roundCap(sh); try { sh.property("ADBE Vector Stroke Line Join").setValue(2); } catch (e) {}
+        var g = grp(a, "trait"); pathT(g, [sp, ep], [[0, 0], [b2[0] - ep[0], b2[1] - ep[1]]], [[b1[0] - sp[0], b1[1] - sp[1]], [0, 0]], false);
+        try { var rg = C(g).addProperty("ADBE Vector Filter - Roughen"); rg.property("ADBE Vector Roughen Size").setValue(1.5 * u); rg.property("ADBE Vector Roughen Detail").setValue(3); } catch (e) {}
+        drawOn2(g, '0.25', '0.37');
+        taper(roundCap(stroke(g, WH, 14 * u, E("MK Couleur"))), 55, 0);
         var ls = [t, a];
-        for (var i = 0; i < 2; i++) { T(ls[i]).property("ADBE Opacity").expression = FADE_OUT; timeRange(ls[i], c, t0, D); }
+        for (var i = 0; i < 2; i++) {
+            shadow(ls[i], 100, 0, Math.round(24 * u), blue); shadow(ls[i], 90, 0, Math.round(8 * u), blue);
+            T(ls[i]).property("ADBE Opacity").expression = FADE_OUT; timeRange(ls[i], c, t0, D);
+        }
+        T(t).property("ADBE Scale").expression = POP("0");
         return t;
     }
 
@@ -4005,33 +4126,35 @@
         return t;
     }
     function v2Glint(c, P, o) {
-        var u = v2u(c), R = 70 * u, l = v2ShapeAt(c, "MK Eclat", selPos(c));
-        ctrl(l, "color", "MK Couleur", WH);
-        var g1 = grp(l, "eclat"); path(g1, v2Star(0, 0, R, R * 0.12, 4), true); fill(g1, WH, E("MK Couleur"));
-        var g2 = grp(l, "eclat diagonal"); path(g2, v2Star(0, 0, R * 0.55, R * 0.08, 4), true); fill(g2, WH, E("MK Couleur"));
-        GT(g2).property("ADBE Vector Rotation").setValue(45);
-        T(l).property("ADBE Scale").expression = 'var t=(time-inPoint)/Math.max(0.1,outPoint-inPoint); var s=100*Math.sin(Math.min(1,t)*Math.PI); [s,s]';
-        T(l).property("ADBE Rotate Z").expression = 'time*120';
+        // v6.2 : vraie etoile a 4 branches (bords creuses), bien plus lumineuse
+        var u = v2u(c), R = 95 * u, k = 0.82, l = v2ShapeAt(c, "MK Eclat", selPos(c));
+        ctrl(l, "color", "MK Couleur", WH); ctrl(l, "slider", "MK Taille %", 100);
+        var dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]], v = [], tg = [], i;
+        for (i = 0; i < 4; i++) { v.push([dirs[i][0] * R, dirs[i][1] * R]); tg.push([-dirs[i][0] * R * k, -dirs[i][1] * R * k]); }
+        var g1 = grp(l, "etoile"); pathT(g1, v, tg, tg, true); fill(g1, WH, E("MK Couleur"));
+        var g2 = grp(l, "coeur"); ellipse(g2, [R * 0.34, R * 0.34], [0, 0]); fill(g2, WH, E("MK Couleur")); GT(g2).property("ADBE Vector Group Opacity").setValue(85);
+        T(l).property("ADBE Scale").expression = 'var t=(time-inPoint)/Math.max(0.1,outPoint-inPoint), s=' + E("MK Taille %") + '*Math.pow(Math.sin(Math.min(1,Math.max(0,t))*Math.PI),0.6); [s,s]';
+        T(l).property("ADBE Rotate Z").expression = '(time-inPoint)*35';
         l.blendingMode = BlendingMode.ADD;
-        var gw = fx(l, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 30); setP(gw, "ADBE Glo2-0003", 40); setP(gw, "ADBE Glo2-0004", 1.5);
-        timeRange(l, c, o.start, Math.max(0.6, o.dur * 0.5));
+        var gw = fx(l, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 10); setP(gw, "ADBE Glo2-0003", Math.round(30 * u)); setP(gw, "ADBE Glo2-0004", 2.5);
+        var gw2 = fx(l, "ADBE Glo2"); setP(gw2, "ADBE Glo2-0002", 10); setP(gw2, "ADBE Glo2-0003", Math.round(110 * u)); setP(gw2, "ADBE Glo2-0004", 1.3);
+        timeRange(l, c, o.start, Math.max(0.8, o.dur * 0.5));
         return l;
     }
     function v2Smoke(c, P, o) {
-        var u = v2u(c), l = v2ShapeAt(c, "MK Fumee", selPos(c));
-        ctrl(l, "color", "MK Couleur", [0.97, 0.97, 0.98]);
-        for (var i = 0; i < 20; i++) {
-            var g = grp(l, "bouffee " + (i + 1)), d = Math.round((50 + Math.random() * 80) * u), sh = 0.86 + Math.random() * 0.14;
-            ellipse(g, [d, d], [0, 0]); fill(g, [sh, sh, sh], 'var c=' + E("MK Couleur") + '; [c[0]*' + sh.toFixed(2) + ',c[1]*' + sh.toFixed(2) + ',c[2]*' + sh.toFixed(2) + ',1]');
-            var a = Math.random() * 2 * Math.PI, r = (40 + Math.random() * 120) * u, dl = (Math.random() * 0.12).toFixed(2);
-            GT(g).property("ADBE Vector Position").expression = 'var t=Math.max(0,time-inPoint-' + dl + '); var k=1-Math.exp(-4*t); [' + (Math.cos(a) * r).toFixed(1) + '*k,' + (Math.sin(a) * r * 0.6).toFixed(1) + '*k-' + Math.round(70 * u) + '*t]';
-            GT(g).property("ADBE Vector Scale").expression = 'var t=time-inPoint-' + dl + '; var s=t<0?0:100*Math.min(1,t*7)*(1+0.5*t)*Math.max(0,1-Math.max(0,t-0.45)/0.6); [s,s]';
+        // v6.2 : pouf facon Minecraft : blocs de pixels gris qui s'ecartent, montent et retrecissent par paliers (12 i/s)
+        var u = v2u(c), l = v2ShapeAt(c, "MK Fumee", selPos(c)), px = Math.max(3, Math.round(9 * u)), i;
+        ctrl(l, "color", "MK Couleur", WH); ctrl(l, "slider", "MK Taille %", 100);
+        for (i = 0; i < 18; i++) {
+            var g = grp(l, "bloc " + (i + 1)), sz = px * (3 + Math.floor(Math.random() * 4)), sh = [1, 0.86, 0.74, 0.92][i % 4];
+            var gl = grp(g, "clair"); rect(gl, [sz / 2, sz / 2], [-sz / 4, -sz / 4]); fill(gl, WH, E("MK Couleur"));
+            GT(gl).property("ADBE Vector Group Opacity").setValue(60);
+            var gm = grp(g, "bloc"); rect(gm, [sz, sz], [0, 0]); fill(gm, [sh, sh, sh], 'var c=' + E("MK Couleur") + '; [c[0]*' + sh.toFixed(2) + ',c[1]*' + sh.toFixed(2) + ',c[2]*' + sh.toFixed(2) + ',1]');
+            var a = Math.random() * 2 * Math.PI, rr = (50 + Math.random() * 110) * u, dl = (Math.random() * 0.1).toFixed(2), life = (0.45 + Math.random() * 0.45).toFixed(2), rise = Math.round((40 + Math.random() * 60) * u);
+            GT(g).property("ADBE Vector Position").expression = 'posterizeTime(12); var t=Math.max(0,time-inPoint-' + dl + '); var k=1-Math.exp(-6*t); var p=[' + (Math.cos(a) * rr).toFixed(1) + '*k,' + (Math.sin(a) * rr * 0.7).toFixed(1) + '*k-' + rise + '*t]; [Math.round(p[0]/' + px + ')*' + px + ',Math.round(p[1]/' + px + ')*' + px + ']';
+            GT(g).property("ADBE Vector Scale").expression = 'posterizeTime(12); var t=time-inPoint-' + dl + '; var s=t<0?0:' + E("MK Taille %") + '*Math.max(0,1-Math.floor(t/' + life + '*4)/4); [s,s]';
         }
-        // bords cotonneux (avant : disques lisses = rendu "clipart") ; deplacement fige par image, pas de scintillement
-        try { var tdS = fx(l, "ADBE Turbulent Displace"); setP(tdS, "ADBE Turbulent Displace-0002", 45); setP(tdS, "ADBE Turbulent Displace-0003", Math.max(4, Math.round(22 * u))); setP(tdS, "ADBE Turbulent Displace-0005", 2); } catch (e) {}
-        var gb = fx(l, "ADBE Gaussian Blur 2"); setP(gb, "ADBE Gaussian Blur 2-0001", Math.max(1, Math.round(2 * u))); setP(gb, "ADBE Gaussian Blur 2-0003", 0);
-        shadow(l, 25, 4 * u, 10 * u);
-        timeRange(l, c, o.start, 1.3);
+        timeRange(l, c, o.start, 1.1);
         return l;
     }
     function v2CodeRain(c, P, o) {
@@ -4069,52 +4192,72 @@
         return L;
     }
     function v2TornPaper(c, P, o) {
-        var u = v2u(c), W = c.width, H = c.height, h = Math.round(Math.min(W, H) * 0.07), n = 120;
+        // v6.2 : seulement les bords dechires. Calque selectionne : SES bords sont dechires (cache) ; sinon fine bordure dechiree sur l'image entiere
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3, s = c6Lay(o), b = s.length ? c7Box(c, s[0], t0) : null;
+        var a = Math.round(Math.min(W, H) * (b ? 0.022 : 0.03));
+        if (b) {
+            var L = s[0], v = tornPoly(b.x, b.y, b.w, b.h, a, 160);
+            var m = v2Shape(c, "MK Dechirure cache " + L.name), gm = grp(m, "forme"); path(gm, v, true); fill(gm, WH);
+            m.inPoint = L.inPoint; m.outPoint = L.outPoint;
+            var e = v2Shape(c, "MK Dechirure bord " + L.name); ctrl(e, "color", "MK Couleur", [0.97, 0.96, 0.92]);
+            var ge = grp(e, "fibres"); path(ge, v, true); stroke(ge, WH, Math.max(2, 5 * u), E("MK Couleur"));
+            try { var td = fx(e, "ADBE Turbulent Displace"); setP(td, "ADBE Turbulent Displace-0002", 30); setP(td, "ADBE Turbulent Displace-0003", Math.max(2, Math.round(4 * u))); } catch (er) {}
+            shadow(e, 50, 3 * u, 10 * u);
+            e.inPoint = L.inPoint; e.outPoint = L.outPoint;
+            setMatte(L, m); e.moveBefore(m);
+            return e;
+        }
         var l = v2Shape(c, "MK Papier dechire");
         ctrl(l, "color", "MK Couleur", [0.95, 0.94, 0.9]);
-        ctrl(l, "check", "MK Archive N&B", 1);
-        // dechirure a deux echelles : grandes ondulations lentes + petites dents (plus naturel qu'un zigzag regulier)
-        var ph = Math.random() * 6, kj = 0;
-        var jag = function () { kj++; return Math.sin(kj * 0.21 + ph) * h * 0.28 + Math.sin(kj * 0.57 + ph * 2) * h * 0.14 + (Math.random() - 0.5) * h * 0.32; }, v, k;
-        var sides = ["haut", "bas", "gauche", "droite"];
-        for (var s = 0; s < 4; s++) {
-            var g = grp(l, sides[s]); v = [];
-            if (s == 0) { v.push([-40, -40]); v.push([W + 40, -40]); for (k = 0; k <= n; k++) v.push([W + 40 - k * (W + 80) / n, h + jag()]); }
-            if (s == 1) { v.push([-40, H + 40]); v.push([W + 40, H + 40]); for (k = 0; k <= n; k++) v.push([W + 40 - k * (W + 80) / n, H - h + jag()]); }
-            if (s == 2) { v.push([-40, -40]); v.push([-40, H + 40]); for (k = 0; k <= n; k++) v.push([h + jag(), H + 40 - k * (H + 80) / n]); }
-            if (s == 3) { v.push([W + 40, -40]); v.push([W + 40, H + 40]); for (k = 0; k <= n; k++) v.push([W - h + jag(), H + 40 - k * (H + 80) / n]); }
-            path(g, v, true); fill(g, [0.95, 0.94, 0.9], E("MK Couleur"));
-            stroke(g, WH, Math.max(2, 6 * u));   // liseré blanc de fibres le long de la dechirure (sous le fond : seule la moitie exterieure se voit)
-            var off = [[0, -1], [0, 1], [-1, 0], [1, 0]][s];
-            GT(g).property("ADBE Vector Position").expression = 'var k=Math.min(ease(time-inPoint,0,0.4,0,1),ease(outPoint-time,0,0.35,0,1)); [' + off[0] * h * 3 + '*(1-k),' + off[1] * h * 3 + '*(1-k)]';
-        }
+        ctrl(l, "check", "MK Archive N&B", 0);
+        var vi = tornPoly(0, 0, W, H, a, 200);
+        var gf = grp(l, "fibres"); path(gf, vi, true); stroke(gf, WH, Math.max(2, 6 * u));
+        var gp = grp(l, "bord"); path(gp, [[-40, -40], [W + 40, -40], [W + 40, H + 40], [-40, H + 40]], true); path(gp, vi, true);
+        var fp = fill(gp, [0.95, 0.94, 0.9], E("MK Couleur")); try { fp.property("ADBE Vector Fill Rule").setValue(2); } catch (er2) {}
+        T(l).property("ADBE Anchor Point").setValue([W / 2, H / 2]); T(l).property("ADBE Position").setValue([W / 2, H / 2]);
+        T(l).property("ADBE Scale").expression = 'var k=Math.min(ease(time-inPoint,0,0.4,0,1),ease(outPoint-time,0,0.35,0,1)); value*(1+0.25*(1-k))';
         shadow(l, 55, 3 * u, 12);
-        timeRange(l, c, o.start, o.dur + 3);
-        var a = adjust(c, "MK Papier archive", o.start, o.dur + 3);
-        fx(a, "ADBE Black&White");
-        var nz = fx(a, "ADBE Noise"); setP(nz, "ADBE Noise-0001", 8);
-        var bc = fx(a, "ADBE Brightness & Contrast 2"); setP(bc, "ADBE Brightness & Contrast 2-0002", 20);
-        T(a).property("ADBE Opacity").expression = LREF(l) + '.effect("MK Archive N&B")(1)>0?100:0';
-        a.moveAfter(l);
+        timeRange(l, c, t0, D);
+        var ad = adjust(c, "MK Papier archive", t0, D);
+        fx(ad, "ADBE Black&White");
+        var nz = fx(ad, "ADBE Noise"); setP(nz, "ADBE Noise-0001", 8);
+        var bc = fx(ad, "ADBE Brightness & Contrast 2"); setP(bc, "ADBE Brightness & Contrast 2-0002", 20);
+        T(ad).property("ADBE Opacity").expression = LREF(l) + '.effect("MK Archive N&B")(1)>0?100:0';
+        ad.moveAfter(l);
         return l;
     }
     function v2OldScreen(c, P, o) {
-        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 4, gapL = Math.max(4, Math.round(6 * u));
-        var a = adjust(c, "MK Vieil ecran lueur", t0, D);
-        var gw = fx(a, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 50); setP(gw, "ADBE Glo2-0003", 30); setP(gw, "ADBE Glo2-0004", 0.8);
-        try { var vg = fx(a, "CC Vignette"); setP(vg, "CS Vignette-0001", 80); } catch (e) {}
-        var nz = fx(a, "ADBE Noise"); setP(nz, "ADBE Noise-0001", 4);
+        // v6.2 : ecran NOIR qui s'allume (ligne -> image + flash), et s'eteint a la fin du calque MK Vieil ecran (deplace sa fin pour choisir le moment)
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(2.5, o.dur + 4), gapL = Math.max(4, Math.round(6 * u)), rest = c.duration - t0;
+        var fond = v2Solid(c, BK, "MK Vieil ecran fond noir", t0, rest); fond.moveToEnd();
         var sc = v2Shape(c, "MK Vieil ecran lignes"), g = grp(sc, "lignes");
         rect(g, [W + 20, Math.max(2, Math.round(gapL * 0.5))], [W / 2, 0]); fill(g, BK);
         repeater(g, String(Math.ceil(H / gapL) + 2), '[0,' + gapL + ']');
         GT(g).property("ADBE Vector Position").expression = '[0,(time*' + Math.round(12 * u) + ')%' + gapL + ']';
-        T(sc).property("ADBE Opacity").setValue(35);
-        timeRange(sc, c, t0, D);
-        var on = v2ShapeAt(c, "MK Vieil ecran allumage", [W / 2, H / 2]), go = grp(on, "flash"), ro = rect(go, [W, 8], [0, 0]); fill(go, WH);
-        ro.property("ADBE Vector Rect Size").expression = 'var t=time-inPoint; var w=thisComp.width*ease(t,0,0.12,0.02,1); var h=t<0.12?8:8+thisComp.height*ease(t,0.12,0.28,0,1); [w,h]';
-        T(on).property("ADBE Opacity").expression = 'linear(time-inPoint,0.28,0.65,100,0)';
-        var og = fx(on, "ADBE Glo2"); setP(og, "ADBE Glo2-0002", 30); setP(og, "ADBE Glo2-0003", 60);
-        timeRange(on, c, t0, 0.7);
+        timeRange(sc, c, t0, rest);
+        var a = adjust(c, "MK Vieil ecran", t0, D);
+        ctrl(a, "slider", "MK Allumage (s)", 0.45);
+        ctrl(a, "slider", "MK Extinction (s)", 0.4);
+        var REF = 'var L=' + LREF(a) + ', tin=time-L.inPoint, tout=L.outPoint-time, ai=Math.max(0.1,L.effect("MK Allumage (s)")(1)), ao=Math.max(0.1,L.effect("MK Extinction (s)")(1));';
+        T(sc).property("ADBE Opacity").expression = REF + '(tin>=0&&tout>0)?35:0';
+        var tf = fx(a, "ADBE Geometry2"); setP(tf, "ADBE Geometry2-0011", 0);
+        var SH = 'Math.min(tin<ai*0.35?1.2:ease(tin,ai*0.35,ai*0.8,1.2,100), tout<ao*0.45?1.2:ease(tout,ao*0.45,ao,1.2,100))';
+        var SW = 'Math.min(ease(tin,0,ai*0.35,0,100), ease(tout,0,ao*0.45,0,100))';
+        try { tf.property("ADBE Geometry2-0003").expression = REF + SH; tf.property("ADBE Geometry2-0004").expression = REF + SW; } catch (e) {}
+        var ex = fx(a, "ADBE Exposure2"), ep = c6P(ex, /^(exposure|exposition)$/i, undefined, PropertyValueType.OneD) || c6P(ex, /expo/i, undefined, PropertyValueType.OneD);
+        if (ep) ep.expression = REF + 'Math.max(tin<ai*1.8?linear(tin,ai*0.35,ai*1.8,2.5,0):0, linear(tout,0,ao,3,0))';
+        var gw = fx(a, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 50); setP(gw, "ADBE Glo2-0003", 30); setP(gw, "ADBE Glo2-0004", 0.8);
+        try { var vg = fx(a, "CC Vignette"); setP(vg, "CS Vignette-0001", 80); } catch (e) {}
+        var nz = fx(a, "ADBE Noise"); setP(nz, "ADBE Noise-0001", 4);
+        var on = v2ShapeAt(c, "MK Vieil ecran trait", [W / 2, H / 2]), go = grp(on, "trait"), ro = rect(go, [W, 6], [0, 0], 3); fill(go, WH);
+        ro.property("ADBE Vector Rect Size").expression = REF + '[thisComp.width*' + SW + '/100, Math.max(' + Math.round(6 * u) + ',thisComp.height*' + SH + '/100)]';
+        T(on).property("ADBE Opacity").expression = REF + '(tin>=0&&tin<ai*0.8)||(tout>0&&tout<ao*0.6)?100:0';
+        on.blendingMode = BlendingMode.ADD;
+        var og = fx(on, "ADBE Glo2"); setP(og, "ADBE Glo2-0002", 20); setP(og, "ADBE Glo2-0003", Math.round(60 * u)); setP(og, "ADBE Glo2-0004", 2);
+        timeRange(on, c, t0, rest);
+        var off = v2Solid(c, BK, "MK Vieil ecran eteint", t0, rest);
+        T(off).property("ADBE Opacity").expression = 'time>=' + LREF(a) + '.outPoint?100:0';
+        on.moveToBeginning(); off.moveToBeginning();
         return a;
     }
     function v2BlockTransition(c, P, o) {
@@ -4151,17 +4294,19 @@
         return l;
     }
     function v2EndCard(c, P, o) {
+        // v6.2 : lueur nettement plus forte (Deep Glow si installe, sinon triple lueur native)
         var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 4;
         var bg = v2Solid(c, [0.03, 0.04, 0.08], "MK Fin fond", t0, D);
         var rp = fx(bg, "ADBE Ramp");
         setP(rp, "ADBE Ramp-0001", [W / 2, H / 2]); setP(rp, "ADBE Ramp-0002", c4([0.08, 0.12, 0.25])); setP(rp, "ADBE Ramp-0003", [W, H]); setP(rp, "ADBE Ramp-0004", c4([0.01, 0.01, 0.03])); setP(rp, "ADBE Ramp-0005", 2);
         T(bg).property("ADBE Opacity").expression = 'linear(time-inPoint,0,0.5,0,100)';
         var nm = v2Text(c, v2L(o, 0, "TON NOM").toUpperCase(), { size: 150 * u, fill: [0.45, 0.7, 1], name: "MK Fin nom", pos: [W / 2, H * 0.46] });
-        var gw = fx(nm, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 30); setP(gw, "ADBE Glo2-0003", 60); setP(gw, "ADBE Glo2-0004", 2);
+        vcDeepGlow(nm, u, 1.6);
         T(nm).property("ADBE Opacity").expression = 'Math.min(linear(time-inPoint,0.2,1,0,100),linear(outPoint-time,0,0.8,0,100))';
         T(nm).property("ADBE Scale").expression = 'value*(1+0.03*(time-inPoint)/Math.max(1,outPoint-inPoint))';
         timeRange(nm, c, t0, D);
         var so = v2Text(c, v2L(o, 1, "@ton_pseudo"), { size: 34 * u, name: "MK Fin reseaux", pos: [W / 2, H * 0.8] });
+        vcDeepGlow(so, u, 0.5);
         T(so).property("ADBE Opacity").expression = 'Math.min(linear(time-inPoint,0.8,1.4,0,100),linear(outPoint-time,0,0.8,0,100))';
         timeRange(so, c, t0, D);
         var cr = v2L(o, 2, "");
@@ -5453,6 +5598,191 @@
         return a;
     }
 
+    // ================================================================ v6.2 : outils communs (fenetres, images, lueur, trajet en points)
+    var VC_IMG_FILTER = "Images:*.png;*.jpg;*.jpeg;*.psd;*.gif;*.tif;*.tiff;*.bmp";
+    function vcPickImage(title, multi) {
+        var r = null, d = loadStr("v62imgDir", "");
+        try { if (d && new Folder(d).exists) r = new File(d + "/_").openDlg(title, VC_IMG_FILTER, !!multi); else r = File.openDialog(title, VC_IMG_FILTER, !!multi); }
+        catch (e) { try { r = File.openDialog(title, VC_IMG_FILTER, !!multi); } catch (e2) { r = null; } }
+        if (!r) return multi ? [] : null;
+        var a = (r instanceof Array) ? r : [r];
+        try { saveStr("v62imgDir", a[0].parent.fsName); } catch (e) {}
+        return multi ? a : a[0];
+    }
+    function vcFonts(list) {
+        var out = [];
+        for (var i = 0; i < list.length; i++) { try { if (app.fonts.getFontsByPostScriptName(list[i]).length) out.push(list[i]); } catch (e) {} }
+        if (!out.length) out.push(list[list.length - 1]);
+        return out;
+    }
+    // place un calque dans une boite (cover = remplit, sinon tient dedans) ; flip = retourne horizontalement
+    function vcFit(c, L, cx, cy, w, h, cover, flip) {
+        var r = L.sourceRectAtTime(c.time, false); if (!r.width || !r.height) return;
+        var k = (cover ? Math.max(w / r.width, h / r.height) : Math.min(w / r.width, h / r.height)) * 100, tr = T(L);
+        var S = tr.property("ADBE Scale"), Po = tr.property("ADBE Position"), A = tr.property("ADBE Anchor Point");
+        try { while (S.numKeys) S.removeKey(1); S.expression = ""; } catch (e) {}
+        try { while (Po.numKeys) Po.removeKey(1); Po.expression = ""; } catch (e) {}
+        try { var av = A.value; av[0] = r.left + r.width / 2; av[1] = r.top + r.height / 2; A.setValue(av); } catch (e) {}
+        var sv = S.value; sv[0] = flip ? -k : k; sv[1] = k; S.setValue(sv);
+        if (Po.dimensionsSeparated) { tr.property("ADBE Position_0").setValue(cx); tr.property("ADBE Position_1").setValue(cy); }
+        else { var pv = Po.value; pv[0] = cx; pv[1] = cy; Po.setValue(pv); }
+    }
+    // fenetre "liste d'objets" : une ligne = un nom + une image (fichier) ou un calque ; ajout illimite, renommer, reordonner
+    function vcItemsDialog(title, items, o) {
+        o = o || {};
+        var rows = [], i, d = c7Dialog(title), F = {}, ed = {};
+        for (i = 0; i < items.length; i++) rows.push({ name: items[i].name, src: items[i].src });
+        if (o.intro) { var it = d.add("statictext", undefined, o.intro, { multiline: true }); it.preferredSize = [430, 36]; }
+        if (o.fields) for (i = 0; i < o.fields.length; i++) { var e = c7Row(d, o.fields[i][1]).add("edittext", undefined, o.fields[i][2]); e.characters = 30; ed[o.fields[i][0]] = e; }
+        var lb = d.add("listbox", undefined, [], { numberOfColumns: 2, showHeaders: true, columnTitles: ["Nom", "Image / calque"], columnWidths: [190, 220] });
+        lb.preferredSize = [430, 210];
+        var eN = c7Row(d, "Nom :").add("edittext", undefined, ""); eN.characters = 30; eN.enabled = false;
+        var gB = d.add("group"), bAdd = gB.add("button", undefined, "Ajouter des images..."), bEmp = gB.add("button", undefined, o.empty || "Ajouter sans image");
+        var gB2 = d.add("group"), bImg = gB2.add("button", undefined, "Changer l'image..."), bDel = gB2.add("button", undefined, "Retirer"), bUp = gB2.add("button", undefined, "Monter"), bDn = gB2.add("button", undefined, "Descendre");
+        var cnt = d.add("statictext", undefined, ""); cnt.characters = 30;
+        var sel = function () { return lb.selection ? lb.selection.index : -1; };
+        var refresh = function (s) {
+            lb.removeAll();
+            for (var k = 0; k < rows.length; k++) { var r = lb.add("item", rows[k].name || "(sans nom)"); r.subItems[0].text = rows[k].src.label; }
+            cnt.text = rows.length + " objet(s)";
+            if (s >= 0 && s < rows.length) lb.selection = s; else { eN.text = ""; eN.enabled = false; }
+        };
+        lb.onChange = function () { var k = sel(); eN.enabled = k >= 0; eN.text = k >= 0 ? rows[k].name : ""; };
+        eN.onChanging = function () { var k = sel(); if (k < 0) return; rows[k].name = eN.text; lb.selection.text = eN.text || "(sans nom)"; };
+        bAdd.onClick = function () {
+            var fs = vcPickImage("Choisis une ou plusieurs images", true);
+            for (var k = 0; k < fs.length; k++) rows.push({ name: decodeURI(fs[k].name).replace(/\.[^.]+$/, ""), src: { kind: "file", file: fs[k], label: decodeURI(fs[k].name) } });
+            if (fs.length) refresh(rows.length - 1);
+        };
+        bEmp.onClick = function () { rows.push({ name: (o.emptyName || "Objet") + " " + (rows.length + 1), src: { kind: "none", label: "-" } }); refresh(rows.length - 1); };
+        bImg.onClick = function () { var k = sel(); if (k < 0) return; var f = vcPickImage("Image pour " + rows[k].name, false); if (f) { rows[k].src = { kind: "file", file: f, label: decodeURI(f.name) }; refresh(k); } };
+        bDel.onClick = function () { var k = sel(); if (k < 0) return; rows.splice(k, 1); refresh(Math.min(k, rows.length - 1)); };
+        var mv = function (dd) { var k = sel(), j = k + dd; if (k < 0 || j < 0 || j >= rows.length) return; var t = rows[k]; rows[k] = rows[j]; rows[j] = t; refresh(j); };
+        bUp.onClick = function () { mv(-1); }; bDn.onClick = function () { mv(1); };
+        refresh(rows.length ? 0 : -1);
+        c7Buttons(d, "Creer");
+        if (d.show() != 1) return null;
+        for (var key in ed) F[key] = ed[key].text;
+        return { rows: rows, f: F };
+    }
+    // lueur forte : Deep Glow s'il est installe, sinon 3 lueurs natives empilees
+    function vcDeepGlow(L, u, k) {
+        var e = null, names = ["PEDG", "Deep Glow", "PEDG2", "Deep Glow 2"], i;
+        for (i = 0; i < names.length && !e; i++) { try { e = fx(L, names[i]); } catch (er) { e = null; } }
+        if (e) { c6P(e, /^(radius|rayon)/i, Math.round(140 * u * k), PropertyValueType.OneD); c6P(e, /^(exposure|exposition)/i, 0.5 * k, PropertyValueType.OneD); return e; }
+        var R = [[25, 1.6], [90, 1.2], [260, 0.9]];
+        for (i = 0; i < 3; i++) { var g = fx(L, "ADBE Glo2"); setP(g, "ADBE Glo2-0002", 15); setP(g, "ADBE Glo2-0003", Math.round(R[i][0] * u * Math.max(0.5, k))); setP(g, "ADBE Glo2-0004", R[i][1] * Math.min(1.5, k)); }
+        return null;
+    }
+    // contour dechire d'une boite (dents vers l'interieur, amplitude a)
+    function tornPoly(x, y, w, h, a, n) {
+        var v = [], k, ph = Math.random() * 6, kj = 0;
+        var jag = function () { kj++; return a * Math.max(0.05, 0.55 + 0.3 * Math.sin(kj * 0.23 + ph) + 0.15 * Math.sin(kj * 0.61 + ph * 2) + (Math.random() - 0.5) * 0.4); };
+        var nx = Math.max(8, Math.round(n * w / (w + h))), ny = Math.max(6, Math.round(n * h / (w + h)));
+        for (k = 0; k < nx; k++) v.push([x + w * k / nx, y + jag()]);
+        for (k = 0; k < ny; k++) v.push([x + w - jag(), y + h * k / ny]);
+        for (k = 0; k < nx; k++) v.push([x + w - w * k / nx, y + h - jag()]);
+        for (k = 0; k < ny; k++) v.push([x + jag(), y + h - h * k / ny]);
+        return v;
+    }
+    // nom de revelation : gros, contour noir, ombre dure couleur Accent, lettres qui poppent une par une
+    function vcRevealName(c, name, acc, t, dur, pos) {
+        var u = Math.min(c.width, c.height) / 1080;
+        var tx = mkText(c, String(name).toUpperCase(), { size: Math.round(120 * u), font: pickFont(["Montserrat-Black", "Arial-Black", "Impact"]), fill: WH, stroke: BK, sw: Math.round(12 * u) });
+        tx.name = uniq(c, "MK Nom"); tx.label = 9;
+        ctrl(tx, "color", "MK Couleur", acc);
+        T(tx).property("ADBE Position").setValue([pos[0], Math.min(c.height * 0.9, pos[1])]);
+        T(tx).property("ADBE Rotate Z").setValue(-3);
+        var an = textAnimator(tx, "Lettres"); animProp(an, "ADBE Text Scale 3D", [0, 0, 100]); animProp(an, "ADBE Text Opacity", 0);
+        fullSelector(an).property("ADBE Text Percent Start").expression = 'linear(time-inPoint,0,' + Math.max(0.25, Math.min(0.8, String(name).length * 0.05)).toFixed(2) + ',0,100)';
+        shadow(tx, 100, Math.round(10 * u), 0, acc, E("MK Couleur"));
+        shadow(tx, 60, Math.round(6 * u), Math.round(20 * u), BK);
+        T(tx).property("ADBE Scale").expression = 'value*(1+0.04*(time-inPoint)/Math.max(1,outPoint-inPoint))';
+        T(tx).property("ADBE Opacity").expression = FADE_OUT;
+        timeRange(tx, c, t, dur);
+        return tx;
+    }
+    // TRAJET en 2 temps : "Ajouter un point" pose un repere (null) que tu deplaces sur la carte ; "Fini" trace le chemin par les points, dans l'ordre
+    var VC_PT = /^MK Trajet point (\d+)$/;
+    function v2RoutePoint(c, P, o) {
+        var u = v2u(c), n = 0, prev = null, i, m;
+        for (i = 1; i <= c.numLayers; i++) { m = VC_PT.exec(c.layer(i).name); if (m && parseInt(m[1], 10) > n) { n = parseInt(m[1], 10); prev = c.layer(i); } }
+        n++;
+        var nm = prompt("Point " + n + " du trajet : nom du lieu (vide = sans nom)", n == 1 ? "Depart" : "");
+        if (nm === null) throw "Point annule.";
+        var pos = [c.width / 2, c.height / 2];
+        if (prev) { try { var pp = T(prev).property("ADBE Position").valueAtTime(c.time, false); pos = v2Clamp([pp[0] + c.width * 0.14, pp[1] - c.height * 0.1], c, 80 * u); } catch (e) {} }
+        var L = c.layers.addNull(); L.name = "MK Trajet point " + n; L.label = 1;
+        try { L.comment = trim(nm); } catch (e) {}
+        T(L).property("ADBE Position").setValue(pos);
+        for (i = 1; i <= c.numLayers; i++) try { c.layer(i).selected = false; } catch (e) {}
+        L.selected = true;
+        return L;
+    }
+    function vcRoutePin(c, N, label, start, dur, u) {
+        var R = 34 * u, K = 0.5523 * R, RED = [0.92, 0.15, 0.15];
+        var l = c.layers.addShape(); l.name = uniq(c, "MK Epingle"); l.label = 11;
+        ctrl(l, "color", "MK Couleur", RED); ctrl(l, "slider", "MK Taille %", 100);
+        var gi = grp(l, "centre"); ellipse(gi, [R * 0.9, R * 0.9], [0, -R * 2.05]); fill(gi, WH);
+        var gp = grp(l, "goutte");
+        pathT(gp, [[0, 0], [-R, -R * 2.0], [0, -R * 3.05], [R, -R * 2.0]], [[0, 0], [-R * 0.25, R * 0.55], [-K, 0], [0, -K]], [[0, 0], [0, -K], [K, 0], [R * 0.25, R * 0.55]], true);
+        fill(gp, RED, E("MK Couleur")); stroke(gp, WH, 4 * u);
+        T(l).property("ADBE Position").expression = 'var N=' + LREF(N) + ', P=N.toComp(N.anchorPoint), t=time-inPoint; var y=t<0.35?-' + Math.round(c.height * 0.4) + '*Math.pow(1-t/0.35,2):-Math.abs(Math.sin((t-0.35)*9))*' + Math.round(18 * u) + '*Math.exp(-6*(t-0.35)); [P[0],P[1]+y]';
+        T(l).property("ADBE Scale").expression = 'var t=time-inPoint-0.35, s=' + E("MK Taille %") + '; var q=t>0?0.15*Math.exp(-8*t)*Math.cos(t*20):0; [s*(1+q), s*(1-q)]';
+        T(l).property("ADBE Opacity").expression = FADE_OUT;
+        shadow(l, 50, 6, 10);
+        timeRange(l, c, start, dur);
+        if (label) {
+            var t = v2Text(c, label, { size: 40 * u, stroke: BK, sw: 6 * u, just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Epingle texte", pos: [0, 0] });
+            t.parent = l; T(t).property("ADBE Position").setValue([R * 1.4, -R * 2.0]);
+            T(t).property("ADBE Opacity").expression = FADE_OUT;
+            timeRange(t, c, start, dur);
+        }
+        return l;
+    }
+    function v2RouteDone(c, P, o) {
+        var u = v2u(c), pts = [], i, m;
+        for (i = 1; i <= c.numLayers; i++) { m = VC_PT.exec(c.layer(i).name); if (m) pts.push({ n: parseInt(m[1], 10), L: c.layer(i) }); }
+        if (pts.length < 2) throw "Trajet : pose au moins 2 points avec \"Ajouter un point\", deplace-les sur la carte, puis clique Fini.";
+        pts.sort(function (a, b) { return a.n - b.n; });
+        var base = uniq(c, "MK Trajet trace"), t0 = c.time, n = pts.length, travel = Math.max(0.8, (n - 1) * 0.7), D = Math.max(o.dur + 4, travel + 2.5), refs = [], labs = [];
+        for (i = 0; i < n; i++) {
+            var lab = ""; try { lab = trim(pts[i].L.comment || ""); } catch (e) {}
+            labs.push(lab); pts[i].L.name = base + " / point " + (i + 1); refs.push(LREF(pts[i].L));
+        }
+        var l = v2Shape(c, base);
+        ctrl(l, "color", "MK Couleur", [0.92, 0.15, 0.15]);
+        ctrl(l, "slider", "MK Epaisseur", Math.round(8 * u));
+        var g = grp(l, "trajet"), pth = path(g, [[0, 0], [10, 10]], false);
+        pth.property("ADBE Vector Shape").expression = 'var L=[' + refs.join(',') + '], p=[], it=[], ot=[], i; for(i=0;i<L.length;i++) p.push(fromComp(L[i].toComp(L[i].anchorPoint))); for(i=0;i<p.length;i++){ var a=p[Math.max(0,i-1)], b=p[Math.min(p.length-1,i+1)], d=mul(sub(b,a),0.22); it.push(mul(d,-1)); ot.push(d); } createPath(p,it,ot,false)';
+        drawOn2(g, '0.5', String(travel));
+        var st = stroke(g, [0.92, 0.15, 0.15], 8 * u, E("MK Couleur"), E("MK Epaisseur"));
+        try { var ds = st.property("ADBE Vector Stroke Dashes"); ds.addProperty("ADBE Vector Stroke Dash 1").setValue(Math.round(22 * u)); ds.addProperty("ADBE Vector Stroke Gap 1").setValue(Math.round(16 * u)); } catch (e) {}
+        roundCap(st);
+        shadow(l, 45, 4 * u, 8 * u);
+        timeRange(l, c, t0, D);
+        for (i = 0; i < n; i++) { var ti = t0 + (i ? 0.5 + travel * i / (n - 1) : 0.1); vcRoutePin(c, pts[i].L, labs[i], ti, Math.max(0.5, t0 + D - ti), u); }
+        for (i = 0; i < n; i++) try { pts[i].L.selected = false; } catch (e) {}
+        return l;
+    }
+    // emote a partir de TON image (PNG trouve sur internet, detoure) : meme pop et balancement que les emotes dessinees
+    function v2EmotePng(c, P, o) {
+        var fs = vcPickImage("Choisis ton emote (PNG detoure)", true), u = v2u(c), base = selPos(c), out = null;
+        if (!fs.length) throw "Emote PNG : aucune image choisie.";
+        for (var i = 0; i < fs.length; i++) {
+            var L = c.layers.add(importImg(fs[i])); L.name = uniq(c, "MK Emote " + decodeURI(fs[i].name).replace(/\.[^.]+$/, ""));
+            var pos = v2Clamp([base[0] + (120 + i * 150) * u, base[1] - 180 * u], c, 90 * u);
+            vcFit(c, L, pos[0], pos[1], 200 * u, 200 * u, false, false);
+            ctrl(L, "slider", "MK Taille %", 100);
+            T(L).property("ADBE Scale").expression = POP(String(i * 0.12), E("MK Taille %") + '/100');
+            T(L).property("ADBE Rotate Z").expression = 'var t=time-inPoint; 8+14*Math.exp(-5*t)*Math.cos(t*16)';
+            T(L).property("ADBE Opacity").expression = FADE_OUT;
+            timeRange(L, c, o.start, o.dur + 1);
+            out = L;
+        }
+        return out;
+    }
+
     // ---- REGISTRE : [cle, nom affiche, section (0 Jeux & manga, 1 Stream & reactions, 2 Recit & finitions, 3 Effets SK), fonction, aide, rangee]
     // v6.0 : familles du catalogue 7 regroupees en un bouton personnalisable (rangee -> nom du bouton)
     var V2_VARIANTS = { "Woggle :": "Woggle", "Basic :": "Apparition", "Pop in :": "Pop in", "Pop out :": "Pop out", "Squish :": "Squish", "Rotation :": "Rotation boucle",
@@ -5462,9 +5792,9 @@
         "Good :": "Good", "Bad :": "Bad", "Finzar video :": "Effet video Finzar", "Visuels :": "Visuel perso" };
     var V2_SECTIONS = ["Jeux & manga", "Stream & reactions", "Recit & finitions", "Effets SK (zooms, secousses)", "Pack Trash", "Transitions +", "Documentaire", "(retire)", "Apparitions", "Secousses & camera", "Textes animes", "Transitions & cadres", "Visuels, CTA & outils"];
     var V2 = [
-        ["hudcombat", "Interface de combat retro", 0, v2FightHud, "Lignes : nom J1 / nom J2 / texte de debut. Reglages : MK Vie J1 % et MK Vie J2 %."],
-        ["challenger", "Arrivee d'un challenger", 0, v2Challenger, "Lignes : nom / sous-titre dore."],
-        ["combo", "Compteur de combo", 0, v2Combo, "Lignes : texte / nombre de coups (ex. 3). Reglage : MK Combo."],
+        ["hudcombat", "Interface de combat retro", 0, v2FightHud, "Fenetre : noms, image (PNG) de chaque combattant, texte de debut, police. Reglages : MK Vie J1 % et MK Vie J2 %."],
+        ["challenger", "Arrivee d'un challenger", 0, v2Challenger, "Lignes : nom (blanc metal) / phrase doree (ex. Affronte les Maths)."],
+        ["combo", "Compteur de combo", 0, v2Combo, "Fenetre : texte + nombre (1 a 9), entree 3D. Reglage : MK Combo."],
         ["victoire", "VICTOIRE / DEFAITE", 0, v2Victoire, "Ligne 1 : le mot (VICTOIRE, DEFAITE...)."],
         ["aura", "Aura d'energie (calque sel.)", 0, v2Aura, "Selectionne le personnage. Couleur = Accent. Reglages : MK Flammes, MK Vitesse, MK Intensite %."],
         ["emote_colere", "Colere", 0, function (c, P, o) { return v2Emote(c, P, o, "colere"); }, "Veine de colere a cote du calque selectionne.", "Emote :"],
@@ -5473,20 +5803,22 @@
         ["emote_rougir", "Rougir", 0, function (c, P, o) { return v2Emote(c, P, o, "rougir"); }, "Joues roses (deplace-les sur le visage).", "Emote :"],
         ["emote_exclamation", "!", 0, function (c, P, o) { return v2Emote(c, P, o, "exclamation"); }, "Point d'exclamation.", "Emote 2 :"],
         ["emote_question", "?", 0, function (c, P, o) { return v2Emote(c, P, o, "question"); }, "Point d'interrogation.", "Emote 2 :"],
+        ["emote_png", "Ton PNG", 0, v2EmotePng, "Choisis une ou plusieurs images (emotes trouvees sur internet) : meme pop que les emotes dessinees.", "Emote 2 :"],
         ["menace", "Menace (ゴゴゴ)", 0, function (c, P, o) { return v2Onomato(c, P, o, true); }, "Symboles menacants sur les cotes."],
-        ["cases", "Cases de manga (2 a 4 calques sel.)", 0, v2MangaPanels, "Chaque calque selectionne entre dans sa case penchee."],
-        ["parole", "Mise en avant de celui qui parle", 1, v2Speaker, "Selectionne la webcam : cadre vert. MK Parle (case) pour l'allumer / l'eteindre."],
+        ["cases", "Bandes manga (calques sel.)", 0, v2MangaPanels, "1 calque selectionne = 1 bande verticale ; les bandes glissent en alternance haut / bas."],
+        ["parole", "Mise en avant de celui qui parle", 1, v2Speaker, "Selectionne la webcam : bordure verte style Discord. MK Parle (case animable) pour l'allumer / l'eteindre."],
         ["motpause", "Mot de transition", 1, v2WordCard, "Ligne 1 : le mot."],
-        ["recap", "Recapitulatif de fin", 1, v2Recap, "Calques selectionnes = images ; lignes = legendes."],
-        ["trajet", "Trajet sur une carte", 2, v2MapRoute, "2 a 6 calques sel. = points du trajet (sinon trajet type). Lignes = noms des lieux."],
+        ["recap", "Recapitulatif de fin", 1, v2Recap, "Fenetre : autant d'objets que tu veux (image + nom), titre et phrase."],
+        ["trajet_point", "Ajouter un point", 2, v2RoutePoint, "Pose un point (nom du lieu demande) : deplace-le sur la carte, puis ajoute le suivant.", "Trajet :"],
+        ["trajet_fini", "Fini (tracer)", 2, v2RouteDone, "Trace le chemin pointille par tous les points, dans l'ordre, avec les epingles.", "Trajet :"],
         ["craie", "Texte a la craie", 2, v2Chalk, "Le texte s'ecrit puis un trait le souligne."],
         ["spoil", "Badge d'avertissement", 2, v2SpoilBadge, "Ligne 1 : RISQUE DE SPOIL..."],
         ["titrederriere", "Titre derriere le personnage", 2, v2TitleBehind, "Selectionne le perso : le titre (ligne 1) se place sous lui."],
         ["eclat", "Eclat d'etoile", 2, v2Glint, "Scintillement sur le calque selectionne."],
         ["fumee", "Nuage de fumee", 2, v2Smoke, "Pouf sur le calque selectionne."],
         ["code", "Pluie de code", 2, v2CodeRain, "Caracteres verts qui tombent (pre-compo)."],
-        ["papier", "Cadre de papier dechire", 2, v2TornPaper, "Bords dechires sur les 4 cotes + look archive noir et blanc (case MK Archive N&B)."],
-        ["vieilecran", "Vieil ecran qui s'allume", 2, v2OldScreen, "Lignes de balayage, lueur, allumage."],
+        ["papier", "Cadre de papier dechire", 2, v2TornPaper, "Calque sel. : seuls ses bords sont dechires. Sinon fine bordure dechiree sur toute l'image (look archive : case MK Archive N&B)."],
+        ["vieilecran", "Vieil ecran qui s'allume", 2, v2OldScreen, "Ecran noir qui s'allume ; il s'eteint a la fin du calque MK Vieil ecran (deplace sa fin pour choisir le moment)."],
         ["carres", "Transition carres de pixels", 2, v2BlockTransition, "Centree sur la tete de lecture. Couleur 1."],
         ["fin", "Carte de fin lumineuse", 2, v2EndCard, "Lignes : ton nom / reseaux / credits musique."],
         ["sk_boom", "Boom (punch)", 3, function (c, P, o) { return v2SK(c, P, o, "boom"); }, "Punch d'entree : 80 % -> 103 % en 6 images -> 100 %. Calque selectionne, a la tete de lecture.", "SK :"],
@@ -5956,7 +6288,7 @@
             var acts = p.acts || [], ok = 0, bad = [], fold = app.project.items.addFolder("MK Apercus"), keep = app.project.activeItem;
             for (var i = 0; i < acts.length; i++) {
                 var it = acts[i], c = null;
-                if (!A[it.a] || /^(srt|pack|mogrt|pipette)/.test(it.a)) continue;
+                if (!A[it.a] || /^(srt|pack|mogrt|pipette|v2_recap|v2_combo|v2_hudcombat|v2_trajet|v2_emote_png)/.test(it.a)) continue;   // v6.2 : effets a fenetre exclus
                 try {
                     c = app.project.items.addComp("MK Apercu " + it.id, 640, 360, 1, 4, 30);
                     c.parentFolder = fold; c.bgColor = [0.08, 0.08, 0.1];
@@ -6655,14 +6987,6 @@
         var L = lines(et.text); if (!L.length) { say("Ecris le dialogue dans Texte.", true); return; }
         rpgDialog(c, L, PAL(), c.time, Math.max(1, DUR() + 1), ddDs.selection.text);
     }), "Texte machine a ecrire, fleche qui rebondit a la fin de chaque bulle.");
-    var r11e = row(prp, "PV :");
-    var ddPvS = r11e.add("dropdownlist", undefined, ["adversaire", "joueur"]); ddPvS.selection = 0;
-    r11e.add("statictext", undefined, "fin %"); var ePvTo = r11e.add("edittext", undefined, "30"); ePvTo.characters = 3;
-    r11e.add("statictext", undefined, "Niv."); var ePvLv = r11e.add("edittext", undefined, "50"); ePvLv.characters = 3;
-    btn(prp, "Barre de PV (Nom)", run("pv", function () {
-        var c = comp(); if (!c) return; prep();
-        hpBar(c, trim(eNm.text) || "???", PAL(), c.time, DUR() + 2.5, { side: ddPvS.selection.text, from: 100, to: Math.max(0, Math.min(100, parseFloat(ePvTo.text) || 0)), lvl: parseInt(ePvLv.text, 10) || 50 });
-    }), "MK PV % (images cles : ajoute-en pour plusieurs coups), PV max, Niveau. Chaque pourcent change la couleur : 100 vert ... 0 rouge.");
 
     // 12 Evolution & combat
     var s12 = sec();
