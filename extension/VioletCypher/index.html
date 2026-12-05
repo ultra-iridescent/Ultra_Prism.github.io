@@ -58,10 +58,9 @@
   <!-- reglages partages : ranges ici, affiches dans la fenetre de l'effet seulement quand l'effet s'en sert -->
   <div id="fstore" hidden>
     <div class="fld" data-f="text"><label class="flab" for="fText">Texte <small>1 ligne = 1 élément</small></label>
-      <textarea id="fText" data-k="text" rows="3" placeholder="Ex. Niro: GG !">On va le finir ce jeu !
-Nan....</textarea></div>
-    <div class="fld" data-f="font"><label class="flab" for="fFont">Police <small>vide = celle de l'effet</small></label>
-      <input type="text" id="fFont" data-k="font" list="vcFonts" placeholder="Auto" title="Clique et choisis, ou tape un nom PostScript"><datalist id="vcFonts"><option value="Montserrat-Black">Titres</option><option value="Montserrat-BlackItalic">Titres penchés</option><option value="Montserrat-ExtraBold">Libellés</option><option value="LilitaOne">Sous-titres Numiss</option><option value="Fredoka-Bold">Logo arrondi</option><option value="PixelifySans-Bold">Pixel</option><option value="PressStart2P-Regular">Pixel arcade</option><option value="MPLUS1p-Black">Japonais / Smash</option><option value="CinzelRoman-Black">Titre épique</option><option value="Bevan-Regular">Nom de perso</option><option value="FiraSans-Regular">Narration BD</option></datalist></div>
+      <textarea id="fText" data-k="text" rows="3" placeholder="Écris ton texte ici (1 ligne = 1 élément)"></textarea></div>
+    <div class="fld" data-f="font"><label class="flab">Police <small>Auto = celle de l'effet</small></label>
+      <input type="hidden" id="fFont" data-k="font"><div id="fFontPick"></div></div>
     <div class="fld half" data-f="dur"><label class="flab" for="fDur">Durée</label><span class="unit"><input type="number" id="fDur" data-k="dur" value="1.5" step="0.1" min="0.1"><i>s</i></span></div>
     <div class="fld half" data-f="tdur"><label class="flab" for="fTdur">Transition</label><span class="unit"><input type="number" id="fTdur" data-k="tdur" value="0.25" step="0.05" min="0.05"><i>s</i></span></div>
     <div class="fld" data-f="sfx"><label class="check" title="Pose un son des Assets trash sous l'effet : pop, whoosh, titre, bip"><input type="checkbox" data-k="sfxauto"> Bruitage auto (sons Assets trash)</label></div>

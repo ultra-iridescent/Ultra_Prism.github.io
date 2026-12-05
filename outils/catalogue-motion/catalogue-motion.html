@@ -1,0 +1,451 @@
+<title>Catalogue Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Mise en page : bandeau titre facon carton de showreel, puis planche contact filtrable (une vignette = un effet repere) */
+:root {
+  --bg: #f3f0fb; --panel: #ffffff; --fg: #1d1530; --muted: #6a6083; --line: #ddd5ef;
+  --accent: #7b2ff7; --gold: #c98a00; --new: #0f8a5f; --near: #7b2ff7;
+  --f-display: "Bungee", "Impact", sans-serif; --f-body: "Figtree", "Segoe UI", sans-serif; --f-mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #120d1f; --panel: #1b1430; --fg: #efeaff; --muted: #a69cc4; --line: #2e2547;
+  --accent: #a77bff; --gold: #f3c54a; --new: #4fd6a0; --near: #b892ff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #120d1f; --panel: #1b1430; --fg: #efeaff; --muted: #a69cc4; --line: #2e2547;
+  --accent: #a77bff; --gold: #f3c54a; --new: #4fd6a0; --near: #b892ff; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 20px; padding-block: 28px 60px; }
+header { display: grid; gap: 14px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(30px, 6vw, 56px); line-height: 1; margin: 0; letter-spacing: .01em; color: var(--accent); text-wrap: balance; }
+.lead { max-width: 68ch; margin: 0; color: var(--fg); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--f-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.facts b { color: var(--fg); font-weight: 500; }
+.style { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.style div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.style h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); }
+.style p { margin: 0; font-size: 14px; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; background: var(--bg); padding-block: 14px 10px; margin-top: 26px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 1px solid var(--line); }
+.chip { font: 600 13px var(--f-body); border: 1px solid var(--line); background: var(--panel); color: var(--fg); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sep { flex-basis: 100%; height: 0; }
+.count { margin-left: auto; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.grid { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.shot { position: relative; aspect-ratio: 16 / 9; max-width: 100%; background: #000; }
+.shot img, .shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.shot video { cursor: pointer; }
+.tc { position: absolute; left: 8px; top: 8px; font-family: var(--f-mono); font-size: 11px; background: rgba(0,0,0,.72); color: #fff; padding: 2px 6px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+.num { position: absolute; right: 8px; top: 8px; font-family: var(--f-display); font-size: 13px; background: var(--accent); color: #fff; padding: 1px 7px; border-radius: 4px; }
+.body { padding: 12px 14px 14px; display: grid; gap: 6px; }
+.body h2 { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.25; text-wrap: balance; }
+.what, .how { margin: 0; font-size: 14px; }
+.how { color: var(--muted); }
+.how b { color: var(--fg); font-weight: 600; }
+.tag { justify-self: start; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.tag.new { color: var(--new); }
+.tag.near { color: var(--near); }
+.pick { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; cursor: pointer; padding-top: 6px; border-top: 1px solid var(--line); margin-top: 4px; }
+.pick input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+.pick input:disabled { cursor: default; }
+.note { display: grid; gap: 4px; }
+.note label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.note textarea { font: 14px/1.4 var(--f-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; resize: vertical; min-height: 2.6em; width: 100%; box-sizing: border-box; }
+.note textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.note textarea:disabled { opacity: .6; }
+.saved { color: var(--new); }
+.card.has-note .note label > span:first-child { color: var(--accent); font-weight: 600; }
+.card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.status { font-size: 13px; color: var(--muted); margin-top: 10px; min-height: 1.2em; }
+.status b { color: var(--accent); }
+.wait { margin-top: 34px; border: 1px dashed var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 6px; }
+.wait h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 20px; color: var(--accent); }
+.wait p { margin: 0; max-width: 70ch; }
+.wait a { color: var(--accent); }
+footer { margin-top: 40px; color: var(--muted); font-size: 14px; max-width: 70ch; }
+@media (prefers-reduced-motion: no-preference) { .card { transition: transform .15s ease; } .card:hover { transform: translateY(-2px); } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Catalogue 9 · motion design seulement · 2 vidéos analysées</div>
+    <h1>Catalogue Motion</h1>
+    <p class="lead">Les effets de motion repérés dans le vlog « Plus jamais on retourne à Marseille » (Zéon Squad, 1 h 07) et « Qui m'a offert ça ??? » (Chronically Online, 16 min) : le moment où ils apparaissent, comment les refaire dans After Effects, et ce qui existe déjà dans Violet Cypher.</p>
+    <div class="facts"><span>vidéos <b>2</b></span><span>durée analysée <b>1 h 24</b></span><span>effets repérés <b id="tot">24</b></span><span>nouveaux <b id="nnew">0</b></span></div>
+  </header>
+
+  <section class="style" aria-label="Signature du montage">
+    <div><h3>Montage sobre</h3><p>Peu d'effets, mais placés au bon moment : le motion sert à raconter (qui est là, où on est, quand, ce qui s'est passé).</p></div>
+    <div><h3>Cartons secs</h3><p>Écrans noirs avec une phrase blanche, prénoms géants qui claquent : presque tout arrive en coupe sèche, sans fondu.</p></div>
+    <div><h3>Dessins « boiling »</h3><p>Avatars, plan de maison et carte au trait noir et blanc qui tremblent légèrement : un style fait main reconnaissable.</p></div>
+    <div><h3>Infos à l'écran</h3><p>Notes entre parenthèses, crédit musique, carte réseau, pseudos sur les caméras : petit texte blanc, jamais de fond chargé.</p></div>
+  </section>
+
+  <nav class="bar" aria-label="Filtres">
+    <button class="chip" data-f="all" aria-pressed="true">Tout</button>
+    <button class="chip" data-f="new" aria-pressed="false">Nouveaux</button>
+    <button class="chip" data-f="near" aria-pressed="false">Proche d'un effet existant</button>
+    <button class="chip" data-f="titre" aria-pressed="false">Titres &amp; cartons</button>
+    <button class="chip" data-f="carte" aria-pressed="false">Cartes &amp; dessins</button>
+    <button class="chip" data-f="insert" aria-pressed="false">Inserts d'images</button>
+    <button class="chip" data-f="info" aria-pressed="false">Infos à l'écran</button>
+    <button class="chip" data-f="grille" aria-pressed="false">Appels &amp; caméras</button>
+    <button class="chip" data-f="pick" aria-pressed="false">Cochés</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="chip" data-f="zs" aria-pressed="false">Vlog ZS Marseille</button>
+    <button class="chip" data-f="ss" aria-pressed="false">Secret Santa</button>
+    <span class="count" id="count"></span>
+  </nav>
+
+  <p class="status" id="status">Chargement de tes coches et commentaires…</p>
+  <main class="grid" id="grid"></main>
+
+  <section class="wait" aria-label="Vidéos analysées">
+    <div class="eyebrow">Vidéos analysées</div>
+    <h2>Sources</h2>
+    <p><a href="https://youtu.be/XwLf9dXwqyM">Plus jamais on retourne à Marseille (vlog ZS)</a> · <a href="https://youtu.be/UiAMhQj59RE">Qui m'a offert ça ??? (Secret Santa)</a>.</p>
+    <p>Seul le motion design est listé : pas les coupes, l'étalonnage ni le son.</p>
+  </section>
+
+  <footer>Les aperçus sont des extraits de 1 à 3 secondes (clique dessus pour les mettre en pause). Rien n'est encore codé. Coche les effets que tu veux et écris tes remarques sous chacun : tout est enregistré, je les relis quand tu me dis « c'est bon ».</footer>
+</div>
+
+<script>
+var FX = [
+[
+"carte",
+"0:23",
+"Carte qui dézoome + trajet tracé",
+"La carte part d'un gros plan de régions, dézoome sur toute la France, un trait rose qui s'affine se trace de Paris à Marseille et les avatars du groupe poppent au bout.",
+"Carte (image ou formes) avec <b>Échelle<\/b> 300 → 100 % en 8 images, <b>tracé<\/b> (Trim Paths) d'une forme effilée, avatars en pop décalé.",
+"Trajet sur une carte",
+"zs"
+],
+[
+"carte",
+"0:26",
+"Trombinoscope dessiné",
+"Tous les membres en avatars dessinés noir et blanc avec leur pseudo dessous ; les visages changent d'expression en boucle comme un dessin animé.",
+"Grille d'images (une par membre) + nom ; <b>animation « boiling »<\/b> : 2-3 dessins par perso alternés toutes les 4 images (ou petit Turbulent Displace saccadé).",
+"",
+"zs"
+],
+[
+"carte",
+"0:28",
+"Membre barré (zoom + X rouge)",
+"La caméra fonce sur un avatar, il passe en gris et une grande croix rouge se dessine dessus.",
+"Zoom punch sur la case, Teinte (N&B) sur le calque, deux traits rouges qui se tracent l'un après l'autre en 3 images.",
+"Coche / croix",
+"zs"
+],
+[
+"carte",
+"13:19",
+"Plan de la maison + anecdote",
+"Fondu depuis le noir sur un plan dessiné à la main : pièces, piscine, tente, avatars rangés par chambre, bloc « ANECDOTE » ; il revient plusieurs fois avec une nouvelle anecdote.",
+"Plan en image ou formes au trait, avatars posés dans les pièces, texte d'anecdote modifiable, fondu 0,4 s, petit tremblement du trait (boiling).",
+"",
+"zs"
+],
+[
+"titre",
+"38:44",
+"Titre jour + heure",
+"« JOUR 4 » en lettrage stylisé avec un éclair, « 10H00 » en gras dessous, posé au centre sur l'action pendant 2 s.",
+"Deux textes empilés (titre déco + heure), contour fin, apparition sèche ou pop rapide, disparition en fondu court.",
+"Étiquette chapitre (coin)",
+"zs"
+],
+[
+"titre",
+"16:53",
+"Carton « 10 min plus tard » + clip",
+"Écran noir, un petit clip vertical à gauche et « 10 min plus tard » en gros blanc à droite.",
+"Fond noir, vidéo verticale réduite à gauche (coins arrondis), texte gras 2 lignes, coupe sèche.",
+"Mot de transition",
+"zs"
+],
+[
+"titre",
+"20:45",
+"Carton narration noir",
+"Plein écran noir avec une phrase en blanc centrée (« littéralement 5 secondes plus tard », « pile après que j'aie dit ça… »).",
+"Solide noir + texte centré gras, tenu 2-3 s, coupe sèche avant et après.",
+"Mot de transition",
+"zs"
+],
+[
+"titre",
+"2:13",
+"Prénom géant qui claque",
+"« PALTAY », « HAYTO » : le prénom remplit tout l'écran en lettres blanches très serrées, contour noir et ombre en relief, puis s'efface en 0,3 s.",
+"Texte condensé (Impact / Bebas) mis à l'échelle sur toute la largeur, contour noir épais + <b>ombre dure décalée<\/b> (relief), apparition sèche, fondu de sortie 8 images.",
+"Mot impact / onomatopée",
+"ss"
+],
+[
+"insert",
+"17:02",
+"Capture d'écran qui pop",
+"Une capture de téléphone apparaît toute petite au centre puis grandit par-dessus la vidéo, avec une petite note entre parenthèses à côté.",
+"Image avec <b>pop<\/b> (Échelle 0 → 105 → 100 %), ombre portée douce, texte de note qui suit.",
+"Carte de post",
+"zs"
+],
+[
+"insert",
+"49:25",
+"Clip vertical au centre",
+"Un TikTok vertical est posé au centre sur fond noir, avec sa légende d'origine.",
+"Vidéo 9:16 ajustée en hauteur, centrée sur un solide noir (ou fond flouté), coupe sèche.",
+"Recadrage vertical",
+"zs"
+],
+[
+"insert",
+"0:21",
+"Image flash encadrée de noir",
+"Une illustration (dessin d'anime) apparaît 0,5 s au milieu d'un écran noir, entre deux plans.",
+"Image réduite à 70 % centrée sur fond noir, tenue 12-15 images, coupe sèche des deux côtés.",
+"",
+"zs"
+],
+[
+"insert",
+"4:49",
+"Image réaction dans la grille",
+"Pendant l'appel à 4 caméras, une image d'anime pop par-dessus une case avec de petites étincelles.",
+"Image ancrée sur la case choisie, pop rapide + étincelles blanches, tenue moins d'1 s.",
+"Appel vidéo",
+"ss"
+],
+[
+"info",
+"39:14",
+"Carte réseau « lien en description »",
+"En bas à gauche, une carte de profil (avatar rond, pseudo, abonnés) avec « (lien en description) » au-dessus.",
+"Carte sombre arrondie (avatar masqué en rond, nom, stats), libellé au-dessus, apparition sèche, tenue 6 s.",
+"Carte CTA (abonne-toi)",
+"zs"
+],
+[
+"info",
+"50:52",
+"Liste qui s'écrit (photo + puces)",
+"Fond blanc, la photo d'une personne à gauche, puis la liste de ce qu'on lui a volé s'écrit ligne par ligne à droite.",
+"Fond blanc, photo, texte en police BD ; <b>une ligne apparaît à chaque coup<\/b> (animateur d'opacité par ligne).",
+"Récapitulatif",
+"zs"
+],
+[
+"info",
+"3:32",
+"Diapo « Pseudo : » + 3 images",
+"Fond blanc, « hayto: » en haut, trois images de ce qu'il aime (musique, Algérie, foot) et sa caméra en petit dans le coin.",
+"Fond blanc, titre, 3 images détourées posées en triangle, caméra réduite en haut à droite.",
+"",
+"ss"
+],
+[
+"info",
+"3:01",
+"Note entre parenthèses",
+"Une petite remarque du monteur entre parenthèses, en blanc, posée à côté de la personne concernée.",
+"Petit texte blanc avec ombre, entre parenthèses, placé librement, apparition sèche.",
+"Sous-titres (depuis le Texte)",
+"zs"
+],
+[
+"info",
+"29:37",
+"Crédit musique en bas",
+"« son : Lock in - Luvumaxx (clip dispo en desc) » centré en bas, en petit.",
+"Deux lignes de texte blanc centrées en bas avec ombre, tenues quelques secondes.",
+"Crédit musique",
+"zs"
+],
+[
+"info",
+"24:17",
+"Citation en coin",
+"Une citation entre guillemets en haut à gauche (« laisse moi retenter ma chance :(( »).",
+"Texte blanc avec guillemets, ancré en haut à gauche, apparition sèche.",
+"",
+"zs"
+],
+[
+"info",
+"1:41",
+"Sous-titres vlog minimalistes",
+"Petits sous-titres blancs en bas, seulement sur les phrases importantes.",
+"Texte blanc fin avec ombre légère, bas centré, sans fond.",
+"Sous-titres (depuis le Texte)",
+"zs"
+],
+[
+"grille",
+"4:50",
+"Pseudo sur la caméra",
+"Chaque caméra porte le pseudo de la personne en petit en bas à droite (« Shoune », « Koume »).",
+"Petit texte blanc semi-transparent ancré au coin du calque caméra.",
+"Appel vidéo",
+"ss"
+],
+[
+"grille",
+"0:01",
+"Intro image puis grille d'appel",
+"Fondu depuis le noir sur une image d'ambiance (chalet sous la neige), puis coupe sur la grille des 4 caméras.",
+"Image + fondu d'entrée 0,6 s, puis grille 2×2 des caméras.",
+"Appel vidéo",
+"ss"
+],
+[
+"grille",
+"2:21",
+"Partage d'écran + caméra en coin",
+"L'écran partagé (navigateur) en plein cadre et la caméra de celui qui parle en petit dans un coin.",
+"Capture d'écran plein cadre, caméra réduite à 25 % dans un coin.",
+"Incrustation (coin)",
+"ss"
+],
+[
+"grille",
+"24:09",
+"Mosaïque de censure",
+"Une partie de l'image (écran, visage) passe en gros pixels.",
+"Mosaïque sur un masque suivi, gros blocs.",
+"Censure",
+"zs"
+],
+[
+"titre",
+"16:24",
+"Écran de fin « nos autres vidéos »",
+"Fond noir avec « nos autres vidéos : » en haut, la place pour les écrans de fin YouTube.",
+"Solide noir + texte en haut, cases réservées pour les vignettes YouTube.",
+"Carte de fin",
+"zs"
+]
+];
+var SRC = {"zs": "Vlog ZS Marseille", "ss": "Secret Santa"};
+var grid = document.getElementById("grid"), nNew = 0;
+FX.forEach(function (f, i) {
+  var n = String(i + 1).padStart(2, "0"), near = f[5];
+  if (!near) nNew++;
+  var c = document.createElement("article"); c.className = "card"; c.dataset.cat = f[0]; c.dataset.kind = near ? "near" : "new"; c.dataset.src = f[6];
+  var shot = document.createElement("div"); shot.className = "shot";
+  var im = document.createElement("img"); im.src = "img/m" + n + ".jpg"; im.alt = f[2]; im.loading = "lazy"; shot.appendChild(im);
+  var vd = document.createElement("video"); vd.muted = true; vd.loop = true; vd.playsInline = true; vd.preload = "none";
+  vd.setAttribute("muted", ""); vd.setAttribute("playsinline", ""); vd.poster = im.src; vd.dataset.src = "vid/m" + n + ".mp4"; vd.title = "Aperçu : clique pour mettre en pause";
+  shot.appendChild(vd);
+  var tc = document.createElement("span"); tc.className = "tc"; tc.textContent = SRC[f[6]] + " · " + f[1]; shot.appendChild(tc);
+  var nu = document.createElement("span"); nu.className = "num"; nu.textContent = n; shot.appendChild(nu);
+  var b = document.createElement("div"); b.className = "body";
+  var h = document.createElement("h2"); h.textContent = f[2];
+  var w = document.createElement("p"); w.className = "what"; w.textContent = f[3];
+  var hw = document.createElement("p"); hw.className = "how"; hw.innerHTML = "<b>Dans AE :</b> " + f[4];
+  var t = document.createElement("span"); t.className = "tag " + (near ? "near" : "new"); t.textContent = near ? "Proche de : " + near : "Nouveau";
+  var lb = document.createElement("label"); lb.className = "pick";
+  var cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "pick-m" + n; cb.dataset.id = "m" + n; cb.disabled = true;
+  lb.append(cb, document.createTextNode("Je le veux dans Violet Cypher"));
+  var nt = document.createElement("div"); nt.className = "note";
+  var nl = document.createElement("label"); nl.htmlFor = "note-m" + n;
+  var nl1 = document.createElement("span"); nl1.textContent = "Ton commentaire";
+  var nl2 = document.createElement("span"); nl2.className = "saved"; nl2.dataset.for = "m" + n;
+  nl.append(nl1, nl2);
+  var ta = document.createElement("textarea"); ta.id = "note-m" + n; ta.dataset.id = "m" + n; ta.rows = 2; ta.disabled = true; ta.maxLength = 2000;
+  ta.placeholder = "Ex. : plus rapide, en violet, sans le flash…";
+  nt.append(nl, ta);
+  b.append(h, w, hw, t, lb, nt); c.append(shot, b); grid.appendChild(c);
+});
+document.getElementById("nnew").textContent = nNew;
+var chips = document.querySelectorAll(".chip"), count = document.getElementById("count");
+function apply(k) {
+  var shown = 0;
+  grid.querySelectorAll(".card").forEach(function (c) {
+    var ok = k === "all" || c.dataset.kind === k || c.dataset.cat === k || c.dataset.src === k || (k === "pick" && c.classList.contains("on"));
+    c.hidden = !ok; if (ok) shown++;
+  });
+  count.textContent = shown + " effet" + (shown > 1 ? "s" : "");
+}
+chips.forEach(function (ch) { ch.addEventListener("click", function () { chips.forEach(function (o) { o.setAttribute("aria-pressed", o === ch ? "true" : "false"); }); apply(ch.dataset.f); }); });
+apply("all");
+
+// apercus video : joues quand la carte est a l'ecran (au survol si le systeme demande moins d'animations)
+var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function load(v) { if (!v.src) { v.src = v.dataset.src; } }
+function play(v) { load(v); var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+grid.querySelectorAll(".shot video").forEach(function (v) {
+  v.addEventListener("click", function () { v.dataset.stop = v.paused ? "" : "1"; if (v.paused) play(v); else v.pause(); });
+  if (calm) { v.parentNode.addEventListener("mouseenter", function () { play(v); }); v.parentNode.addEventListener("mouseleave", function () { v.pause(); }); }
+});
+if (!calm && "IntersectionObserver" in window) {
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { var v = e.target; if (e.isIntersecting && !v.dataset.stop) play(v); else v.pause(); }); }, { threshold: 0.4 });
+  grid.querySelectorAll(".shot video").forEach(function (v) { io.observe(v); });
+}
+
+// coches et commentaires enregistres dans la base de la page : collection "choix", un document par effet { coche, note, maj }
+var picks = {}, notes = {}, statusEl = document.getElementById("status"), current = "all", ready = false, db = null;
+function paint() {
+  var nb = 0, nn = 0;
+  grid.querySelectorAll(".card").forEach(function (c) {
+    var cb = c.querySelector(".pick input"), ta = c.querySelector("textarea"), id = cb.dataset.id, on = !!picks[id], note = notes[id] || "";
+    cb.checked = on; c.classList.toggle("on", on); if (on) nb++;
+    if (document.activeElement !== ta && ta.value !== note) ta.value = note;
+    c.classList.toggle("has-note", !!note.trim()); if (note.trim()) nn++;
+  });
+  statusEl.innerHTML = "";
+  var b = document.createElement("b"); b.textContent = nb + " effet" + (nb > 1 ? "s" : "") + " coché" + (nb > 1 ? "s" : "") + ", " + nn + " commentaire" + (nn > 1 ? "s" : "");
+  statusEl.append(b, document.createTextNode(nb || nn ? " · enregistré, je les relis quand tu me le dis." : " · coche ceux que tu veux et écris tes remarques sous chaque effet."));
+  if (current === "pick") apply("pick");
+}
+chips.forEach(function (ch) { ch.addEventListener("click", function () { current = ch.dataset.f; }); });
+function mark(id, txt) { var el = grid.querySelector('.saved[data-for="' + id + '"]'); if (el) el.textContent = txt; }
+function lock(msg) { grid.querySelectorAll(".pick input, textarea").forEach(function (x) { x.disabled = true; }); statusEl.textContent = msg; }
+var busy = {}, dirty = {};
+async function save(id) {
+  if (!db) return;
+  if (busy[id]) { dirty[id] = true; return; }
+  busy[id] = true; dirty[id] = false; mark(id, "enregistrement…");
+  try { await db.doc("motion/" + id).set({ coche: !!picks[id], note: notes[id] || "", maj: new Date().toISOString() }); mark(id, "enregistré"); }
+  catch (e) {
+    if (e && e.code === "invalid_argument") lock("Tu peux voir les coches et commentaires, mais pas les modifier.");
+    else { mark(id, "non enregistré"); statusEl.textContent = "Une modification n'a pas pu être enregistrée, réessaie."; }
+  }
+  busy[id] = false;
+  if (dirty[id]) save(id);
+}
+var timers = {};
+grid.addEventListener("change", function (ev) {
+  var cb = ev.target; if (!cb.matches || !cb.matches(".pick input")) return;
+  picks[cb.dataset.id] = cb.checked; paint(); save(cb.dataset.id);
+});
+grid.addEventListener("input", function (ev) {
+  var ta = ev.target; if (!ta.matches || !ta.matches("textarea")) return;
+  var id = ta.dataset.id; notes[id] = ta.value; mark(id, "…");
+  clearTimeout(timers[id]); timers[id] = setTimeout(function () { save(id); }, 900);
+});
+grid.addEventListener("focusout", function (ev) {
+  var ta = ev.target; if (!ta.matches || !ta.matches("textarea")) return;
+  var id = ta.dataset.id; if (timers[id]) { clearTimeout(timers[id]); timers[id] = null; if ((notes[id] || "") === ta.value) save(id); }
+  paint();
+});
+(async function () {
+  try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { db = null; }
+  if (!db) { statusEl.textContent = "Les coches et commentaires ne peuvent pas être enregistrés ici : ouvre la page depuis Claude, connecté à ton compte."; return; }
+  var timer = setTimeout(function () { if (!ready) statusEl.textContent = "Tes coches ne répondent pas encore, réessaie dans un instant."; }, 10000);
+  db.collection("motion").onSnapshot(function (snap) {
+    picks = {}; var fresh = {};
+    snap.docs.forEach(function (d) { var v = d.data() || {}; if (v.coche === true) picks[d.id] = true; if (typeof v.note === "string") fresh[d.id] = v.note; });
+    for (var k in notes) if (busy[k] || timers[k]) fresh[k] = notes[k];   // ne pas ecraser ce que tu es en train d'ecrire
+    notes = fresh;
+    if (!ready) { ready = true; grid.querySelectorAll(".pick input, textarea").forEach(function (x) { x.disabled = false; }); }
+    if (!snap.metadata.fromCache) clearTimeout(timer);
+    paint();
+  }, function () { clearTimeout(timer); lock("Les coches et commentaires ne sont plus disponibles sur cette page pour le moment."); });
+})();
+</script>

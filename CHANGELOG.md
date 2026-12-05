@@ -1,5 +1,11 @@
 # Violet Cypher - historique des versions
 
+## 6.7 - 05/12/2026
+- Le champ Texte est vide par defaut (plus de texte d'exemple).
+- Police : deux menus, la famille (toutes les polices installees, lues dans After Effects) puis la graisse / le style (Thin, Light, Regular, Bold, Black, Italic...), avec un apercu. "Auto" = la police prevue par l'effet. Meme choix dans les reglages propres aux effets.
+- Listes d'objets (Recapitulatif, Mur de miniatures, Carrousel, Appel video...) : vignette de chaque image (clic = la changer), nom, monter / descendre / retirer, grande zone "Ajouter des images" (plusieurs d'un coup), compteur, option "commencer par les calques selectionnes". Le champ image seule montre aussi sa vignette.
+- Catalogue 9 (motion seulement, 24 effets tires de deux videos) : outils/catalogue-motion.
+
 ## 6.6 - 05/12/2026
 - Nouvelle interface (inspiree de ton portfolio) : fond sombre violet, accent lavande, coins arrondis, titres Fraunces, animations douces (cartes qui montent au survol, apparitions, fenetres qui glissent), barre de defilement fine.
 - Clic sur un effet = sa fenetre de reglages dans le panneau : apercu en grand, aide, cible (compo / calques), variantes en boutons, et seulement les reglages que l'effet utilise vraiment (texte, couleurs + palettes rapides, police, sous-titres, options, duree / transition, bruitage), plus ses reglages a lui (images, positions, couleurs...). "Appliquer" (ou Entree) cree l'effet, Echap = retour.

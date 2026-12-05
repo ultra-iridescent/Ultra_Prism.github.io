@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "6.6";
+    var VERSION = "6.7";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -7375,6 +7375,20 @@
             A["v2_" + it[0]] = function (p) { var c = compH(); it[3](c, PALp(p), { L: L1(p), sel: v2Arr(c.selectedLayers), dur: p.dur, tdur: p.tdur, start: c.time }); };
         })(V2[vi]);
         // v5.6 : cible affichee dans le panneau (compo active, selection, tete de lecture)
+        // v6.7 : polices installees (familles + graisses) pour le choix de police du panneau
+        A.polices = function (p) {
+            var out = [], all = null, i, j;
+            try { all = app.fonts.allFonts; } catch (e) { all = null; }
+            if (!all || !all.length) return json({ ok: false, err: "Liste des polices indisponible (After Effects 24 ou plus requis)." });
+            for (i = 0; i < all.length; i++) {
+                var g = all[i], fam = "", st = [];
+                if (!(g instanceof Array)) g = [g];
+                for (j = 0; j < g.length; j++) { try { fam = fam || g[j].familyName; st.push([g[j].styleName, g[j].postScriptName]); } catch (e) {} }
+                if (fam && st.length) out.push({ f: fam, s: st });
+            }
+            out.sort(function (x, y) { return x.f.toLowerCase() < y.f.toLowerCase() ? -1 : 1; });
+            return json({ ok: true, fonts: out });
+        };
         A.cible = function (p) {
             var c = app.project ? app.project.activeItem : null;
             if (!(c && c instanceof CompItem)) return json({ ok: false });

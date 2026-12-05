@@ -238,8 +238,36 @@ details.cat.form > .pane { display: flex; }
 .askrow .row { display: flex; gap: 5px; flex-wrap: nowrap; margin: 0; }
 .askrow .row button:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .askcheck { font-size: 12px; display: flex; gap: 7px; align-items: center; cursor: pointer; color: var(--text); white-space: normal; }
-.asklist { display: flex; flex-direction: column; gap: 5px; max-height: 260px; overflow-y: auto; }
-.askitem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 26px 26px 26px; gap: 4px; animation: rise .3s var(--ease) both; }
+.asklist { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
+.asklist:empty { display: none; }
+.askitem { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--c20); animation: rise .3s var(--ease) both; }
+.askitem input { padding: 6px 8px; }
+.itacts { display: flex; gap: 2px; }
+.mini { width: 24px; height: 24px; padding: 0; border-radius: 8px !important; font-size: 11px; background: transparent; border-color: transparent; color: var(--muted); }
+.mini:hover { color: var(--text); background: var(--c30); }
+.mini.del:hover { color: var(--bad); }
+.thumbb { width: 44px; height: 44px; padding: 0; border-radius: 10px !important; overflow: hidden; position: relative; font-size: 9px; font-weight: 700; color: var(--muted); background: var(--c60); flex: 0 0 44px; }
+.thumbb.empty { border-style: dashed; font-size: 16px; font-weight: 400; }
+.thumbb img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.dropadd { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 12px 10px; border: 1.5px dashed var(--line2); border-radius: 12px !important; background: transparent; }
+.dropadd:hover { border-color: var(--c10); background: rgba(184, 166, 230, .06); }
+.dropadd b { font-size: 12.5px; color: var(--c10); }
+.dropadd small { font-weight: 400; font-size: 10.5px; color: var(--muted); }
+.linkbtn { align-self: flex-start; background: none; border: none; padding: 2px 2px; color: var(--muted); font-size: 11.5px; }
+.linkbtn:hover { color: var(--c10); background: none; transform: none; }
+.asklab .cnt { margin-left: 6px; font-size: 10px; color: var(--on-accent); background: var(--c10); border-radius: 999px; padding: 0 6px; }
+.asklab .cnt:empty { display: none; }
+.selpill { background: var(--c20); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; font-size: 11.5px; }
+.filerow { display: flex; align-items: center; gap: 8px; }
+.filerow .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 10px; text-align: left; }
+.fontpick { display: flex; flex-direction: column; gap: 6px; }
+.fprow { display: flex; gap: 6px; }
+.fprow .fpfam { flex: 1 1 60%; }
+.fprow .fpsty { flex: 1 1 40%; }
+.fpprev { padding: 8px 10px; border-radius: 10px; background: var(--c60); border: 1px solid var(--line); font-size: 17px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fpprev.off { color: var(--muted); font-size: 12px; }
+.fpsty:disabled { opacity: .5; }
+@media (max-width: 300px) { .fprow { flex-direction: column; } }
 .askitem button { padding: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 9px; }
 .askrow > .row > button { border-radius: 10px; }
 /* fenetre modale (secours) */

@@ -515,29 +515,33 @@
         var lb = el("label", "askcheck"), cb = el("input"); cb.type = "checkbox"; cb.id = id; cb.checked = !!f.d;
         lb.appendChild(cb); lb.appendChild(document.createTextNode(f.l)); row.appendChild(lb); getters[f.k] = function () { return cb.checked; };
       } else if (f.t === "list") {
-        var rows = [], sel = null;
-        row.appendChild(el("div", "asklab", f.l));
-        if (f.sel > 0) { var ls = el("label", "askcheck"); sel = el("input"); sel.type = "checkbox"; sel.checked = true; ls.appendChild(sel); ls.appendChild(document.createTextNode("Inclure les " + f.sel + " calque(s) sélectionné(s) en premier")); row.appendChild(ls); }
+        var rows = [], sel = null, head = el("div", "asklab"), cnt = el("span", "cnt");
+        head.append(document.createTextNode(f.l), cnt); row.appendChild(head);
+        if (f.sel > 0) { var ls = el("label", "askcheck selpill"); sel = el("input"); sel.type = "checkbox"; sel.checked = true; ls.appendChild(sel); ls.appendChild(document.createTextNode("Commencer par les " + f.sel + " calque" + (f.sel > 1 ? "s" : "") + " sélectionné" + (f.sel > 1 ? "s" : ""))); row.appendChild(ls); }
         var list = el("div", "asklist"); row.appendChild(list);
+        var addImgs = function () { askFiles(true, "Choisis une ou plusieurs images").forEach(function (pth) { rows.push({ name: baseName(pth).replace(/\.[^.]+$/, ""), path: pth }); }); paint(); };
         var paint = function () {
-          list.innerHTML = "";
-          if (!rows.length) list.appendChild(el("p", "hint", "Aucun objet pour l'instant : ajoute des images ci-dessous."));
+          list.innerHTML = ""; cnt.textContent = rows.length ? rows.length + "" : "";
           rows.forEach(function (r, j) {
-            var it = el("div", "askitem"), nm = el("input"); nm.type = "text"; nm.value = r.name; nm.setAttribute("aria-label", "Nom " + (j + 1)); nm.addEventListener("input", function () { r.name = nm.value; });
-            var fl = btn(r.path ? baseName(r.path) : "Image…", r.path || "Choisir une image", function () { var a = askFiles(false, "Image pour " + (r.name || "l'objet")); if (a.length) { r.path = a[0]; paint(); } }, "askfile");
-            it.append(nm, fl,
-              btn("↑", "Monter", function () { if (j > 0) { rows.splice(j - 1, 0, rows.splice(j, 1)[0]); paint(); } }),
-              btn("↓", "Descendre", function () { if (j < rows.length - 1) { rows.splice(j + 1, 0, rows.splice(j, 1)[0]); paint(); } }),
-              btn("✕", "Retirer", function () { rows.splice(j, 1); paint(); }));
-            list.appendChild(it);
+            var it = el("div", "askitem"), nm = el("input"); nm.type = "text"; nm.value = r.name; nm.placeholder = "Nom"; nm.setAttribute("aria-label", "Nom " + (j + 1)); nm.addEventListener("input", function () { r.name = nm.value; });
+            var th = thumbBtn(r.path, "Changer l'image", function () { var a = askFiles(false, "Image pour " + (r.name || "l'objet")); if (a.length) { r.path = a[0]; paint(); } });
+            var ac = el("span", "itacts");
+            ac.append(btn("↑", "Monter", function () { if (j > 0) { rows.splice(j - 1, 0, rows.splice(j, 1)[0]); paint(); } }, "mini"),
+              btn("↓", "Descendre", function () { if (j < rows.length - 1) { rows.splice(j + 1, 0, rows.splice(j, 1)[0]); paint(); } }, "mini"),
+              btn("✕", "Retirer", function () { rows.splice(j, 1); paint(); }, "mini del"));
+            it.append(th, nm, ac); list.appendChild(it);
           });
         };
-        var bar = el("div", "row");
-        bar.append(btn("+ Images…", "Ajouter une ou plusieurs images", function () { askFiles(true, "Choisis une ou plusieurs images").forEach(function (pth) { rows.push({ name: baseName(pth).replace(/\.[^.]+$/, ""), path: pth }); }); paint(); }),
-          btn(f.empty || "+ Sans image", "", function () { rows.push({ name: "Objet " + (rows.length + 1), path: "" }); paint(); }));
-        row.appendChild(bar); paint();
+        var add = btn("", "Ajouter une ou plusieurs images", addImgs, "dropadd");
+        add.append(el("b", "", "＋ Ajouter des images"), el("small", "", "PNG, JPG, PSD, vidéo… plusieurs d'un coup"));
+        row.append(add, btn("＋ " + (f.empty ? f.empty.replace(/^\+\s*/, "") : "Ligne sans image"), "", function () { rows.push({ name: "Objet " + (rows.length + 1), path: "" }); paint(); setTimeout(function () { var ins = list.querySelectorAll("input"); if (ins.length) ins[ins.length - 1].select(); }, 0); }, "linkbtn"));
+        paint();
         getters[f.k] = function () { return rows.map(function (r) { return { name: r.name, path: r.path || "" }; }); };
         if (sel) getters[f.k + "_sel"] = function () { return sel.checked; };
+      } else if (f.t === "font") {
+        row.className = "askrow"; row.appendChild(el("label", "asklab", f.l));
+        var fp = fontPicker(String(f.d || ""), true); row.appendChild(fp.el);
+        getters[f.k] = function () { return fp.value() || String(f.d || ""); };
       } else {
         var l = el("label", "asklab", f.l); l.htmlFor = id; row.appendChild(l);
         var e;
@@ -550,10 +554,11 @@
           e = el("input"); e.type = "color"; e.id = id; e.value = /^#[0-9a-f]{6}$/i.test(f.d) ? f.d : "#ffffff";
           getters[f.k] = function () { return e.value; };
         } else if (f.t === "file") {
-          e = el("div", "row"); var path = f.d || "";
-          var bt = btn("", "", function () { var a = askFiles(false, f.l); if (a.length) { path = a[0]; upd(); } }); bt.id = id;
-          var upd = function () { bt.textContent = path ? baseName(path) : "Choisir une image…"; bt.title = path || ""; };
-          e.append(bt, btn("✕", "Aucune image", function () { path = ""; upd(); })); upd();
+          e = el("div", "filerow"); var path = f.d || "";
+          var pick = function () { var a = askFiles(false, f.l); if (a.length) { path = a[0]; upd(); } };
+          var upd = function () { e.innerHTML = ""; var bt = btn(path ? baseName(path) : "Choisir une image…", path || "", pick, "fname"); bt.id = id;
+            e.append(thumbBtn(path, "Choisir une image", pick), bt); if (path) e.appendChild(btn("✕", "Aucune image", function () { path = ""; upd(); }, "mini del")); };
+          upd();
           getters[f.k] = function () { return path; };
         } else {
           e = el("input"); e.type = f.t === "num" ? "number" : "text"; e.id = id; e.value = f.d === undefined || f.d === null ? "" : f.d; if (f.t === "num") e.step = "any";
@@ -565,6 +570,65 @@
       container.appendChild(row);
     });
     return getters;
+  }
+  function fileUrl2(p) { return encodeURI("file:///" + String(p).replace(/\\/g, "/")).replace(/#/g, "%23"); }
+  function thumbBtn(path, title, fn) {
+    var b = btn("", title, fn, "thumbb");
+    if (path && /\.(png|jpe?g|gif|webp|bmp)$/i.test(path)) { var im = el("img"); im.alt = ""; im.src = fileUrl2(path); im.onerror = function () { this.remove(); b.textContent = "IMG"; }; b.appendChild(im); }
+    else b.textContent = path ? (/\.(mp4|mov|webm)$/i.test(path) ? "VID" : (/\.psd$/i.test(path) ? "PSD" : "IMG")) : "＋";
+    if (!path) b.classList.add("empty");
+    return b;
+  }
+  var FONTS = null;
+  try { FONTS = JSON.parse(localStorage.getItem("mk.fonts") || "null"); } catch (e) { FONTS = null; }
+  var FONT_FALLBACK = [["Montserrat", [["Black", "Montserrat-Black"], ["Black Italic", "Montserrat-BlackItalic"], ["ExtraBold", "Montserrat-ExtraBold"]]], ["Lilita One", [["Regular", "LilitaOne"]]], ["Fredoka", [["Bold", "Fredoka-Bold"]]],
+    ["Pixelify Sans", [["Bold", "PixelifySans-Bold"]]], ["Press Start 2P", [["Regular", "PressStart2P-Regular"]]], ["M PLUS 1p", [["Black", "MPLUS1p-Black"]]], ["Cinzel", [["Black", "CinzelRoman-Black"]]], ["Bevan", [["Regular", "Bevan-Regular"]]], ["Fira Sans", [["Regular", "FiraSans-Regular"]]]];
+  function fontList() { return FONTS && FONTS.length ? FONTS : FONT_FALLBACK.map(function (x) { return { f: x[0], s: x[1] }; }); }
+  function loadFonts(cb) {
+    evalScript("MKX_run('polices','{}')", function (r) {
+      var res = parse(r); if (!res.ok || !res.fonts) return;
+      FONTS = res.fonts; try { localStorage.setItem("mk.fonts", JSON.stringify(FONTS)); } catch (e) {}
+      if (cb) cb();
+    });
+  }
+  var WEIGHTS = [[/hairline|thin/i, 100], [/extra ?light|ultra ?light/i, 200], [/light/i, 300], [/medium/i, 500], [/semi ?bold|demi/i, 600], [/extra ?bold|ultra ?bold/i, 800], [/black|heavy/i, 900], [/bold/i, 700]];
+  function weightOf(st) { for (var i = 0; i < WEIGHTS.length; i++) if (WEIGHTS[i][0].test(st)) return WEIGHTS[i][1]; return 400; }
+  // ps = nom PostScript choisi ("" = police de l'effet) ; noAuto : pas de choix "Auto"
+  function fontPicker(ps, noAuto, onChange) {
+    var wrap = el("div", "fontpick"), fam = el("select", "fpfam"), sty = el("select", "fpsty"), prev = el("div", "fpprev", "Aa Bb Cc 123 — Le jeu continue !");
+    fam.setAttribute("aria-label", "Famille de police"); sty.setAttribute("aria-label", "Graisse / style");
+    var L = fontList(), cur = { f: -1, s: 0 };
+    L.forEach(function (x, i) { x.s.forEach(function (s, j) { if (s[1] === ps) { cur.f = i; cur.s = j; } }); });
+    if (ps && cur.f < 0) { L = L.concat([{ f: ps, s: [["", ps]] }]); cur.f = L.length - 1; }
+    if (!noAuto) { var o0 = el("option", "", "Auto (police de l'effet)"); o0.value = "-1"; fam.appendChild(o0); }
+    L.forEach(function (x, i) { var o = el("option", "", x.f); o.value = String(i); fam.appendChild(o); });
+    if (noAuto && cur.f < 0) cur.f = 0;
+    fam.value = String(cur.f);
+    var fillSty = function (keep) {
+      sty.innerHTML = ""; var i = parseInt(fam.value, 10);
+      if (i < 0) { sty.disabled = true; sty.appendChild(el("option", "", "—")); return; }
+      sty.disabled = false;
+      L[i].s.forEach(function (s, j) { var o = el("option", "", s[0] || "Normal"); o.value = String(j); sty.appendChild(o); });
+      var k = keep !== undefined ? keep : 0;
+      if (keep === undefined) L[i].s.forEach(function (s, j) { if (/^(regular|normal|book|roman)$/i.test(s[0])) k = j; });
+      sty.value = String(k);
+    };
+    var value = function () { var i = parseInt(fam.value, 10); return i < 0 ? "" : L[i].s[parseInt(sty.value, 10) || 0][1]; };
+    var show = function () {
+      var i = parseInt(fam.value, 10);
+      if (i < 0) { prev.style.fontFamily = ""; prev.style.fontWeight = ""; prev.style.fontStyle = ""; prev.classList.add("off"); }
+      else { var s = L[i].s[parseInt(sty.value, 10) || 0][0] || ""; prev.classList.remove("off"); prev.style.fontFamily = '"' + L[i].f + '", "' + value() + '", sans-serif'; prev.style.fontWeight = weightOf(s); prev.style.fontStyle = /italic|oblique/i.test(s) ? "italic" : "normal"; }
+    };
+    fillSty(cur.f >= 0 ? cur.s : undefined); show();
+    fam.addEventListener("change", function () { fillSty(); show(); if (onChange) onChange(value()); });
+    sty.addEventListener("change", function () { show(); if (onChange) onChange(value()); });
+    var g = el("div", "fprow"); g.append(fam, sty); wrap.append(g, prev);
+    return { el: wrap, value: value };
+  }
+  function mountFontField() {
+    var host = $("#fFontPick"), inp = $("#fFont"); if (!host || !inp) return;
+    host.innerHTML = "";
+    host.appendChild(fontPicker(inp.value, false, function (v) { inp.value = v; inp.dispatchEvent(new Event("change")); }).el);
   }
   function readGetters(g) { var v = {}; for (var k in g) v[k] = g[k](); return v; }
   // fenetre modale de secours (boutons des formulaires)
@@ -927,7 +991,7 @@
         if (el.type === "checkbox") el.checked = !!v; else el.value = v;
         el.dispatchEvent(new Event("change"));
       });
-      ["c1", "c2", "acc"].forEach(hexShow); toast("Preréglage « " + n + " » chargé");
+      ["c1", "c2", "acc"].forEach(hexShow); mountFontField(); toast("Preréglage « " + n + " » chargé");
     });
     $("#preSave").addEventListener("click", function () {
       var n = $("#preName").value.trim() || $("#preSel").value || ("Réglage " + (Object.keys(presetsAll()).length + 1));
@@ -943,12 +1007,14 @@
 
   function bootAE() {
     root = $("#ae"); PREFIX = "mk.ae."; root.hidden = false;
+    if (load("txt67") === null) { store("text", ""); store("txt67", "1"); }   // v6.7 : plus de texte d'exemple
     restore();
     var file = extPath + "/host/VioletCypher.jsx";
     evalScript("$.global.MK_HEADLESS=true; try{$.evalFile(new File(" + JSON.stringify(file) + "));}catch(e){} (typeof MKX_run=='function')?MKX_version():'ERR'", function (r) {
       if (!r || r === "ERR" || r === "EvalScript error.") { toast("Violet Cypher : impossible de charger le script hote (" + file + ")", true); return; }
       $("#ver").textContent = "v" + r;
       lib("libList");
+      loadFonts(mountFontField);
       pk("pkList");
       refreshTarget();
     });
@@ -977,6 +1043,7 @@
     }, { passive: true });
     $("#q").addEventListener("focus", function () { top.classList.remove("up"); });
     setupSheet();
+    mountFontField();
     setupPalette();
     setupPresets();
     // cible : actualisee au survol du panneau (pas de sondage permanent)
