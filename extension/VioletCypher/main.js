@@ -430,7 +430,7 @@
     { a: "v2_n8_titrechiffre", n: "Gros titre chiffré", c: "numiss", k: "numiss titre chiffre invocations", img: "n54" },
     { a: "v2_n8_lettres", n: "Titre lettre par lettre", c: "numiss", k: "numiss lettres pop titre", img: "n56" },
     { a: "v2_n8_gacha", n: "Carte gacha", c: "numiss", k: "numiss gacha genshin carte etoiles", img: "n57", sel: 1 },
-    { a: "v2_n8_japonais", n: "Sous-titre japonais", c: "numiss", k: "numiss japonais sous-titre rouge", img: "n61" },
+    { a: "v2_n8_japonais", n: "Sous-titre simple", c: "numiss", k: "numiss sous-titre japonais rouge texte", img: "n61" },
     { a: "v2_n8_neonschema", n: "Schéma néon + fleches", c: "numiss", k: "numiss neon fleches schema", img: "n63" },
     { a: "v2_n8_glitch", n: "Titre glitch", c: "numiss", k: "numiss glitch planning tv", img: "n65" }
   ];

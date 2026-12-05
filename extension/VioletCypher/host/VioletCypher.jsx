@@ -6541,18 +6541,13 @@
         c7Anim(c, L, t0, { k: { x: [[2, 30], [12, 0]], o: [[2, 0], [6, 100]] }, e: "sk" }); mb(c, L);
         return nm;
     }
-    // 61 sous-titre japonais : rouge, gros contour blanc, sur la bande de papier (01 Fonds/papier jaune dechire.png)
+    // 61 sous-titre simple (v6.3.1 : sans le fond papier) : police Numiss (Lilita One, M PLUS 1p si japonais), MK Couleur / MK Contour reglables
     function n8JapSub(c, P, o) {
-        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 1.5;
-        var t = v2Text(c, v2L(o, 0, "こんにちは"), { size: 76 * u, font: pickFont(["MPLUS1p-Black", "YuGothic-Bold", "MS-Gothic"]), fill: [0.85, 0.08, 0.1], stroke: WH, sw: 14 * u, name: "MK Sous-titre japonais", pos: [W / 2, H * 0.87] });
-        shadow(t, 70, 5 * u, 6 * u, BK); T(t).property("ADBE Scale").expression = POP("0.08"); timeRange(t, c, t0, D);
-        var p = numLayer(c, "01 Fonds", "papier jaune dechire", "MK Sous-titre papier", t0, D, false);
-        if (p) {
-            var r = t.sourceRectAtTime(t0, false), pr = p.sourceRectAtTime(t0, false);
-            T(p).property("ADBE Anchor Point").setValue([pr.left + pr.width / 2, pr.top + pr.height / 2]); T(p).property("ADBE Position").setValue([W / 2, H * 0.87]);
-            T(p).property("ADBE Scale").setValue([(r.width + 160 * u) / pr.width * 100, (r.height + 70 * u) / pr.height * 100]);
-            p.moveAfter(t); T(p).property("ADBE Scale").expression = POP("0");
-        }
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 1.5, txt = v2L(o, 0, "Sous-titre"), jp = /[\u3040-\u30ff\u4e00-\u9fff]/.test(txt);
+        var t = v2Text(c, txt, { size: 64 * u, font: pickFont(jp ? ["MPLUS1p-Black", "YuGothic-Bold", "MS-Gothic"] : ["LilitaOne", "Montserrat-ExtraBold", "Arial-BoldMT"]), fill: WH, stroke: BK, sw: 10 * u, name: "MK Sous-titre", pos: [W / 2, H * 0.86] });
+        ctrl(t, "color", "MK Couleur", WH); ctrl(t, "color", "MK Contour", BK);
+        var an = textAnimator(t, "Couleurs"); animProp(an, "ADBE Text Fill Color", c4(WH), E("MK Couleur")); animProp(an, "ADBE Text Stroke Color", c4(BK), E("MK Contour")); fullSelector(an);
+        T(t).property("ADBE Scale").expression = POP("0"); T(t).property("ADBE Opacity").expression = FADE_OUT; timeRange(t, c, t0, D);
         return t;
     }
     // 63 schema neon : mot du haut (ligne 1), mots en bas a gauche / a droite (lignes 2 et 3), fleches courbes qui se tracent
@@ -6728,7 +6723,7 @@
         ["n8_titrechiffre", "Gros titre chiffre", 13, n8BigTitle, "Ligne 1 jaune, ligne 2 rouge, sur le ciel (01 Fonds\\jour.png)."],
         ["n8_lettres", "Titre lettre par lettre", 13, n8LetterPop, "Ligne 1 = mot, ligne 2 = n° de la lettre en couleur. Derriere le perso selectionne."],
         ["n8_gacha", "Carte gacha", 13, n8Gacha, "Perso selectionne. Ligne 1 = nom, ligne 2 = nombre d'etoiles."],
-        ["n8_japonais", "Sous-titre japonais", 13, n8JapSub, "Ligne 1 = texte. Sur 01 Fonds\\papier jaune dechire.png."],
+        ["n8_japonais", "Sous-titre", 13, n8JapSub, "Ligne 1 = texte. Blanc contour noir (MK Couleur / MK Contour pour le passer en rouge). Police japonaise si le texte est en japonais."],
         ["n8_neonschema", "Schema neon + fleches", 13, n8NeonDiagram, "Lignes : mot du haut / bas gauche / bas droite."],
         ["n8_glitch", "Titre glitch", 13, n8GlitchTitle, "Ligne 1 = titre : tranches qui se recalent + separation RVB."],
         // v5.9 : catalogue 7 (tes presets perso P24-P53)
