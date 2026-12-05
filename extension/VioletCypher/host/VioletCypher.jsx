@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "6.5";
+    var VERSION = "6.6";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -7433,7 +7433,8 @@
             if (!p.tdur || p.tdur <= 0) p.tdur = 0.25;
             if (!p.speakers) p.speakers = [{ name: "1", col: p.acc }];
             var res = json({ ok: true });
-            var undo = name.indexOf("lib") !== 0;
+            if (p.probe && !/^v2_/.test(name)) return json({ ok: false, err: "Pas de reglages a lire pour cet effet." });
+            var undo = name.indexOf("lib") !== 0 && !p.probe;   // v6.6 : lecture des reglages (aucune creation) hors annulation
             if (undo) app.beginUndoGroup(APPNAME + " - " + name);
             try { var cS = (p.sfxauto && app.project && app.project.activeItem instanceof CompItem) ? app.project.activeItem : null, tS = cS ? cS.time : 0;
                 var r = A[name](p); if (r) res = r;

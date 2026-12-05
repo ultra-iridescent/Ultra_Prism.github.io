@@ -4,28 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Violet Cypher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,800&family=Hanken+Grotesk:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
 
 
-<!-- ======================================================= AFTER EFFECTS (v5.6 : bibliotheque unique) -->
+<!-- ======================================================= AFTER EFFECTS (v6.6 : bibliotheque + fenetre de reglages par effet) -->
 <div id="ae" hidden>
-  <header class="top">
-    <div class="brand"><img class="logo" src="img/logo.png" alt="">Violet Cypher <small id="ver"></small></div>
+  <header class="top" id="top">
+    <img class="logo" src="img/logo.png" alt="" id="logo">
+    <div class="brand"><b>Violet Cypher</b><small id="ver"></small></div>
+    <label class="search"><span class="sico" aria-hidden="true">&#9906;</span><input type="search" id="q" placeholder="Rechercher un effet" autocomplete="off" aria-label="Rechercher un effet"></label>
     <div class="topbtns">
-      <button class="ico" id="bPal" title="Palette de couleurs">&#9673;</button>
-      <button class="ico" id="bPre" title="Preréglages">&#9776;</button>
+      <button class="ico" id="bPal" title="Palette de couleurs" aria-label="Palette de couleurs"><i class="dots"><b></b><b></b><b></b></i></button>
+      <button class="ico" id="bPre" title="Preréglages" aria-label="Preréglages">&#9776;</button>
     </div>
   </header>
 
-  <!-- palette (repliable) -->
-  <section class="drawer" id="dPal">
+  <!-- palette (popover) -->
+  <section class="drawer" id="dPal" hidden>
+    <div class="dhead"><span class="label">Palette</span><button class="ico sm" data-close="dPal" aria-label="Fermer">&times;</button></div>
     <div class="palrow">
       <div class="swcol" data-sw="c1"><label class="sw"><input type="color" data-k="c1" value="#1a0f33"><span>Couleur 1<small>fonds, volets</small></span></label>
         <div class="swhex"><input type="text" class="hexc" data-hex="c1" maxlength="7" placeholder="#RRGGBB"><button class="pip" data-pip="c1" title="Pipette">&#9678;</button></div></div>
-      <div class="swcol" data-sw="c2"><label class="sw"><input type="color" data-k="c2" value="#7a2bff"><span>Couleur 2<small>motifs, deco</small></span></label>
+      <div class="swcol" data-sw="c2"><label class="sw"><input type="color" data-k="c2" value="#7a2bff"><span>Couleur 2<small>motifs, déco</small></span></label>
         <div class="swhex"><input type="text" class="hexc" data-hex="c2" maxlength="7" placeholder="#RRGGBB"><button class="pip" data-pip="c2" title="Pipette">&#9678;</button></div></div>
       <div class="swcol" data-sw="acc"><label class="sw"><input type="color" data-k="acc" value="#ffd11a"><span>Accent<small>textes, contours</small></span></label>
         <div class="swhex"><input type="text" class="hexc" data-hex="acc" maxlength="7" placeholder="#RRGGBB"><button class="pip" data-pip="acc" title="Pipette">&#9678;</button></div></div>
@@ -39,175 +44,85 @@
     </div>
   </section>
 
-  <!-- preréglages (repliable) -->
+  <!-- preréglages (popover) -->
   <section class="drawer" id="dPre" hidden>
+    <div class="dhead"><span class="label">Preréglages</span><button class="ico sm" data-close="dPre" aria-label="Fermer">&times;</button></div>
     <div class="row">
       <label class="grow">Preréglage <select id="preSel"></select></label>
       <input type="text" id="preName" placeholder="nom" class="nm"><button id="preSave">Enregistrer</button>
       <button id="preDel">&times;</button>
     </div>
-    <p class="hint">Un preréglage garde tous les champs du panneau (couleurs, texte, durée, options de chaque catégorie).</p>
+    <p class="hint">Un preréglage garde tous les réglages (couleurs, texte, durée, options de chaque effet).</p>
   </section>
 
-  <!-- parametres principaux, toujours visibles -->
-  <section class="shared">
-    <textarea data-k="text" rows="2" placeholder="Texte : 1 ligne = 1 élément (ex. Niro: GG !)">On va le finir ce jeu !
-Nan....</textarea>
-    <div class="row">
-      <label>Durée <input type="number" data-k="dur" value="1.5" step="0.1" min="0.1"> s</label>
-      <label>Transition <input type="number" data-k="tdur" value="0.25" step="0.05" min="0.05"> s</label>
-      <label class="grow">Police <input type="text" data-k="font" list="vcFonts" placeholder="auto" title="Polices de Numiss proposées : clique et choisis, ou tape un nom PostScript"><datalist id="vcFonts"><option value="Montserrat-Black">Titres</option><option value="Montserrat-BlackItalic">Titres penchés</option><option value="Montserrat-ExtraBold">Libellés</option><option value="LilitaOne">Sous-titres Numiss</option><option value="Fredoka-Bold">Logo arrondi</option><option value="PixelifySans-Bold">Pixel</option><option value="PressStart2P-Regular">Pixel arcade</option><option value="MPLUS1p-Black">Japonais / Smash</option><option value="CinzelRoman-Black">Titre épique</option><option value="Bevan-Regular">Nom de perso</option><option value="FiraSans-Regular">Narration BD</option></datalist></label>
-    </div>
-    <label class="check" title="Pose un son des Assets trash sous l'effet : pop (entrees), whoosh (transitions, pic sur la coupe), titre (titres), bip (censure)"><input type="checkbox" data-k="sfxauto"> Bruitage auto (sons Assets trash)</label>
-  </section>
-
-  <section class="finder">
-    <input type="search" id="q" placeholder="Rechercher un effet (glitch, bulle, titre...)" autocomplete="off">
-    <div class="target" id="target" title="Où l'effet va s'appliquer">Cible : tête de lecture de la compo active</div>
-  </section>
+  <!-- reglages partages : ranges ici, affiches dans la fenetre de l'effet seulement quand l'effet s'en sert -->
+  <div id="fstore" hidden>
+    <div class="fld" data-f="text"><label class="flab" for="fText">Texte <small>1 ligne = 1 élément</small></label>
+      <textarea id="fText" data-k="text" rows="3" placeholder="Ex. Niro: GG !">On va le finir ce jeu !
+Nan....</textarea></div>
+    <div class="fld" data-f="font"><label class="flab" for="fFont">Police <small>vide = celle de l'effet</small></label>
+      <input type="text" id="fFont" data-k="font" list="vcFonts" placeholder="Auto" title="Clique et choisis, ou tape un nom PostScript"><datalist id="vcFonts"><option value="Montserrat-Black">Titres</option><option value="Montserrat-BlackItalic">Titres penchés</option><option value="Montserrat-ExtraBold">Libellés</option><option value="LilitaOne">Sous-titres Numiss</option><option value="Fredoka-Bold">Logo arrondi</option><option value="PixelifySans-Bold">Pixel</option><option value="PressStart2P-Regular">Pixel arcade</option><option value="MPLUS1p-Black">Japonais / Smash</option><option value="CinzelRoman-Black">Titre épique</option><option value="Bevan-Regular">Nom de perso</option><option value="FiraSans-Regular">Narration BD</option></datalist></div>
+    <div class="fld half" data-f="dur"><label class="flab" for="fDur">Durée</label><span class="unit"><input type="number" id="fDur" data-k="dur" value="1.5" step="0.1" min="0.1"><i>s</i></span></div>
+    <div class="fld half" data-f="tdur"><label class="flab" for="fTdur">Transition</label><span class="unit"><input type="number" id="fTdur" data-k="tdur" value="0.25" step="0.05" min="0.05"><i>s</i></span></div>
+    <div class="fld" data-f="sfx"><label class="check" title="Pose un son des Assets trash sous l'effet : pop, whoosh, titre, bip"><input type="checkbox" data-k="sfxauto"> Bruitage auto (sons Assets trash)</label></div>
+    <!-- sous-titres -->
+    <div class="fld half" data-f="style"><label class="flab">Style</label><select data-k="style"><option value="gras">Gras contour</option><option value="boite">Boîte couleur</option><option value="pixel">Pixel</option><option value="propre">Propre</option><option value="reaction">Réaction (italique)</option></select></div>
+    <div class="fld half" data-f="anim"><label class="flab">Animation</label><select data-k="anim"><option value="pop">Pop</option><option value="glisse">Glisse</option><option value="motamot">Mot à mot</option><option value="machine">Machine à écrire</option></select></div>
+    <div class="fld half" data-f="ypct"><label class="flab">Hauteur %</label><input type="text" data-k="ypct" value="auto"></div>
+    <div class="fld half" data-f="wps"><label class="flab">Mots / s</label><input type="number" data-k="wps" value="5" min="1" step="1"></div>
+    <div class="fld" data-f="keys"><label class="flab">Mots clés <small>en couleur Accent</small></label><input type="text" data-k="keys" placeholder="ex. jeu, finir"></div>
+    <div class="fld" data-f="speakers"><label class="flab">Personnes <small>« 2: texte » ou « Nom: texte »</small></label>
+      <div class="sp"><input type="text" data-k="sp0n" value="Personne 1"><input type="color" data-k="sp0c" value="#1f1f73"></div>
+      <div class="sp"><input type="text" data-k="sp1n" value="Personne 2"><input type="color" data-k="sp1c" value="#59141f"></div>
+      <div class="sp"><input type="text" data-k="sp2n" value="Personne 3"><input type="color" data-k="sp2c" value="#7a2bff"></div>
+      <div class="sp"><input type="text" data-k="sp3n" value="Personne 4"><input type="color" data-k="sp3c" value="#1a8c59"></div></div>
+    <!-- options par famille -->
+    <div class="fld half" data-f="dir"><label class="flab">Direction</label><select data-k="dir"><option>Bas</option><option>Haut</option><option>Gauche</option><option>Droite</option></select></div>
+    <div class="fld half" data-f="tdir"><label class="flab">Direction</label><select data-k="tdir"><option>Droite</option><option>Gauche</option><option>Bas</option><option>Haut</option></select></div>
+    <div class="fld half" data-f="flashkind"><label class="flab">Flash</label><select data-k="flashkind"><option>Blanc</option><option>Couleur</option><option>Double</option><option>Noir (fondu)</option><option>Bloom (lumiere)</option></select></div>
+    <div class="fld" data-f="kind"><label class="flab">Look</label><select data-k="kind"><option>N&amp;B</option><option>Flashback sepia</option><option>Cine (teal &amp; orange)</option><option>Chaud</option><option>Froid / nuit</option><option>Reve (couleur)</option><option>Dramatique (couleur)</option><option>VHS</option><option>Film vintage</option><option>Seuil meme (N&amp;B dur)</option><option>Deep fried (meme)</option></select></div>
+    <div class="fld" data-f="wtitle"><label class="flab">Titre de la fenêtre</label><input type="text" data-k="wtitle" value="cam.exe"></div>
+    <div class="fld half" data-f="gridstyle"><label class="flab">Grille</label><select data-k="gridstyle"><option value="plein">Plein écran (2 à 4)</option><option value="appel">Appel vidéo (2 à 6)</option></select></div>
+    <div class="fld half" data-f="corner"><label class="flab">Coin</label><select data-k="corner"><option>Haut droite</option><option>Haut gauche</option><option>Bas droite</option><option>Bas gauche</option></select></div>
+    <div class="fld" data-f="arrowstyle"><label class="flab">Flèche</label><select data-k="arrowstyle"><option value="dessinee">Dessinée (Accent)</option><option value="etiquette">Avec étiquette (ligne 1)</option></select></div>
+    <div class="fld" data-f="shift"><label class="check"><input type="checkbox" data-k="shift" checked> Décaler la suite du clip</label></div>
+    <div class="fld half" data-f="chatgap"><label class="flab">Écart</label><span class="unit"><input type="number" data-k="chatgap" value="0.9" step="0.1" min="0.1"><i>s</i></span></div>
+    <div class="fld half" data-f="chatwrap"><label class="flab">Car. / ligne</label><input type="number" data-k="chatwrap" value="32" min="10" step="1"></div>
+    <div class="fld half" data-f="bubble"><label class="check"><input type="checkbox" data-k="bubble" checked> Bulles</label></div>
+    <div class="fld half" data-f="badge"><label class="check"><input type="checkbox" data-k="badge" checked> Badges</label></div>
+  </div>
 
   <main id="lib">
-    <section class="strip" id="favBox" hidden><h3>&#9733; Favoris</h3><div class="cards" id="favCards"></div></section>
-    <section class="strip" id="recBox" hidden><h3>R&eacute;cents</h3><div class="cards" id="recCards"></div></section>
+    <section class="strip" id="favBox" hidden><h3 class="label">&#9733; Favoris</h3><div class="cards" id="favCards"></div></section>
+    <section class="strip" id="recBox" hidden><h3 class="label">R&eacute;cents</h3><div class="cards" id="recCards"></div></section>
     <p class="hint none" id="noRes" hidden>Aucun effet ne correspond.</p>
 
-    <!-- chaque categorie : <details data-cat> ; les cartes sont generees par main.js (catalogue FX) ; les options restent ici -->
-    <details class="cat" data-cat="texte"><summary>Texte &amp; sous-titres<span class="n"></span></summary>
-      <details class="adv"><summary>Réglages des sous-titres</summary>
-        <div class="row">
-          <label>Style <select data-k="style"><option value="gras">Gras contour</option><option value="boite">Boîte couleur</option><option value="pixel">Pixel</option><option value="propre">Propre</option><option value="reaction">Réaction (italique)</option></select></label>
-          <label>Anim <select data-k="anim"><option value="pop">Pop</option><option value="glisse">Glisse</option><option value="motamot">Mot à mot</option><option value="machine">Machine à écrire</option></select></label>
-        </div>
-        <div class="row">
-          <label>Hauteur % <input type="text" data-k="ypct" value="auto" size="4"></label>
-          <label>Mots/s <input type="number" data-k="wps" value="5" min="1" step="1"></label>
-        </div>
-        <label class="full">Mots clés (couleur Accent) <input type="text" data-k="keys" placeholder="ex. jeu, finir"></label>
-        <fieldset><legend>Personnes : "2: texte" ou "Nom: texte"</legend>
-          <div class="sp"><input type="text" data-k="sp0n" value="Personne 1"><input type="color" data-k="sp0c" value="#1f1f73"></div>
-          <div class="sp"><input type="text" data-k="sp1n" value="Personne 2"><input type="color" data-k="sp1c" value="#59141f"></div>
-          <div class="sp"><input type="text" data-k="sp2n" value="Personne 3"><input type="color" data-k="sp2c" value="#7a2bff"></div>
-          <div class="sp"><input type="text" data-k="sp3n" value="Personne 4"><input type="color" data-k="sp3c" value="#1a8c59"></div>
-        </fieldset>
-      </details>
-      <div class="cards"></div>
-    </details>
-
-    <details class="cat" data-cat="calque"><summary>Animer un calque<span class="n"></span></summary>
-      <details class="adv"><summary>Réglages</summary>
-        <label class="full">Direction (Glisser) <select data-k="dir"><option>Bas</option><option>Haut</option><option>Gauche</option><option>Droite</option></select></label>
-      </details>
-      <div class="cards"></div>
-    </details>
-
+    <!-- chaque categorie : <details data-cat> ; les cartes sont generees par main.js (catalogue FX) -->
+    <details class="cat" data-cat="texte"><summary>Texte &amp; sous-titres<span class="n"></span></summary><div class="cards"></div></details>
+    <details class="cat" data-cat="calque"><summary>Animer un calque<span class="n"></span></summary><div class="cards"></div></details>
     <details class="cat" data-cat="trans"><summary>Transitions<span class="n"></span></summary>
-      <details class="adv"><summary>Réglages</summary>
-        <div class="row">
-          <label>Direction <select data-k="tdir"><option>Droite</option><option>Gauche</option><option>Bas</option><option>Haut</option></select></label>
-          <label class="grow">Flash <select data-k="flashkind"><option>Blanc</option><option>Couleur</option><option>Double</option><option>Noir (fondu)</option><option>Bloom (lumiere)</option></select></label>
-        </div>
-        <p class="hint">Place la tête de lecture sur la coupe. Durée = champ Transition (0,25 s = coupe nerveuse, comme les références).</p>
-      </details>
-      <div class="cards"></div>
-    </details>
-
-    <details class="cat" data-cat="fonds"><summary>Fonds &amp; looks<span class="n"></span></summary>
-      <details class="adv"><summary>Réglages</summary>
-        <label class="full">Look <select data-k="kind">
-          <option>N&amp;B</option><option>Flashback sepia</option><option>Cine (teal &amp; orange)</option><option>Chaud</option><option>Froid / nuit</option>
-          <option>Reve (couleur)</option><option>Dramatique (couleur)</option><option>VHS</option><option>Film vintage</option>
-          <option>Seuil meme (N&amp;B dur)</option><option>Deep fried (meme)</option></select></label>
-      </details>
-      <div class="cards"></div>
-    </details>
-
-    <details class="cat" data-cat="cadres"><summary>Cadres &amp; mises en page<span class="n"></span></summary>
-      <details class="adv"><summary>Réglages</summary>
-        <label class="full">Titre fenêtre <input type="text" data-k="wtitle" value="cam.exe"></label>
-        <div class="row">
-          <label class="grow">Grille <select data-k="gridstyle"><option value="plein">Plein écran (2 à 4)</option><option value="appel">Appel vidéo (2 à 6)</option></select></label>
-          <label class="grow">Incrustation <select data-k="corner"><option>Haut droite</option><option>Haut gauche</option><option>Bas droite</option><option>Bas gauche</option></select></label>
-        </div>
-      </details>
-      <div class="cards"></div>
-    </details>
-
-    <details class="cat" data-cat="react"><summary>Réactions, manga &amp; annotations<span class="n"></span></summary>
-      <details class="adv"><summary>Réglages</summary>
-        <label class="full">Flèche <select data-k="arrowstyle"><option value="dessinee">Dessinée (Accent)</option><option value="etiquette">Avec étiquette (ligne 1)</option></select></label>
-        <label class="check"><input type="checkbox" data-k="shift" checked> Arrêt sur image : décaler la suite du clip</label>
-      </details>
-      <div class="cards"></div>
-    </details>
-
-    <details class="cat" data-cat="jeux"><summary>Jeux vidéo<span class="n"></span></summary>
-      <div class="cards"></div>
-    </details>
-
+      <p class="hint">Place la tête de lecture sur la coupe.</p><div class="cards"></div></details>
+    <details class="cat" data-cat="fonds"><summary>Fonds &amp; looks<span class="n"></span></summary><div class="cards"></div></details>
+    <details class="cat" data-cat="cadres"><summary>Cadres &amp; mises en page<span class="n"></span></summary><div class="cards"></div></details>
+    <details class="cat" data-cat="react"><summary>Réactions, manga &amp; annotations<span class="n"></span></summary><div class="cards"></div></details>
+    <details class="cat" data-cat="jeux"><summary>Jeux vidéo<span class="n"></span></summary><div class="cards"></div></details>
     <details class="cat" data-cat="sk"><summary>Effets SK (zooms, secousses)<span class="n"></span></summary>
-      <p class="hint">Recréés d'après le projet SK : images clés sur le calque sélectionné, à la tête de lecture (modifiables ensuite).</p>
-      <div class="cards"></div>
-    </details>
-
-    <details class="cat" data-cat="stream"><summary>Stream &amp; réseaux<span class="n"></span></summary>
-      <details class="adv"><summary>Réglages du chat</summary>
-        <div class="row">
-          <label>Écart <input type="number" data-k="chatgap" value="0.9" step="0.1" min="0.1"> s</label>
-          <label>Car./ligne <input type="number" data-k="chatwrap" value="32" min="10" step="1"></label>
-        </div>
-        <div class="row">
-          <label class="check"><input type="checkbox" data-k="bubble" checked> Bulles</label>
-          <label class="check"><input type="checkbox" data-k="badge" checked> Badges</label>
-        </div>
-      </details>
-      <div class="cards"></div>
-    </details>
-
+      <p class="hint">Images clés sur le calque sélectionné, à la tête de lecture (modifiables ensuite).</p><div class="cards"></div></details>
+    <details class="cat" data-cat="stream"><summary>Stream &amp; réseaux<span class="n"></span></summary><div class="cards"></div></details>
     <details class="cat" data-cat="trash"><summary>Pack Trash<span class="n"></span></summary>
-      <p class="hint">Valeurs reprises de tes presets TrashEssentiel / Chibi. Sélectionne le calque, tête de lecture au début du mouvement.</p>
-      <div class="cards"></div>
-    </details>
-
-    <details class="cat" data-cat="doc"><summary>Documentaire<span class="n"></span></summary>
-      <p class="hint">Inspiré des vidéos Mario : frise, écran, post, citation, comparaison, speedrun… Texte : 1 ligne = 1 élément.</p>
-      <div class="cards"></div>
-    </details>
-
-
+      <p class="hint">Valeurs de tes presets TrashEssentiel / Chibi. Sélectionne le calque, tête de lecture au début du mouvement.</p><div class="cards"></div></details>
+    <details class="cat" data-cat="doc"><summary>Documentaire<span class="n"></span></summary><div class="cards"></div></details>
     <details class="cat" data-cat="c7app"><summary>Apparitions (tes presets)<span class="n"></span></summary>
-      <p class="hint">Woggle, basic, pop, squish Tahaa, slides Finzar, 3D, MMVA. Sélectionne le calque, tête de lecture au début du mouvement.</p>
-      <div class="cards"></div>
-    </details>
-
-    <details class="cat" data-cat="c7sec"><summary>Secousses &amp; caméra<span class="n"></span></summary>
-      <p class="hint">« Secousse caméra… » et « Coin Finzar… » ouvrent une fenêtre dans After Effects (type, intensité, durée).</p>
-      <div class="cards"></div>
-    </details>
-
+      <p class="hint">Sélectionne le calque, tête de lecture au début du mouvement.</p><div class="cards"></div></details>
+    <details class="cat" data-cat="c7sec"><summary>Secousses &amp; caméra<span class="n"></span></summary><div class="cards"></div></details>
     <details class="cat" data-cat="c7txt"><summary>Textes animés<span class="n"></span></summary>
-      <p class="hint">Sélectionne un calque de texte : l'animation s'applique à lui. Compte à rebours : fenêtre (durée, format, fin).</p>
-      <div class="cards"></div>
-    </details>
-
-    <details class="cat" data-cat="c7tr"><summary>Transitions &amp; cadres 90 %<span class="n"></span></summary>
-      <p class="hint">Transitions : tête de lecture sur la coupe, durée = champ Transition. Cadres : sélectionne la vidéo.</p>
-      <div class="cards"></div>
-    </details>
-
-    <details class="cat" data-cat="c7vis"><summary>Visuels, Good / Bad &amp; CTA<span class="n"></span></summary>
-      <p class="hint">Boutons rapides (effet rouge, lumière, ombre, Omori, shine, effets Finzar). Carte CTA : fenêtre pour ta photo, ton nom, tes abonnés.</p>
-      <div class="cards"></div>
-    </details>
-
+      <p class="hint">Sélectionne un calque de texte : l'animation s'applique à lui.</p><div class="cards"></div></details>
+    <details class="cat" data-cat="c7tr"><summary>Transitions &amp; cadres 90 %<span class="n"></span></summary><div class="cards"></div></details>
+    <details class="cat" data-cat="c7vis"><summary>Visuels, Good / Bad &amp; CTA<span class="n"></span></summary><div class="cards"></div></details>
     <details class="cat" data-cat="numiss"><summary>Effets Numiss<span class="n"></span></summary>
-      <p class="hint">D'après ses showreels et timelapses. Les visuels viennent de 2 - Bibliotheque\Assets Numiss (tes fonds, PNG et vidéos).</p>
-      <div class="cards"></div>
-    </details>
-
+      <p class="hint">Les visuels viennent de 2 - Bibliotheque\Assets Numiss (tes fonds, PNG et vidéos).</p><div class="cards"></div></details>
     <details class="cat" data-cat="briques"><summary>Briques (effets décomposés)<span class="n"></span></summary>
-      <p class="hint">Chaque effet Numiss coché, découpé en morceaux simples à combiner (zoom, flou, flash, volet, néon…).</p>
-      <div class="cards"></div>
-    </details>
+      <p class="hint">Chaque effet Numiss coché, découpé en morceaux simples à combiner.</p><div class="cards"></div></details>
 
     <!-- outils a formulaire (inchanges) -->
     <details class="cat form" data-cat="rpg"><summary>Jeu rétro (RPG)<span class="n"></span></summary>
@@ -355,7 +270,30 @@ Nan....</textarea>
       </div>
     </details>
   </main>
+
+  <!-- fenetre de reglages d'un effet (s'ouvre au clic sur une carte) -->
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shName" hidden>
+    <header class="sh-top">
+      <button class="ico" id="shBack" title="Retour (Échap)" aria-label="Retour">&#8592;</button>
+      <div class="sh-title"><b id="shName"></b><small id="shCat"></small></div>
+      <button class="ico star2" id="shFav" title="Favori" aria-label="Favori">&#9733;</button>
+    </header>
+    <div class="sh-body" id="shBody">
+      <div class="sh-media" id="shMedia"></div>
+      <div class="sh-main">
+        <p class="sh-tip" id="shTip"></p>
+        <div class="sh-target" id="shTarget"></div>
+        <div class="sh-vars" id="shVars"></div>
+        <div id="shFields"></div>
+      </div>
+    </div>
+    <footer class="sh-foot">
+      <button id="shCancel">Retour</button>
+      <button class="main" id="shApply">Appliquer</button>
+    </footer>
+  </section>
 </div>
+
 
 <!-- ======================================================= PREMIERE PRO -->
 <div id="pp" hidden>
@@ -398,6 +336,7 @@ Nan....</textarea>
 <div id="nohost" hidden class="pane on"><p class="hint">Ouvre ce panneau dans After Effects ou Premiere Pro.</p></div>
 <div id="toast"></div>
 </div>
+<script src="fxmeta.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

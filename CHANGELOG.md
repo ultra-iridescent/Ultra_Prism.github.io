@@ -1,5 +1,12 @@
 # Violet Cypher - historique des versions
 
+## 6.6 - 05/12/2026
+- Nouvelle interface (inspiree de ton portfolio) : fond sombre violet, accent lavande, coins arrondis, titres Fraunces, animations douces (cartes qui montent au survol, apparitions, fenetres qui glissent), barre de defilement fine.
+- Clic sur un effet = sa fenetre de reglages dans le panneau : apercu en grand, aide, cible (compo / calques), variantes en boutons, et seulement les reglages que l'effet utilise vraiment (texte, couleurs + palettes rapides, police, sous-titres, options, duree / transition, bruitage), plus ses reglages a lui (images, positions, couleurs...). "Appliquer" (ou Entree) cree l'effet, Echap = retour.
+- Le bouton rond sur une carte applique l'effet tout de suite, avec les reglages actuels.
+- Plus de zone de texte / duree / police toujours affichee en haut.
+- Barre du haut compacte : logo + recherche + palette + preréglages sur une seule ligne ; elle se cache quand tu descends et revient quand tu remontes. Palette et preréglages s'ouvrent par-dessus la liste. S'adapte aux panneaux tres etroits (250 px) comme au plein ecran (cartes plus grandes, fenetre de reglages sur 2 colonnes).
+
 ## 6.5 - 05/12/2026
 - Fenetres revues :
   - Depuis l'extension, plus aucune fenetre After Effects ne s'ouvre (c'est elle qui figeait / faisait planter AE). Les reglages s'affichent dans le panneau lui-meme, puis l'effet se cree quand tu cliques sur "Creer" (Echap ou clic a cote = annuler).

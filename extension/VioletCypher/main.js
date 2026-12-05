@@ -1,4 +1,4 @@
-/* Violet Cypher 5.6 - panneau HTML (CEP) pour After Effects et Premiere Pro : bibliotheque d'effets (recherche, favoris, recents, apercus), palette, preréglages */
+/* Violet Cypher 6.6 - panneau HTML (CEP) pour After Effects et Premiere Pro : bibliotheque d'effets (recherche, favoris, recents, apercus), palette, preréglages */
 (function () {
   "use strict";
   var cep = window.__adobe_cep__;
@@ -54,6 +54,7 @@
       var el = $('[data-k="' + k + '"]', root);
       if (el) document.documentElement.style.setProperty("--" + k, el.value);
     });
+    if (root && root.id === "ae") syncMirrors();
   }
   function hex2rgb(h) {
     h = h.replace("#", "");
@@ -492,8 +493,8 @@
   function getList(k) { try { return JSON.parse(load(k) || "[]"); } catch (e) { return []; } }
   function setList(k, a) { store(k, JSON.stringify(a)); }
 
-  // ------------------------------------------------------------ v6.5 : FORMULAIRES (remplacent les fenetres After Effects, qui figeaient AE)
-  // Le moteur renvoie { ask: { id, title, intro, fields } } ; on affiche le formulaire ici puis on relance l'effet avec opts.
+  // ------------------------------------------------------------ v6.5 : champs des fenetres du moteur (plus jamais de fenetre After Effects : elles figeaient AE)
+  // Le moteur renvoie { ask: { id, title, intro, fields } } ; on affiche les champs dans le panneau puis on relance l'effet avec opts.
   function askFiles(multi, title) {
     try {
       var r = window.cep.fs.showOpenDialogEx(!!multi, false, title || "Choisis une image", "", ["png", "jpg", "jpeg", "psd", "gif", "tif", "tiff", "bmp", "webp", "mp4", "mov"]);
@@ -501,140 +502,142 @@
     } catch (e) { return []; }
   }
   function baseName(p) { return String(p).replace(/\\/g, "/").split("/").pop(); }
-  function openAsk(ask, done) {
-    var old = $("#askBox"); if (old) old.remove();
-    var box = document.createElement("div"); box.id = "askBox"; box.className = "askbox"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", ask.title);
-    var card = document.createElement("form"); card.className = "askcard"; box.appendChild(card);
-    var h = document.createElement("h3"); h.textContent = ask.title; card.appendChild(h);
-    if (ask.intro) { var p0 = document.createElement("p"); p0.className = "hint"; p0.textContent = ask.intro; card.appendChild(p0); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+  function btn(txt, title, fn, cls) { var b = el("button", cls, txt); b.type = "button"; if (title) b.title = title; if (fn) b.addEventListener("click", fn); return b; }
+  var askN = 0;
+  // construit les champs dans container ; renvoie { cle: lecteur }
+  function askFields(container, fields) {
     var getters = {};
-    ask.fields.forEach(function (f, i) {
-      var row = document.createElement("div"); row.className = "askrow" + (f.t === "list" || f.t === "check" ? " wide" : ""); var id = "ask_" + i;
+    fields.forEach(function (f) {
+      var id = "ask_" + (++askN), half = /^(num|color|pos|check)$/.test(f.t) || (f.t === "select" && (f.o || []).length < 7);
+      var row = el("div", "askrow" + (half ? " half" : ""));
       if (f.t === "check") {
-        var lb = document.createElement("label"); lb.className = "askcheck"; var cb = document.createElement("input"); cb.type = "checkbox"; cb.id = id; cb.checked = !!f.d;
-        lb.appendChild(cb); lb.appendChild(document.createTextNode(" " + f.l)); row.appendChild(lb); getters[f.k] = function () { return cb.checked; };
+        var lb = el("label", "askcheck"), cb = el("input"); cb.type = "checkbox"; cb.id = id; cb.checked = !!f.d;
+        lb.appendChild(cb); lb.appendChild(document.createTextNode(f.l)); row.appendChild(lb); getters[f.k] = function () { return cb.checked; };
       } else if (f.t === "list") {
-        var rows = [], title = document.createElement("div"); title.className = "asklab"; title.textContent = f.l; row.appendChild(title);
-        var sel = null;
-        if (f.sel > 0) { var ls = document.createElement("label"); ls.className = "askcheck"; sel = document.createElement("input"); sel.type = "checkbox"; sel.checked = true; ls.appendChild(sel); ls.appendChild(document.createTextNode(" Inclure les " + f.sel + " calque(s) sélectionné(s) en premier")); row.appendChild(ls); }
-        var list = document.createElement("div"); list.className = "asklist"; row.appendChild(list);
+        var rows = [], sel = null;
+        row.appendChild(el("div", "asklab", f.l));
+        if (f.sel > 0) { var ls = el("label", "askcheck"); sel = el("input"); sel.type = "checkbox"; sel.checked = true; ls.appendChild(sel); ls.appendChild(document.createTextNode("Inclure les " + f.sel + " calque(s) sélectionné(s) en premier")); row.appendChild(ls); }
+        var list = el("div", "asklist"); row.appendChild(list);
         var paint = function () {
           list.innerHTML = "";
-          if (!rows.length) { var e = document.createElement("p"); e.className = "hint"; e.textContent = "Aucun objet pour l'instant : ajoute des images ci-dessous."; list.appendChild(e); }
+          if (!rows.length) list.appendChild(el("p", "hint", "Aucun objet pour l'instant : ajoute des images ci-dessous."));
           rows.forEach(function (r, j) {
-            var it = document.createElement("div"); it.className = "askitem";
-            var nm = document.createElement("input"); nm.type = "text"; nm.value = r.name; nm.setAttribute("aria-label", "Nom " + (j + 1)); nm.addEventListener("input", function () { r.name = nm.value; });
-            var fl = document.createElement("button"); fl.type = "button"; fl.className = "askfile"; fl.textContent = r.path ? baseName(r.path) : "Image…"; fl.title = r.path || "Choisir une image";
-            fl.addEventListener("click", function () { var a = askFiles(false, "Image pour " + (r.name || "l'objet")); if (a.length) { r.path = a[0]; paint(); } });
-            var up = document.createElement("button"); up.type = "button"; up.textContent = "↑"; up.title = "Monter"; up.addEventListener("click", function () { if (j > 0) { rows.splice(j - 1, 0, rows.splice(j, 1)[0]); paint(); } });
-            var dn = document.createElement("button"); dn.type = "button"; dn.textContent = "↓"; dn.title = "Descendre"; dn.addEventListener("click", function () { if (j < rows.length - 1) { rows.splice(j + 1, 0, rows.splice(j, 1)[0]); paint(); } });
-            var rm = document.createElement("button"); rm.type = "button"; rm.textContent = "✕"; rm.title = "Retirer"; rm.addEventListener("click", function () { rows.splice(j, 1); paint(); });
-            it.append(nm, fl, up, dn, rm); list.appendChild(it);
+            var it = el("div", "askitem"), nm = el("input"); nm.type = "text"; nm.value = r.name; nm.setAttribute("aria-label", "Nom " + (j + 1)); nm.addEventListener("input", function () { r.name = nm.value; });
+            var fl = btn(r.path ? baseName(r.path) : "Image…", r.path || "Choisir une image", function () { var a = askFiles(false, "Image pour " + (r.name || "l'objet")); if (a.length) { r.path = a[0]; paint(); } }, "askfile");
+            it.append(nm, fl,
+              btn("↑", "Monter", function () { if (j > 0) { rows.splice(j - 1, 0, rows.splice(j, 1)[0]); paint(); } }),
+              btn("↓", "Descendre", function () { if (j < rows.length - 1) { rows.splice(j + 1, 0, rows.splice(j, 1)[0]); paint(); } }),
+              btn("✕", "Retirer", function () { rows.splice(j, 1); paint(); }));
+            list.appendChild(it);
           });
         };
-        var bar = document.createElement("div"); bar.className = "row";
-        var add = document.createElement("button"); add.type = "button"; add.textContent = "Ajouter des images…"; add.addEventListener("click", function () { askFiles(true, "Choisis une ou plusieurs images").forEach(function (pth) { rows.push({ name: baseName(pth).replace(/\.[^.]+$/, ""), path: pth }); }); paint(); });
-        var emp = document.createElement("button"); emp.type = "button"; emp.textContent = f.empty || "Ajouter sans image"; emp.addEventListener("click", function () { rows.push({ name: "Objet " + (rows.length + 1), path: "" }); paint(); });
-        bar.append(add, emp); row.appendChild(bar); paint();
+        var bar = el("div", "row");
+        bar.append(btn("+ Images…", "Ajouter une ou plusieurs images", function () { askFiles(true, "Choisis une ou plusieurs images").forEach(function (pth) { rows.push({ name: baseName(pth).replace(/\.[^.]+$/, ""), path: pth }); }); paint(); }),
+          btn(f.empty || "+ Sans image", "", function () { rows.push({ name: "Objet " + (rows.length + 1), path: "" }); paint(); }));
+        row.appendChild(bar); paint();
         getters[f.k] = function () { return rows.map(function (r) { return { name: r.name, path: r.path || "" }; }); };
         if (sel) getters[f.k + "_sel"] = function () { return sel.checked; };
       } else {
-        var l = document.createElement("label"); l.className = "asklab"; l.htmlFor = id; l.textContent = f.l; row.appendChild(l);
-        var el;
+        var l = el("label", "asklab", f.l); l.htmlFor = id; row.appendChild(l);
+        var e;
         if (f.t === "select" || f.t === "font" || f.t === "pos") {
-          el = document.createElement("select"); el.id = id;
-          (f.o || []).forEach(function (op, k) { var o = document.createElement("option"); o.value = f.t === "font" ? op : String(k); o.textContent = op; el.appendChild(o); });
-          el.value = f.t === "font" ? String(f.d) : String(f.d || 0);
-          getters[f.k] = function () { return f.t === "font" ? el.value : parseInt(el.value, 10); };
+          e = el("select"); e.id = id;
+          (f.o || []).forEach(function (op, k) { var o = el("option", "", op); o.value = f.t === "font" ? op : String(k); e.appendChild(o); });
+          e.value = f.t === "font" ? String(f.d) : String(f.d || 0);
+          getters[f.k] = function () { return f.t === "font" ? e.value : parseInt(e.value, 10); };
         } else if (f.t === "color") {
-          el = document.createElement("input"); el.type = "color"; el.id = id; el.value = /^#[0-9a-f]{6}$/i.test(f.d) ? f.d : "#ffffff";
-          getters[f.k] = function () { return el.value; };
+          e = el("input"); e.type = "color"; e.id = id; e.value = /^#[0-9a-f]{6}$/i.test(f.d) ? f.d : "#ffffff";
+          getters[f.k] = function () { return e.value; };
         } else if (f.t === "file") {
-          el = document.createElement("div"); el.className = "row"; var path = f.d || "";
-          var bt = document.createElement("button"); bt.type = "button"; bt.id = id; var cl = document.createElement("button"); cl.type = "button"; cl.textContent = "✕"; cl.title = "Aucune image";
+          e = el("div", "row"); var path = f.d || "";
+          var bt = btn("", "", function () { var a = askFiles(false, f.l); if (a.length) { path = a[0]; upd(); } }); bt.id = id;
           var upd = function () { bt.textContent = path ? baseName(path) : "Choisir une image…"; bt.title = path || ""; };
-          bt.addEventListener("click", function () { var a = askFiles(false, f.l); if (a.length) { path = a[0]; upd(); } });
-          cl.addEventListener("click", function () { path = ""; upd(); }); upd(); el.append(bt, cl);
+          e.append(bt, btn("✕", "Aucune image", function () { path = ""; upd(); })); upd();
           getters[f.k] = function () { return path; };
         } else {
-          el = document.createElement("input"); el.type = f.t === "num" ? "number" : "text"; el.id = id; el.value = f.d === undefined || f.d === null ? "" : f.d; if (f.t === "num") el.step = "any";
-          getters[f.k] = function () { return f.t === "num" ? parseFloat(el.value) : el.value; };
+          e = el("input"); e.type = f.t === "num" ? "number" : "text"; e.id = id; e.value = f.d === undefined || f.d === null ? "" : f.d; if (f.t === "num") e.step = "any";
+          getters[f.k] = function () { return f.t === "num" ? parseFloat(e.value) : e.value; };
         }
-        if (f.h) el.title = f.h;
-        row.appendChild(el);
+        if (f.h) e.title = f.h;
+        row.appendChild(e);
       }
-      card.appendChild(row);
+      container.appendChild(row);
     });
-    var acts = document.createElement("div"); acts.className = "row askacts";
-    var cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Annuler";
-    var ok = document.createElement("button"); ok.type = "submit"; ok.className = "main"; ok.textContent = "Créer";
-    acts.append(cancel, ok); card.appendChild(acts);
+    return getters;
+  }
+  function readGetters(g) { var v = {}; for (var k in g) v[k] = g[k](); return v; }
+  // fenetre modale de secours (boutons des formulaires)
+  function openAsk(ask, done) {
+    var old = $("#askBox"); if (old) old.remove();
+    var box = el("div", "askbox"); box.id = "askBox"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", ask.title);
+    var card = el("form", "askcard"); box.appendChild(card);
+    card.appendChild(el("h3", "", ask.title));
+    if (ask.intro) card.appendChild(el("p", "hint", ask.intro));
+    var getters = askFields(card, ask.fields);
+    var acts = el("div", "askacts"), ok = el("button", "main", "Créer"); ok.type = "submit";
     var close = function () { box.remove(); document.removeEventListener("keydown", onKey); };
     var onKey = function (e) { if (e.key === "Escape") close(); };
+    acts.append(btn("Annuler", "", close), ok); card.appendChild(acts);
     document.addEventListener("keydown", onKey);
-    cancel.addEventListener("click", close);
     box.addEventListener("click", function (e) { if (e.target === box) close(); });
-    card.addEventListener("submit", function (e) { e.preventDefault(); var v = {}; for (var k in getters) v[k] = getters[k](); close(); done(v); });
+    card.addEventListener("submit", function (e) { e.preventDefault(); var v = readGetters(getters); close(); done(v); });
     document.body.appendChild(box);
     var first = card.querySelector("input, select, button"); if (first) first.focus();
   }
-  function runAct(act, extra, label, btn) {
+  function runAct(act, extra, label, b, done) {
     var p = gather(extra);
-    if (btn) btn.classList.add("busy");
+    if (b) b.classList.add("busy");
     evalScript("MKX_run(" + JSON.stringify(act) + "," + JSON.stringify(JSON.stringify(p)) + ")", function (r) {
-      if (btn) btn.classList.remove("busy");
+      if (b) b.classList.remove("busy");
       var res = parse(r);
-      if (res.ask) { openAsk(res.ask, function (v) { var e2 = {}; for (var k in (extra || {})) e2[k] = extra[k]; e2.opts = v; runAct(act, e2, label, btn); }); return; }
+      if (res.ask) {
+        if (S.f && S.act === act) { showAsk(res.ask); toast("Règle l'effet puis clique sur Appliquer."); }
+        else openAsk(res.ask, function (v) { var e2 = {}; for (var k in (extra || {})) e2[k] = extra[k]; e2.opts = v; runAct(act, e2, label, b, done); });
+        return;
+      }
       if (res.ok) toast(res.msg || ("OK : " + label + "  (Ctrl+Z pour annuler)"));
       else toast(res.err || "Echec (aucune reponse d'After Effects).", true);
+      if (done) done(res);
       refreshTarget();
     });
   }
+
+  // ------------------------------------------------------------ v6.6 : cartes (clic = fenetre de reglages ; ▶ = appliquer tout de suite)
+  var META = window.VC_META || {};
+  function metaOf(a) { var m = META[a]; return { f: m && m[0] ? m[0].split(" ") : [], ask: !!(m && (m[1] & 1)), sfx: !!(m && (m[1] & 2)), tip: m ? m[2] : "" }; }
+  function varIdx(f) { var vi = parseInt(load("var_" + fxId(f)) || "0", 10); return f.v && vi >= 0 && vi < f.v.length ? vi : 0; }
+  function actOf(f, vi) { return f.v ? f.v[vi].a : f.a; }
+  function argOf(f, vi) { return f.v ? f.v[vi].arg : (f.arg || null); }
+  function labelOf(f, vi) { return f.v ? f.n + " (" + f.v[vi].l + ")" : f.n; }
+  function glyphOf(f) { return f.n.replace(/[^A-Za-z0-9ÀÉÈÊéèêàçÔô!?]/g, " ").trim().split(/\s+/).slice(0, 2).map(function (w) { return /^[0-9]+$/.test(w) ? w : w.charAt(0); }).join("").toUpperCase(); }
+  function thumbOf(f) { return f.img ? "img/fx/" + f.img + ".jpg" : "img/thumbs/" + fxId(f).replace(/[^a-z0-9_]+/gi, "_") + ".png"; }
+  function pushRecent(id) { var rec = getList("recents"), i = rec.indexOf(id); if (i >= 0) rec.splice(i, 1); rec.unshift(id); setList("recents", rec.slice(0, 8)); renderStrips(); }
+  function toggleFav(id) { var fav = getList("favs"), i = fav.indexOf(id); if (i >= 0) fav.splice(i, 1); else fav.unshift(id); setList("favs", fav); renderStrips(); markFavs(); return i < 0; }
   function makeCard(f) {
-    var id = fxId(f), b = document.createElement("button");
-    b.className = "fxcard"; b.dataset.id = id;
-    b.title = f.n + (f.sel ? "  (selectionne d'abord le calque)" : "");
-    var media = document.createElement("span"); media.className = "fxmedia";
-    if (f.css) { var pv = document.createElement("i"); pv.className = "pv pv-" + f.css; media.appendChild(pv); }
+    var id = fxId(f), b = el("button", "fxcard"); b.dataset.id = id;
+    b.title = f.n + " : clic = réglages" + (f.sel ? "  (sélectionne d'abord le calque)" : "");
+    var media = el("span", "fxmedia");
+    if (f.css) { media.appendChild(el("i", "pv pv-" + f.css)); }
     else {
-      var im = document.createElement("img"); im.alt = "";
-      var thumb = "img/thumbs/" + id.replace(/[^a-z0-9_]+/gi, "_") + ".png";
-      im.src = f.img ? "img/fx/" + f.img + ".jpg" : thumb;
+      var im = el("img"); im.alt = ""; im.loading = "lazy"; im.src = thumbOf(f);
       im.onerror = function () { this.remove(); media.classList.add("noimg"); };
       media.appendChild(im);
-      if (f.img) { var v = document.createElement("video"); v.muted = true; v.loop = true; v.setAttribute("playsinline", ""); v.preload = "none"; v.dataset.src = "img/fx/" + f.img + ".webm"; media.appendChild(v); }
-      var gl = document.createElement("span"); gl.className = "glyph"; gl.textContent = f.n.replace(/[^A-Za-z0-9ÀÉÈÊéèêàçÔô!?]/g, " ").trim().split(/\s+/).slice(0, 2).map(function (w) { return /^[0-9]+$/.test(w) ? w : w.charAt(0); }).join("").toUpperCase();
-      media.appendChild(gl);
+      if (f.img) { var v = el("video"); v.muted = true; v.loop = true; v.setAttribute("playsinline", ""); v.preload = "none"; v.dataset.src = "img/fx/" + f.img + ".webm"; media.appendChild(v); }
+      media.appendChild(el("span", "glyph", glyphOf(f)));
     }
-    if (f.sel) { var sb = document.createElement("span"); sb.className = "needsel"; sb.textContent = "calque"; media.appendChild(sb); }
-    var star = document.createElement("span"); star.className = "star"; star.title = "Favori"; star.textContent = "★";
+    if (f.sel) media.appendChild(el("span", "needsel", "calque"));
+    if (f.v) media.appendChild(el("span", "nvar", f.v.length + " variantes"));
+    var q = el("span", "quick", "▶"); q.setAttribute("role", "button"); q.title = "Appliquer tout de suite (réglages actuels)"; media.appendChild(q);
+    var star = el("span", "star", "★"); star.title = "Favori"; star.setAttribute("role", "button");
     if (getList("favs").indexOf(id) >= 0) b.classList.add("fav");
-    var nm = document.createElement("span"); nm.className = "fxname"; nm.textContent = f.n;
-    b.appendChild(media); b.appendChild(nm); b.appendChild(star);
-    var vi = 0;
-    if (f.v) {   // v6.0 : carte personnalisable
-      vi = parseInt(load("var_" + id) || "0", 10); if (!(vi >= 0 && vi < f.v.length)) vi = 0;
-      var vr = document.createElement("span"); vr.className = "fxvar";
-      var pv = document.createElement("span"), lb = document.createElement("span"), nx = document.createElement("span");
-      pv.className = "vbtn"; nx.className = "vbtn"; pv.textContent = "‹"; nx.textContent = "›"; lb.className = "vlab";
-      pv.setAttribute("role", "button"); nx.setAttribute("role", "button"); pv.title = "Variante precedente"; nx.title = "Variante suivante";
-      var upd = function () { lb.textContent = f.v[vi].l + "  " + (vi + 1) + "/" + f.v.length; b.title = f.n + " : " + f.v[vi].l + (f.sel ? "  (selectionne d'abord le calque)" : ""); };
-      var step = function (d) { return function (e) { e.stopPropagation(); e.preventDefault(); vi = (vi + d + f.v.length) % f.v.length; store("var_" + id, String(vi)); upd(); }; };
-      pv.addEventListener("click", step(-1)); nx.addEventListener("click", step(1));
-      vr.appendChild(pv); vr.appendChild(lb); vr.appendChild(nx); b.appendChild(vr); upd();
-    }
-    star.addEventListener("click", function (e) {
-      e.stopPropagation();
-      var fav = getList("favs"), i = fav.indexOf(id);
-      if (i >= 0) fav.splice(i, 1); else fav.unshift(id);
-      setList("favs", fav); renderStrips(); markFavs();
+    b.append(media, el("span", "fxname", f.n), star);
+    star.addEventListener("click", function (e) { e.stopPropagation(); toggleFav(id); });
+    q.addEventListener("click", function (e) {
+      e.stopPropagation(); var vi = varIdx(f);
+      runAct(actOf(f, vi), argOf(f, vi), labelOf(f, vi), b, function (res) { if (res.ok) pushRecent(id); });
     });
-    b.addEventListener("click", function () {
-      var rec = getList("recents"), i = rec.indexOf(id);
-      if (i >= 0) rec.splice(i, 1); rec.unshift(id); setList("recents", rec.slice(0, 8));
-      runAct(f.v ? f.v[vi].a : f.a, f.v ? f.v[vi].arg : (f.arg || null), f.v ? f.n + " (" + f.v[vi].l + ")" : f.n, b);
-      renderStrips();
-    });
+    b.addEventListener("click", function () { openFx(f); });
     var vid = media.querySelector("video");
     if (vid) {
       b.addEventListener("mouseenter", function () {
@@ -644,6 +647,133 @@
       b.addEventListener("mouseleave", function () { b.classList.remove("playing"); try { vid.pause(); vid.currentTime = 0; } catch (e) {} });
     }
     return b;
+  }
+
+  // ------------------------------------------------------------ v6.6 : fenetre de reglages d'un effet (dans le panneau)
+  var S = { f: null, vi: 0, act: "", getters: null, tok: 0, askFields: null };
+  var FGROUPS = [["Texte", ["text"]], ["Couleurs", ["c1", "c2", "acc"]], ["Police", ["font"]],
+    ["Sous-titres", ["style", "anim", "ypct", "wps", "keys", "speakers"]],
+    ["Options", ["dir", "tdir", "flashkind", "kind", "wtitle", "gridstyle", "corner", "arrowstyle", "shift", "chatgap", "chatwrap", "bubble", "badge"]],
+    ["Timing", ["dur", "tdur", "sfx"]]];
+  var COLN = { c1: ["Couleur 1", "fonds, volets"], c2: ["Couleur 2", "motifs, déco"], acc: ["Accent", "textes, contours"] };
+  function catName(c) { var d = $('details.cat[data-cat="' + c + '"] > summary', root); return d ? d.firstChild.textContent.trim() : ""; }
+  function parkFields() { $$("#shFields .fld[data-f]", root).forEach(function (x) { $("#fstore").appendChild(x); }); }
+  function group(title) { var g = el("div", "fgroup"); g.appendChild(el("span", "label", title)); return g; }
+  function colorGroup(keys) {
+    var g = group("Couleurs"), cols = el("div", "cols"); cols.style.flex = "1 1 100%";
+    keys.forEach(function (k) {
+      var src = colIn(k), w = el("label", "colf"), c = el("input"), sp = el("span", "", COLN[k][0]), hx = el("small", "", src.value.toUpperCase());
+      c.type = "color"; c.value = src.value; c.dataset.mirror = k;
+      c.addEventListener("input", function () { src.value = c.value; src.dispatchEvent(new Event("input")); hx.textContent = c.value.toUpperCase(); });
+      c.addEventListener("change", function () { hexSet(k, c.value); });
+      sp.appendChild(hx); w.append(c, sp); cols.appendChild(w);
+    });
+    g.appendChild(cols);
+    var pq = el("div", "palquick");
+    palAll().forEach(function (p) {
+      var b = btn("", "Palette " + p[0], function () { hexSet("c1", p[1], 1); hexSet("c2", p[2], 1); hexSet("acc", p[3], 1); syncMirrors(); toast("Palette " + p[0]); }, "palq");
+      var dots = el("i"); [p[1], p[2], p[3]].forEach(function (h) { var d = el("b"); d.style.background = h; dots.appendChild(d); });
+      b.append(dots, document.createTextNode(p[0])); pq.appendChild(b);
+    });
+    g.appendChild(pq);
+    return g;
+  }
+  function syncMirrors() { $$("[data-mirror]", root).forEach(function (c) { c.value = colIn(c.dataset.mirror).value; var s = c.parentNode.querySelector("small"); if (s) s.textContent = c.value.toUpperCase(); }); }
+  function renderSheet() {
+    var f = S.f, vi = S.vi, a = actOf(f, vi), m = metaOf(a);
+    S.act = a; S.getters = null; S.tok++;
+    parkFields();
+    var box = $("#shFields"); box.innerHTML = "";
+    $("#shTip").textContent = m.tip || (f.sel ? "Sélectionne d'abord le calque dans la timeline, puis applique." : "");
+    // variantes
+    var vb = $("#shVars"); vb.innerHTML = "";
+    if (f.v) f.v.forEach(function (v, i) {
+      vb.appendChild(btn(v.l, "Variante " + (i + 1), function () { S.vi = i; store("var_" + fxId(f), String(i)); renderSheet(); }, "vchip" + (i === vi ? " on" : "")));
+    });
+    // reglages du moteur (fenetre propre a l'effet)
+    if (m.ask && /^v2_/.test(a)) {
+      var g0 = group("Réglages de l'effet"); g0.id = "shAsk"; g0.appendChild(el("div", "skel")); g0.appendChild(el("div", "skel")); box.appendChild(g0);
+      probe(a, argOf(f, vi));
+    }
+    var used = {}; m.f.forEach(function (k) { used[k] = 1; });
+    if (m.sfx) used.sfx = 1;
+    var any = false;
+    FGROUPS.forEach(function (G) {
+      var keys = G[1].filter(function (k) { return used[k]; });
+      if (!keys.length) return;
+      any = true;
+      if (G[0] === "Couleurs") { box.appendChild(colorGroup(keys)); return; }
+      var g = group(G[0]); g.dataset.g = G[0];
+      keys.forEach(function (k) { var fl = $('#fstore .fld[data-f="' + k + '"]', root); if (fl) g.appendChild(fl); });
+      if (keys.length === 1 && g.querySelector(".flab")) g.firstChild.remove();   // un seul champ : son libelle suffit
+      box.appendChild(g);
+    });
+    if (!any && !(m.ask && /^v2_/.test(a))) box.appendChild(el("p", "sh-none", "Rien à régler : l'effet reprend les valeurs de ton preset. Clique sur Appliquer."));
+  }
+  function probe(a, arg) {
+    var tok = S.tok, p = {}; if (arg) for (var k in arg) p[k] = arg[k]; p.probe = 1;
+    evalScript("MKX_run(" + JSON.stringify(a) + "," + JSON.stringify(JSON.stringify(gather(p))) + ")", function (r) {
+      if (tok !== S.tok) return;
+      var res = parse(r), g = $("#shAsk"); if (!g) return;
+      if (res.ask) { showAsk(res.ask); return; }
+      $$(".skel", g).forEach(function (x) { x.remove(); });
+      var msg = res.err || "Réglages indisponibles.";
+      if (/compo/i.test(msg)) msg = "Ouvre une composition (clique dans sa timeline) pour voir les réglages de cet effet.";
+      g.appendChild(el("p", "sh-err", msg));
+      g.appendChild(btn("Réessayer", "", function () { renderSheet(); }));
+    });
+  }
+  function showAsk(ask) {
+    var g = $("#shAsk");
+    if (!g) { g = group("Réglages de l'effet"); g.id = "shAsk"; $("#shFields").insertBefore(g, $("#shFields").firstChild); }
+    g.innerHTML = ""; g.appendChild(el("span", "label", "Réglages de l'effet"));
+    if (ask.intro) g.appendChild(el("p", "hint", ask.intro));
+    S.getters = askFields(g, ask.fields);
+    // le texte / la police de l'effet sont deja dans ses reglages : on retire les doublons
+    var hasT = ask.fields.some(function (x) { return x.t === "text" || x.t === "list"; }), hasF = ask.fields.some(function (x) { return x.t === "font"; });
+    [["text", hasT, "Texte"], ["font", hasF, "Police"]].forEach(function (d) {
+      if (!d[1]) return; var fl = $('#shFields .fld[data-f="' + d[0] + '"]', root); if (!fl) return;
+      var gg = fl.parentNode; $("#fstore").appendChild(fl); if (gg && gg.querySelectorAll(".fld").length === 0) gg.remove();
+    });
+  }
+  function openFx(f) {
+    S.f = f; S.vi = varIdx(f);
+    var sh = $("#sheet"); sh.classList.remove("out"); sh.hidden = false; document.body.classList.add("sheet-on");
+    $("#shName").textContent = f.n; $("#shCat").textContent = catName(f.c) + (f.v ? "  ·  " + f.v.length + " variantes" : "");
+    $("#shFav").classList.toggle("on", getList("favs").indexOf(fxId(f)) >= 0);
+    var md = $("#shMedia"); md.innerHTML = "";
+    if (f.css) { var pv = el("i", "pv pv-" + f.css); pv.style.position = "absolute"; pv.style.left = pv.style.top = "0"; pv.style.width = pv.style.height = "100%"; md.appendChild(pv); }
+    else {
+      md.appendChild(el("span", "glyph", glyphOf(f)));
+      var im = el("img"); im.alt = ""; im.src = thumbOf(f); im.onerror = function () { this.remove(); }; md.appendChild(im);
+      if (f.img) { var v = el("video"); v.muted = true; v.loop = true; v.autoplay = true; v.setAttribute("playsinline", ""); v.src = "img/fx/" + f.img + ".webm"; v.onerror = function () { this.remove(); }; md.appendChild(v); }
+    }
+    renderSheet(); refreshTarget();
+    $("#shBody").scrollTop = 0;
+    setTimeout(function () { $("#shApply").focus(); }, 30);
+  }
+  function closeFx() {
+    if (!S.f) return;
+    S.f = null; S.tok++; var sh = $("#sheet"); document.body.classList.remove("sheet-on");
+    sh.classList.add("out");
+    setTimeout(function () { if (S.f) return; parkFields(); sh.hidden = true; sh.classList.remove("out"); $("#shMedia").innerHTML = ""; $("#shFields").innerHTML = ""; }, 240);
+  }
+  function applyFx() {
+    var f = S.f; if (!f) return;
+    var vi = S.vi, a = actOf(f, vi), arg = argOf(f, vi), extra = {};
+    if (arg) for (var k in arg) extra[k] = arg[k];
+    if (S.getters) extra.opts = readGetters(S.getters);
+    runAct(a, extra, labelOf(f, vi), $("#shApply"), function (res) { if (res.ok) { pushRecent(fxId(f)); closeFx(); } });
+  }
+  function setupSheet() {
+    $("#shBack").addEventListener("click", closeFx);
+    $("#shCancel").addEventListener("click", closeFx);
+    $("#shApply").addEventListener("click", applyFx);
+    $("#shFav").addEventListener("click", function () { if (S.f) this.classList.toggle("on", toggleFav(fxId(S.f))); });
+    $("#sheet").addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { e.preventDefault(); closeFx(); }
+      else if (e.key === "Enter" && (e.ctrlKey || (e.target.tagName !== "TEXTAREA" && e.target.tagName !== "BUTTON"))) { e.preventDefault(); applyFx(); }
+    });
   }
   function markFavs() { var fav = getList("favs"); $$(".fxcard", root).forEach(function (b) { b.classList.toggle("fav", fav.indexOf(b.dataset.id) >= 0); }); }
   function renderStrips() {
@@ -689,7 +819,7 @@
   var tgtT = null;
   function refreshTarget() {
     evalScript("MKX_run('cible','{}')", function (r) {
-      var res = parse(r), el = $("#target");
+      var res = parse(r), el = $("#shTarget"); if (!el) return;
       if (!res.ok) { el.textContent = "Cible : aucune compo ouverte (clique dans une timeline)"; el.classList.add("warn"); return; }
       el.classList.remove("warn");
       el.textContent = "Cible : " + res.comp + "  ·  " + (res.n ? res.n + " calque" + (res.n > 1 ? "s" : "") + " sélectionné" + (res.n > 1 ? "s" : "") : "aucun calque sélectionné") + "  ·  " + res.t;
@@ -826,18 +956,31 @@
     $("#q").addEventListener("input", filterLib);
     $("#q").addEventListener("keydown", function (e) {
       if (e.key === "Escape") { this.value = ""; filterLib(); }
-      if (e.key === "Enter") { var b = $("details.cat .fxcard:not([hidden])", root); if (b) b.click(); }
+      if (e.key === "Enter") { var b = $("details.cat:not([hidden]) .fxcard:not([hidden])", root); if (b) b.click(); }
     });
-    // tiroirs palette / preréglages (etat memorise)
-    [["#bPal", "#dPal", "dPal"], ["#bPre", "#dPre", "dPre"]].forEach(function (t) {
-      var d = $(t[1]), v = load(t[2]); if (v !== null) d.hidden = v !== "1";
-      $(t[0]).classList.toggle("on", !d.hidden);
-      $(t[0]).addEventListener("click", function () { d.hidden = !d.hidden; store(t[2], d.hidden ? "0" : "1"); $(t[0]).classList.toggle("on", !d.hidden); });
+    // palette / preréglages : popovers (un seul ouvert, clic ailleurs = ferme)
+    var drawers = [["#bPal", "#dPal"], ["#bPre", "#dPre"]];
+    var shut = function () { drawers.forEach(function (t) { $(t[1]).hidden = true; $(t[0]).classList.remove("on"); }); };
+    drawers.forEach(function (t) {
+      $(t[0]).addEventListener("click", function (e) { e.stopPropagation(); var was = !$(t[1]).hidden; shut(); if (!was) { $(t[1]).hidden = false; $(t[0]).classList.add("on"); } });
+      $(t[1]).addEventListener("click", function (e) { e.stopPropagation(); });
     });
+    $$("[data-close]", root).forEach(function (b) { b.addEventListener("click", shut); });
+    document.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest(".drawer")) shut(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") shut(); });
+    // barre du haut : se cache quand on descend, revient des qu'on remonte
+    var lastY = 0, top = $("#top");
+    window.addEventListener("scroll", function () {
+      var y = window.pageYOffset || document.documentElement.scrollTop;
+      if (y > lastY + 6 && y > 70) top.classList.add("up"); else if (y < lastY - 6 || y < 30) top.classList.remove("up");
+      lastY = y;
+    }, { passive: true });
+    $("#q").addEventListener("focus", function () { top.classList.remove("up"); });
+    setupSheet();
     setupPalette();
     setupPresets();
     // cible : actualisee au survol du panneau (pas de sondage permanent)
-    root.addEventListener("mouseenter", function () { clearTimeout(tgtT); tgtT = setTimeout(refreshTarget, 120); });
+    root.addEventListener("mouseenter", function () { if (!S.f) return; clearTimeout(tgtT); tgtT = setTimeout(refreshTarget, 120); });
     // boutons des formulaires (RPG, Pokemon, Evolution, Export) : meme circuit que les cartes
     $$("[data-act]", root).forEach(function (b) {
       b.addEventListener("click", function () { runAct(b.dataset.act, b.dataset.arg ? JSON.parse(b.dataset.arg) : null, b.textContent.trim(), b); });
