@@ -105,3 +105,42 @@ function IV_frame() {
     } catch (e) { return IV_err("Capture impossible : " + e); }
 }
 function IV_open(path) { try { var d = new Folder(path); if (!d.exists) return IV_err("Dossier introuvable : " + path); d.execute(); return IV_ok("Dossier ouvert."); } catch (e) { return IV_err(String(e)); } }
+
+// ---------- Palette (onglet Palette) : calque "IV Palette" (un reglage Couleur par role) et application a la selection (effet Remplissage relie)
+function IV_paletteData(str) { try { return eval("(" + str + ")"); } catch (e) { return null; } }
+function IV_paletteFind(c) { for (var i = 1; i <= c.numLayers; i++) if (c.layer(i).name == "IV Palette") return c.layer(i); return null; }
+function IV_palette(str) {
+    if (!IV_isAE()) return IV_err("Dans Premiere : clique une pastille pour copier son code, puis colle-le dans Lumetri ou tes titres.");
+    var d = IV_paletteData(str), c = app.project.activeItem; if (!d) return IV_err("Palette invalide.");
+    if (!(c && c instanceof CompItem)) return IV_err("Ouvre une composition.");
+    app.beginUndoGroup("Infra-Vert palette");
+    try {
+        var L = IV_paletteFind(c); if (L) L.remove();
+        L = c.layers.addNull(); L.name = "IV Palette"; L.label = 9; L.guideLayer = true;
+        var used = {};
+        for (var i = 0; i < d.length; i++) {
+            var nm = d[i].role; if (used[nm]) { used[nm]++; nm += " " + used[nm]; } else used[nm] = 1;
+            var e = L.property("ADBE Effect Parade").addProperty("ADBE Color Control"); e.name = nm;
+            e.property(1).setValue([d[i].rgb[0], d[i].rgb[1], d[i].rgb[2], 1]);
+        }
+    } finally { app.endUndoGroup(); }
+    return IV_ok("Calque « IV Palette » créé : change une couleur ici, tout ce qui y est relié suit. Sélectionne un calque puis « Appliquer ».");
+}
+function IV_paletteApply(str, role) {
+    if (!IV_isAE()) return IV_err("Dans Premiere : copie le code de la pastille.");
+    var d = IV_paletteData(str), c = app.project.activeItem; if (!(c && c instanceof CompItem)) return IV_err("Ouvre une composition.");
+    var s = c.selectedLayers; if (!s.length) return IV_err("Sélectionne le calque à colorer.");
+    var col = null, i; for (i = 0; i < d.length; i++) if (d[i].role == role) { col = d[i].rgb; break; }
+    if (!col) return IV_err("Cette recette n'a pas de couleur « " + role + " ».");
+    var P = IV_paletteFind(c);
+    app.beginUndoGroup("Infra-Vert couleur");
+    try {
+        for (i = 0; i < s.length; i++) {
+            if (s[i].name == "IV Palette") continue;
+            var f = s[i].property("ADBE Effect Parade").addProperty("ADBE Fill"); f.name = "IV " + role;
+            f.property("ADBE Fill-0002").setValue([col[0], col[1], col[2], 1]);
+            if (P) try { if (P.property("ADBE Effect Parade").property(role)) f.property("ADBE Fill-0002").expression = 'thisComp.layer("IV Palette").effect("' + role + '")(1)'; } catch (e) {}
+        }
+    } finally { app.endUndoGroup(); }
+    return IV_ok("Couleur « " + role + " » appliquée" + (P ? ", reliée au calque IV Palette." : ". Astuce : crée d'abord la palette pour la relier."));
+}
