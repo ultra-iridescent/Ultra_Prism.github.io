@@ -1,5 +1,8 @@
 # Violet Cypher - historique des versions
 
+## 6.9 - 05/12/2026
+- Bibliotheque de l'extension rangee par usage (et non plus par origine) : Titres, noms & cartons ; Sous-titres & textes animes ; Apparitions & animations ; Zooms, secousses & camera ; Transitions ; Looks, lumieres & ambiances ; Fonds & decors ; Cadres, inserts & mises en page ; Persos & chibis ; Reactions, manga & annotations ; Infos, chat & reseaux ; Jeux video ; Documentaire & cartes. L'origine se retrouve dans la recherche (numiss, brique, motion, trash, sk, preset).
+
 ## 6.8 - 05/12/2026
 - Nouvel onglet / categorie "Effets motion" : les 10 effets coches du catalogue motion.
   - Trombinoscope dessine (un dessin + un pseudo par membre, dessins qui tremblent).

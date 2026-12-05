@@ -96,34 +96,20 @@
     <section class="strip" id="recBox" hidden><h3 class="label">R&eacute;cents</h3><div class="cards" id="recCards"></div></section>
     <p class="hint none" id="noRes" hidden>Aucun effet ne correspond.</p>
 
-    <!-- chaque categorie : <details data-cat> ; les cartes sont generees par main.js (catalogue FX) -->
-    <details class="cat" data-cat="texte"><summary>Texte &amp; sous-titres<span class="n"></span></summary><div class="cards"></div></details>
-    <details class="cat" data-cat="calque"><summary>Animer un calque<span class="n"></span></summary><div class="cards"></div></details>
-    <details class="cat" data-cat="trans"><summary>Transitions<span class="n"></span></summary>
-      <p class="hint">Place la tête de lecture sur la coupe.</p><div class="cards"></div></details>
-    <details class="cat" data-cat="fonds"><summary>Fonds &amp; looks<span class="n"></span></summary><div class="cards"></div></details>
-    <details class="cat" data-cat="cadres"><summary>Cadres &amp; mises en page<span class="n"></span></summary><div class="cards"></div></details>
+    <!-- chaque categorie : <details data-cat> ; les cartes sont generees par main.js (catalogue FX), rangees par usage -->
+    <details class="cat" data-cat="titres"><summary>Titres, noms &amp; cartons<span class="n"></span></summary><p class="hint">Gros titres, cartons plein écran, étiquettes de nom, cartes de fin.</p><div class="cards"></div></details>
+    <details class="cat" data-cat="textes"><summary>Sous-titres &amp; textes animés<span class="n"></span></summary><p class="hint">Sélectionne un calque de texte pour les animations de texte ; sinon le Texte de la fenêtre est utilisé.</p><div class="cards"></div></details>
+    <details class="cat" data-cat="anim"><summary>Apparitions &amp; animations<span class="n"></span></summary><p class="hint">Sélectionne le calque, tête de lecture au début du mouvement.</p><div class="cards"></div></details>
+    <details class="cat" data-cat="camera"><summary>Zooms, secousses &amp; caméra<span class="n"></span></summary><p class="hint">Images clés sur le calque sélectionné, à la tête de lecture.</p><div class="cards"></div></details>
+    <details class="cat" data-cat="trans"><summary>Transitions<span class="n"></span></summary><p class="hint">Place la tête de lecture sur la coupe.</p><div class="cards"></div></details>
+    <details class="cat" data-cat="looks"><summary>Looks, lumières &amp; ambiances<span class="n"></span></summary><div class="cards"></div></details>
+    <details class="cat" data-cat="fonds"><summary>Fonds &amp; décors<span class="n"></span></summary><div class="cards"></div></details>
+    <details class="cat" data-cat="cadres"><summary>Cadres, inserts &amp; mises en page<span class="n"></span></summary><div class="cards"></div></details>
+    <details class="cat" data-cat="persos"><summary>Persos &amp; chibis<span class="n"></span></summary><div class="cards"></div></details>
     <details class="cat" data-cat="react"><summary>Réactions, manga &amp; annotations<span class="n"></span></summary><div class="cards"></div></details>
+    <details class="cat" data-cat="infos"><summary>Infos, chat &amp; réseaux<span class="n"></span></summary><div class="cards"></div></details>
     <details class="cat" data-cat="jeux"><summary>Jeux vidéo<span class="n"></span></summary><div class="cards"></div></details>
-    <details class="cat" data-cat="sk"><summary>Effets SK (zooms, secousses)<span class="n"></span></summary>
-      <p class="hint">Images clés sur le calque sélectionné, à la tête de lecture (modifiables ensuite).</p><div class="cards"></div></details>
-    <details class="cat" data-cat="stream"><summary>Stream &amp; réseaux<span class="n"></span></summary><div class="cards"></div></details>
-    <details class="cat" data-cat="trash"><summary>Pack Trash<span class="n"></span></summary>
-      <p class="hint">Valeurs de tes presets TrashEssentiel / Chibi. Sélectionne le calque, tête de lecture au début du mouvement.</p><div class="cards"></div></details>
-    <details class="cat" data-cat="doc"><summary>Documentaire<span class="n"></span></summary><div class="cards"></div></details>
-    <details class="cat" data-cat="c7app"><summary>Apparitions (tes presets)<span class="n"></span></summary>
-      <p class="hint">Sélectionne le calque, tête de lecture au début du mouvement.</p><div class="cards"></div></details>
-    <details class="cat" data-cat="c7sec"><summary>Secousses &amp; caméra<span class="n"></span></summary><div class="cards"></div></details>
-    <details class="cat" data-cat="c7txt"><summary>Textes animés<span class="n"></span></summary>
-      <p class="hint">Sélectionne un calque de texte : l'animation s'applique à lui.</p><div class="cards"></div></details>
-    <details class="cat" data-cat="c7tr"><summary>Transitions &amp; cadres 90 %<span class="n"></span></summary><div class="cards"></div></details>
-    <details class="cat" data-cat="c7vis"><summary>Visuels, Good / Bad &amp; CTA<span class="n"></span></summary><div class="cards"></div></details>
-    <details class="cat" data-cat="numiss"><summary>Effets Numiss<span class="n"></span></summary>
-      <p class="hint">Les visuels viennent de 2 - Bibliotheque\Assets Numiss (tes fonds, PNG et vidéos).</p><div class="cards"></div></details>
-    <details class="cat" data-cat="briques"><summary>Briques (effets décomposés)<span class="n"></span></summary>
-      <p class="hint">Chaque effet Numiss coché, découpé en morceaux simples à combiner.</p><div class="cards"></div></details>
-    <details class="cat" data-cat="motion"><summary>Effets motion (vlogs)<span class="n"></span></summary>
-      <p class="hint">D'après les vlogs Zéon Squad, les Zéon Awards et S73 : cartons, étiquettes, SMS, écran de fin…</p><div class="cards"></div></details>
+    <details class="cat" data-cat="doc"><summary>Documentaire &amp; cartes<span class="n"></span></summary><div class="cards"></div></details>
 
     <!-- outils a formulaire (inchanges) -->
     <details class="cat form" data-cat="rpg"><summary>Jeu rétro (RPG)<span class="n"></span></summary>
