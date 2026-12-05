@@ -28,13 +28,16 @@ FX = [
  ["grille", "24:09", "Mosaïque de censure", "Une partie de l'image (écran, visage) passe en gros pixels.", "Mosaïque sur un masque suivi, gros blocs.", "Censure", "zs"],
  ["titre", "16:24", "Écran de fin « nos autres vidéos »", "Fond noir avec « nos autres vidéos : » en haut, la place pour les écrans de fin YouTube.", "Solide noir + texte en haut, cases réservées pour les vignettes YouTube.", "Carte de fin", "zs"],
 ]
+from fx2 import FX2, SRC2
+FX = FX + FX2
 SRC = {"zs": "Vlog ZS Marseille", "ss": "Secret Santa"}
+SRC.update(SRC2)
 r = T
 r = r.replace("<title>Catalogue Numiss</title>", "<title>Catalogue Motion</title>")
-r = re.sub(r'<div class="eyebrow">Catalogue 8.*?</div>', '<div class="eyebrow">Catalogue 9 · motion design seulement · 2 vidéos analysées</div>', r, 1)
+r = re.sub(r'<div class="eyebrow">Catalogue 8.*?</div>', '<div class="eyebrow">Catalogue 9 · motion design seulement · 6 vidéos analysées</div>', r, 1)
 r = r.replace("<h1>Catalogue Numiss</h1>", "<h1>Catalogue Motion</h1>")
-r = re.sub(r'<p class="lead">.*?</p>', '<p class="lead">Les effets de motion repérés dans le vlog « Plus jamais on retourne à Marseille » (Zéon Squad, 1 h 07) et « Qui m\'a offert ça ??? » (Chronically Online, 16 min) : le moment où ils apparaissent, comment les refaire dans After Effects, et ce qui existe déjà dans Violet Cypher.</p>', r, 1, flags=re.S)
-r = re.sub(r'<div class="facts">.*?</div>', '<div class="facts"><span>vidéos <b>2</b></span><span>durée analysée <b>1 h 24</b></span><span>effets repérés <b id="tot">%d</b></span><span>nouveaux <b id="nnew">0</b></span></div>' % len(FX), r, 1, flags=re.S)
+r = re.sub(r'<p class="lead">.*?</p>', '<p class="lead">Les effets de motion repérés dans 6 vidéos (deux vlogs de la Zéon Squad, les Zéon Awards, le Secret Santa de Chronically Online et deux vidéos de S73) : le moment où ils apparaissent, comment les refaire dans After Effects, et ce qui existe déjà dans Violet Cypher.</p>', r, 1, flags=re.S)
+r = re.sub(r'<div class="facts">.*?</div>', '<div class="facts"><span>vidéos <b>6</b></span><span>durée analysée <b>2 h 45</b></span><span>effets repérés <b id="tot">%d</b></span><span>nouveaux <b id="nnew">0</b></span></div>' % len(FX), r, 1, flags=re.S)
 r = re.sub(r'<section class="style".*?</section>', '''<section class="style" aria-label="Signature du montage">
     <div><h3>Montage sobre</h3><p>Peu d'effets, mais placés au bon moment : le motion sert à raconter (qui est là, où on est, quand, ce qui s'est passé).</p></div>
     <div><h3>Cartons secs</h3><p>Écrans noirs avec une phrase blanche, prénoms géants qui claquent : presque tout arrive en coupe sèche, sans fondu.</p></div>
@@ -54,12 +57,16 @@ r = re.sub(r'<nav class="bar" aria-label="Filtres">.*?</nav>', '''<nav class="ba
     <span class="sep" aria-hidden="true"></span>
     <button class="chip" data-f="zs" aria-pressed="false">Vlog ZS Marseille</button>
     <button class="chip" data-f="ss" aria-pressed="false">Secret Santa</button>
+    <button class="chip" data-f="zc" aria-pressed="false">Vlog ZS Cypher</button>
+    <button class="chip" data-f="za" aria-pressed="false">Zéon Awards</button>
+    <button class="chip" data-f="s1" aria-pressed="false">S73 · Il croit encore</button>
+    <button class="chip" data-f="s2" aria-pressed="false">S73 · Il croit que</button>
     <span class="count" id="count"></span>
   </nav>''', r, 1, flags=re.S)
 r = re.sub(r'<section class="wait".*?</section>', '''<section class="wait" aria-label="Vidéos analysées">
     <div class="eyebrow">Vidéos analysées</div>
     <h2>Sources</h2>
-    <p><a href="https://youtu.be/XwLf9dXwqyM">Plus jamais on retourne à Marseille (vlog ZS)</a> · <a href="https://youtu.be/UiAMhQj59RE">Qui m'a offert ça ??? (Secret Santa)</a>.</p>
+    <p><a href="https://youtu.be/XwLf9dXwqyM">Plus jamais on retourne à Marseille (vlog ZS)</a> · <a href="https://youtu.be/UiAMhQj59RE">Qui m'a offert ça ??? (Secret Santa)</a> · <a href="https://youtu.be/-k03KXcQeso">La police nous a arrêtés (vlog ZS Cypher)</a> · <a href="https://youtu.be/CNexDY64L1I">Qui est le meilleur Zéon ? (Zéon Awards)</a> · <a href="https://youtu.be/lVa7a74piHc">Il croit encore que je suis gay (S73)</a> · <a href="https://youtu.be/I5UShFBtgK0">Il croit que je suis gay (S73)</a>.</p>
     <p>Seul le motion design est listé : pas les coupes, l'étalonnage ni le son.</p>
   </section>''', r, 1, flags=re.S)
 r = re.sub(r'<footer>.*?</footer>', '<footer>Les aperçus sont des extraits de 1 à 3 secondes (clique dessus pour les mettre en pause). Rien n\'est encore codé. Coche les effets que tu veux et écris tes remarques sous chacun : tout est enregistré, je les relis quand tu me dis « c\'est bon ».</footer>', r, 1, flags=re.S)

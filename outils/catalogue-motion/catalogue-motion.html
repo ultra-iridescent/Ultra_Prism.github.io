@@ -70,10 +70,10 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; max-width: 70ch
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Catalogue 9 · motion design seulement · 2 vidéos analysées</div>
+    <div class="eyebrow">Catalogue 9 · motion design seulement · 6 vidéos analysées</div>
     <h1>Catalogue Motion</h1>
-    <p class="lead">Les effets de motion repérés dans le vlog « Plus jamais on retourne à Marseille » (Zéon Squad, 1 h 07) et « Qui m'a offert ça ??? » (Chronically Online, 16 min) : le moment où ils apparaissent, comment les refaire dans After Effects, et ce qui existe déjà dans Violet Cypher.</p>
-    <div class="facts"><span>vidéos <b>2</b></span><span>durée analysée <b>1 h 24</b></span><span>effets repérés <b id="tot">24</b></span><span>nouveaux <b id="nnew">0</b></span></div>
+    <p class="lead">Les effets de motion repérés dans 6 vidéos (deux vlogs de la Zéon Squad, les Zéon Awards, le Secret Santa de Chronically Online et deux vidéos de S73) : le moment où ils apparaissent, comment les refaire dans After Effects, et ce qui existe déjà dans Violet Cypher.</p>
+    <div class="facts"><span>vidéos <b>6</b></span><span>durée analysée <b>2 h 45</b></span><span>effets repérés <b id="tot">58</b></span><span>nouveaux <b id="nnew">0</b></span></div>
   </header>
 
   <section class="style" aria-label="Signature du montage">
@@ -96,6 +96,10 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; max-width: 70ch
     <span class="sep" aria-hidden="true"></span>
     <button class="chip" data-f="zs" aria-pressed="false">Vlog ZS Marseille</button>
     <button class="chip" data-f="ss" aria-pressed="false">Secret Santa</button>
+    <button class="chip" data-f="zc" aria-pressed="false">Vlog ZS Cypher</button>
+    <button class="chip" data-f="za" aria-pressed="false">Zéon Awards</button>
+    <button class="chip" data-f="s1" aria-pressed="false">S73 · Il croit encore</button>
+    <button class="chip" data-f="s2" aria-pressed="false">S73 · Il croit que</button>
     <span class="count" id="count"></span>
   </nav>
 
@@ -105,7 +109,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; max-width: 70ch
   <section class="wait" aria-label="Vidéos analysées">
     <div class="eyebrow">Vidéos analysées</div>
     <h2>Sources</h2>
-    <p><a href="https://youtu.be/XwLf9dXwqyM">Plus jamais on retourne à Marseille (vlog ZS)</a> · <a href="https://youtu.be/UiAMhQj59RE">Qui m'a offert ça ??? (Secret Santa)</a>.</p>
+    <p><a href="https://youtu.be/XwLf9dXwqyM">Plus jamais on retourne à Marseille (vlog ZS)</a> · <a href="https://youtu.be/UiAMhQj59RE">Qui m'a offert ça ??? (Secret Santa)</a> · <a href="https://youtu.be/-k03KXcQeso">La police nous a arrêtés (vlog ZS Cypher)</a> · <a href="https://youtu.be/CNexDY64L1I">Qui est le meilleur Zéon ? (Zéon Awards)</a> · <a href="https://youtu.be/lVa7a74piHc">Il croit encore que je suis gay (S73)</a> · <a href="https://youtu.be/I5UShFBtgK0">Il croit que je suis gay (S73)</a>.</p>
     <p>Seul le motion design est listé : pas les coupes, l'étalonnage ni le son.</p>
   </section>
 
@@ -329,9 +333,315 @@ var FX = [
 "Solide noir + texte en haut, cases réservées pour les vignettes YouTube.",
 "Carte de fin",
 "zs"
+],
+[
+"titre",
+"2:05",
+"Étiquette nom façon jeu vidéo",
+"En bas à droite, un cartouche noir incliné à contour blanc avec des pointes en éclair : le pseudo en gras et son rôle dessous (« Paltay / youtubeur »). Il arrive en rebond et repart en clignotant.",
+"Forme noire inclinée + contour blanc + petits triangles en éclair, 2 textes ; entrée Échelle 0 → 110 → 100 % en 4 images, sortie par clignotement d'opacité.",
+"Bandeau nom",
+"zc"
+],
+[
+"carte",
+"3:45",
+"Plan des places dans les voitures",
+"Deux voitures dessinées vues du dessus, chaque place occupée par l'avatar d'un membre avec son pseudo, titre « Plan des membres dans chaque van ».",
+"Dessins de voitures (image) + avatars posés aux places + pseudos, tenu 1,5 s, coupe sèche.",
+"",
+"zc"
+],
+[
+"carte",
+"3:53",
+"Mini-plan en coin",
+"Le petit dessin du van (avec « VAN 2 ») reste en bas à gauche, penché, pendant la scène dans la voiture.",
+"Image réduite à 25 %, rotation −15°, ancrée en bas à gauche, pop d'entrée, reste quelques secondes.",
+"Incrustation (coin)",
+"zc"
+],
+[
+"insert",
+"0:12",
+"Pub merch (logo puis photos)",
+"Le logo brille un instant sur fond noir, puis « Nouveau merch dispo » en haut, deux photos côte à côte et la phrase entre parenthèses dessous.",
+"Logo avec lueur qui flashe 0,5 s, puis titre + 2 photos + texte, apparition sèche.",
+"Carte CTA (abonne-toi)",
+"zc"
+],
+[
+"titre",
+"0:28",
+"Mème « moi : » sur fond noir",
+"Fond noir, « moi : » (ou « nous : ») en haut et une image mème petite au centre.",
+"Solide noir + texte blanc en haut + image réduite à 30 % au centre, coupe sèche, 1 à 2 s.",
+"Mot de transition",
+"zc"
+],
+[
+"info",
+"0:33",
+"Comparaison « point commun »",
+"Deux photos côte à côte en haut, « point commun : » en dessous (mot en couleur) et la réponse en liste.",
+"Fond noir, 2 images, titre avec un mot coloré, ligne de liste qui apparaît.",
+"",
+"zc"
+],
+[
+"titre",
+"1:33",
+"Gros mot sur une image",
+"« 1 mois » écrit en grand blanc avec ombre au centre d'une image d'anime.",
+"Texte gras blanc + ombre portée douce, centré sur l'image, coupe sèche.",
+"Grand titre centré",
+"zc"
+],
+[
+"insert",
+"5:49",
+"Cadre caméra fisheye vintage",
+"Une vidéo déformée en boule (fisheye) avec un timecode en haut, façon vieux caméscope.",
+"Effet Sphériser / Optics Compensation, vignette noire ronde, texte timecode « ▶ 0:19:09:05 » en haut.",
+"Vieil écran",
+"zc"
+],
+[
+"info",
+"5:32",
+"Liste « ce qu'il faut : »",
+"Fond noir, un titre et trois tirets en blanc.",
+"Solide noir + texte, les lignes peuvent apparaître une à une.",
+"Récapitulatif",
+"zc"
+],
+[
+"titre",
+"23:08",
+"Logo néon qui s'allume",
+"Le logo de la team apparaît en néon bleu très lumineux sur fond noir, puis révèle le t-shirt.",
+"Logo + lueur bleue forte (double Glow), opacité qui scintille 6 images, transition flash vers le produit.",
+"Néon",
+"zc"
+],
+[
+"insert",
+"26:14",
+"Icône pause au centre",
+"Un petit symbole pause « II » apparaît au centre pendant un arrêt sur image.",
+"Arrêt sur image + icône pause blanche au centre, 1 s.",
+"Arrêt sur image",
+"zc"
+],
+[
+"titre",
+"0:30",
+"Année en lettres lumineuses",
+"« 2023 » en grosses lettres blanches larges avec halo sur fond noir.",
+"Texte extra-large blanc + lueur douce, flou qui retombe à l'entrée.",
+"Néon",
+"zc"
+],
+[
+"titre",
+"0:04",
+"Intro souvenirs + logo lauriers",
+"Des photos de l'année défilent dans des paillettes dorées, flash blanc, puis un logo doré dans des lauriers brillants « ZÉON AWARDS 2022 ».",
+"Photos qui passent en 3D au milieu de particules dorées, flash d'exposition, logo doré avec reflet qui balaie et lueur.",
+"",
+"za"
+],
+[
+"titre",
+"0:52",
+"Diapo de catégorie numérotée",
+"Fond doré, « 01 » à gauche et « Award du Pire Tweet » en grand italique avec un petit émoji, qui arrive en zoom flou.",
+"Fond dégradé doré + cadre fin, numéro + titre, entrée Échelle 140 → 100 % avec flou qui retombe.",
+"",
+"za"
+],
+[
+"info",
+"1:35",
+"Les nominés en cartes",
+"Sur fond doré, « Les Nominés » en haut puis les avatars encadrés et leur exemple apparaissent un par un avec des étincelles.",
+"Cartes images avec cadre doré, pop décalé de 6 images, petites étoiles qui scintillent.",
+"Récapitulatif",
+"za"
+],
+[
+"info",
+"1:08",
+"Carte du gagnant",
+"Une grande carte rouge « LE GAGNANT EST … ! » avec l'avatar, des puces et un texte ; elle glisse ensuite en petit dans le coin de la caméra.",
+"Carte rouge à cadre doré, avatar à gauche, puces ; puis Échelle et Position animées vers le coin haut droit.",
+"",
+"za"
+],
+[
+"titre",
+"1:11",
+"Bandeau gagnant doré",
+"En bas à gauche, un logo laurier doré, le pseudo en capitales et la catégorie en petit dessous.",
+"Logo + 2 textes dorés avec ombre, apparition sèche, tenu pendant la remise.",
+"Bandeau nom",
+"za"
+],
+[
+"trans",
+"2:01",
+"Diapos qui tournent en 3D",
+"La diapo pivote en perspective et la suivante arrive à côté, comme un carrousel.",
+"Calques 3D côte à côte, Rotation Y + caméra qui glisse, flou de mouvement.",
+"Carrousel Select game",
+"za"
+],
+[
+"trans",
+"4:01",
+"Souvenir noir et blanc",
+"La carte passe en noir et blanc avec une vignette sombre et un léger halo, comme un vieux souvenir.",
+"Teinte N&B + vignette + flou lumineux, fondu 6 images.",
+"Look",
+"za"
+],
+[
+"info",
+"7:06",
+"Tableau de classement",
+"Fond doré, un tableau Rang / Awards / Nom / AKA qui récapitule les gagnants.",
+"Tableau en formes et textes, lignes qui apparaissent une à une.",
+"",
+"za"
+],
+[
+"info",
+"0:10",
+"Conversation SMS animée",
+"Sur fond noir, des bulles de message grises et bleues arrivent l'une après l'autre avec un flou de mouvement.",
+"Bulles arrondies (forme + pointe), entrée glissée avec Flou directionnel, une par message.",
+"",
+"s2"
+],
+[
+"titre",
+"0:09",
+"Diapo « objectif likes »",
+"« 13K LIKES ? » en gros, une photo à gauche, un perso découpé et de petites phrases en capitales autour.",
+"Fond noir, titre condensé blanc, photo + image détourée, petits textes ; tout apparaît d'un coup.",
+"",
+"s2"
+],
+[
+"titre",
+"2:42",
+"Carton temps + émojis flottants",
+"« 1H30 DE ROUTE PLUS TARD MDRR !! » centré, une photo en haut à gauche et des émojis (cœurs, arc-en-ciel) qui flottent autour.",
+"Texte condensé blanc, photo en coin, émojis qui flottent (petite oscillation de position et rotation).",
+"Mot de transition",
+"s1"
+],
+[
+"titre",
+"2:07",
+"Carton « on s'est arrêté au… »",
+"« ON S'EST ARRÊTÉ AU LIDL ! » en gros blanc, logo du magasin et petites images de produits autour.",
+"Fond noir, texte condensé, logo + images en pop rapide, 1,5 s.",
+"Mot de transition",
+"s2"
+],
+[
+"titre",
+"2:39",
+"Bandeau « BON CONTENU 🔥 »",
+"Une barre blanche en bas avec « BON CONTENU » en noir et un émoji feu, posée sur la vidéo.",
+"Rectangle blanc pleine largeur + texte noir gras, entrée par glissement depuis le bas.",
+"",
+"s2"
+],
+[
+"trans",
+"3:13",
+"Passage en N&B dramatique",
+"L'image passe brusquement en noir et blanc très contrasté sur une réaction choquée.",
+"Teinte + Courbes contrastées, coupe sèche, léger zoom lent.",
+"Look",
+"s2"
+],
+[
+"trans",
+"4:28",
+"Mire TV (coupure)",
+"Une mire de barres de couleur avec glitch coupe la scène pendant quelques images.",
+"Image de mire + décalage glitch, 6 à 10 images, son de bip.",
+"Glitch",
+"s2"
+],
+[
+"titre",
+"6:42",
+"« YOU DIED »",
+"Écran noir avec « YOU DIED » en lettres rouges à serif qui apparaissent lentement, façon jeu vidéo.",
+"Fond noir, texte rouge serif, bande sombre, fondu d'entrée 0,8 s.",
+"",
+"s2"
+],
+[
+"titre",
+"8:42",
+"Carton « ANECDOTE … ! »",
+"« ANECDOTE WOKE MEHDI ! » en gros, deux photos dans les coins du haut et un émoji en bas.",
+"Fond noir, texte condensé blanc, 2 images en coin, émoji, coupe sèche 2 s.",
+"Mot de transition",
+"s2"
+],
+[
+"insert",
+"5:57",
+"Panneau interdit sur image",
+"Un rond rouge barré par-dessus une photo dans le coin, avec un message en capitales dessous.",
+"Image + forme cercle barré rouge, texte blanc contour noir, pop.",
+"Coche / croix",
+"s2"
+],
+[
+"titre",
+"1:37",
+"Onomatopée qui spam l'écran",
+"« OH » pop en violet, puis des « HHHHHH » remplissent tout l'écran en bandes inclinées.",
+"Texte qui pop, puis le texte répété en lignes inclinées qui défilent (Répéteur / Motion Tile), 1 s.",
+"Mot impact / onomatopée",
+"s1"
+],
+[
+"insert",
+"7:45",
+"Plan réduit + légende dessous",
+"L'image rétrécit dans un cadre fin blanc avec une légende ironique en capitales dessous ; un « ? » pop juste avant.",
+"Échelle 100 → 70 % + contour blanc fin, texte en dessous, petit point d'interrogation en pop.",
+"",
+"s1"
+],
+[
+"info",
+"11:03",
+"Écran de fin profil Instagram",
+"Le profil Instagram plein écran (avatar, abonnés, bouton S'abonner) pour finir la vidéo.",
+"Capture du profil (ou maquette) plein écran, léger zoom lent, bouton qui pulse.",
+"Carte CTA (abonne-toi)",
+"s2"
+],
+[
+"info",
+"0:47",
+"Sous-titres capitales grasses",
+"Sous-titres courts en capitales blanches très grasses, petits, en bas au centre.",
+"Police condensée grasse en capitales, ombre légère, une phrase à la fois.",
+"Sous-titres (depuis le Texte)",
+"s1"
 ]
 ];
-var SRC = {"zs": "Vlog ZS Marseille", "ss": "Secret Santa"};
+var SRC = {"zs": "Vlog ZS Marseille", "ss": "Secret Santa", "zc": "Vlog ZS Cypher", "za": "Zéon Awards", "s1": "S73 · Il croit encore", "s2": "S73 · Il croit que"};
 var grid = document.getElementById("grid"), nNew = 0;
 FX.forEach(function (f, i) {
   var n = String(i + 1).padStart(2, "0"), near = f[5];
