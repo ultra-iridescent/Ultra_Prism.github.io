@@ -492,12 +492,99 @@
   function getList(k) { try { return JSON.parse(load(k) || "[]"); } catch (e) { return []; } }
   function setList(k, a) { store(k, JSON.stringify(a)); }
 
+  // ------------------------------------------------------------ v6.5 : FORMULAIRES (remplacent les fenetres After Effects, qui figeaient AE)
+  // Le moteur renvoie { ask: { id, title, intro, fields } } ; on affiche le formulaire ici puis on relance l'effet avec opts.
+  function askFiles(multi, title) {
+    try {
+      var r = window.cep.fs.showOpenDialogEx(!!multi, false, title || "Choisis une image", "", ["png", "jpg", "jpeg", "psd", "gif", "tif", "tiff", "bmp", "webp", "mp4", "mov"]);
+      return (r && r.data) ? r.data : [];
+    } catch (e) { return []; }
+  }
+  function baseName(p) { return String(p).replace(/\\/g, "/").split("/").pop(); }
+  function openAsk(ask, done) {
+    var old = $("#askBox"); if (old) old.remove();
+    var box = document.createElement("div"); box.id = "askBox"; box.className = "askbox"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", ask.title);
+    var card = document.createElement("form"); card.className = "askcard"; box.appendChild(card);
+    var h = document.createElement("h3"); h.textContent = ask.title; card.appendChild(h);
+    if (ask.intro) { var p0 = document.createElement("p"); p0.className = "hint"; p0.textContent = ask.intro; card.appendChild(p0); }
+    var getters = {};
+    ask.fields.forEach(function (f, i) {
+      var row = document.createElement("div"); row.className = "askrow" + (f.t === "list" || f.t === "check" ? " wide" : ""); var id = "ask_" + i;
+      if (f.t === "check") {
+        var lb = document.createElement("label"); lb.className = "askcheck"; var cb = document.createElement("input"); cb.type = "checkbox"; cb.id = id; cb.checked = !!f.d;
+        lb.appendChild(cb); lb.appendChild(document.createTextNode(" " + f.l)); row.appendChild(lb); getters[f.k] = function () { return cb.checked; };
+      } else if (f.t === "list") {
+        var rows = [], title = document.createElement("div"); title.className = "asklab"; title.textContent = f.l; row.appendChild(title);
+        var sel = null;
+        if (f.sel > 0) { var ls = document.createElement("label"); ls.className = "askcheck"; sel = document.createElement("input"); sel.type = "checkbox"; sel.checked = true; ls.appendChild(sel); ls.appendChild(document.createTextNode(" Inclure les " + f.sel + " calque(s) sélectionné(s) en premier")); row.appendChild(ls); }
+        var list = document.createElement("div"); list.className = "asklist"; row.appendChild(list);
+        var paint = function () {
+          list.innerHTML = "";
+          if (!rows.length) { var e = document.createElement("p"); e.className = "hint"; e.textContent = "Aucun objet pour l'instant : ajoute des images ci-dessous."; list.appendChild(e); }
+          rows.forEach(function (r, j) {
+            var it = document.createElement("div"); it.className = "askitem";
+            var nm = document.createElement("input"); nm.type = "text"; nm.value = r.name; nm.setAttribute("aria-label", "Nom " + (j + 1)); nm.addEventListener("input", function () { r.name = nm.value; });
+            var fl = document.createElement("button"); fl.type = "button"; fl.className = "askfile"; fl.textContent = r.path ? baseName(r.path) : "Image…"; fl.title = r.path || "Choisir une image";
+            fl.addEventListener("click", function () { var a = askFiles(false, "Image pour " + (r.name || "l'objet")); if (a.length) { r.path = a[0]; paint(); } });
+            var up = document.createElement("button"); up.type = "button"; up.textContent = "↑"; up.title = "Monter"; up.addEventListener("click", function () { if (j > 0) { rows.splice(j - 1, 0, rows.splice(j, 1)[0]); paint(); } });
+            var dn = document.createElement("button"); dn.type = "button"; dn.textContent = "↓"; dn.title = "Descendre"; dn.addEventListener("click", function () { if (j < rows.length - 1) { rows.splice(j + 1, 0, rows.splice(j, 1)[0]); paint(); } });
+            var rm = document.createElement("button"); rm.type = "button"; rm.textContent = "✕"; rm.title = "Retirer"; rm.addEventListener("click", function () { rows.splice(j, 1); paint(); });
+            it.append(nm, fl, up, dn, rm); list.appendChild(it);
+          });
+        };
+        var bar = document.createElement("div"); bar.className = "row";
+        var add = document.createElement("button"); add.type = "button"; add.textContent = "Ajouter des images…"; add.addEventListener("click", function () { askFiles(true, "Choisis une ou plusieurs images").forEach(function (pth) { rows.push({ name: baseName(pth).replace(/\.[^.]+$/, ""), path: pth }); }); paint(); });
+        var emp = document.createElement("button"); emp.type = "button"; emp.textContent = f.empty || "Ajouter sans image"; emp.addEventListener("click", function () { rows.push({ name: "Objet " + (rows.length + 1), path: "" }); paint(); });
+        bar.append(add, emp); row.appendChild(bar); paint();
+        getters[f.k] = function () { return rows.map(function (r) { return { name: r.name, path: r.path || "" }; }); };
+        if (sel) getters[f.k + "_sel"] = function () { return sel.checked; };
+      } else {
+        var l = document.createElement("label"); l.className = "asklab"; l.htmlFor = id; l.textContent = f.l; row.appendChild(l);
+        var el;
+        if (f.t === "select" || f.t === "font" || f.t === "pos") {
+          el = document.createElement("select"); el.id = id;
+          (f.o || []).forEach(function (op, k) { var o = document.createElement("option"); o.value = f.t === "font" ? op : String(k); o.textContent = op; el.appendChild(o); });
+          el.value = f.t === "font" ? String(f.d) : String(f.d || 0);
+          getters[f.k] = function () { return f.t === "font" ? el.value : parseInt(el.value, 10); };
+        } else if (f.t === "color") {
+          el = document.createElement("input"); el.type = "color"; el.id = id; el.value = /^#[0-9a-f]{6}$/i.test(f.d) ? f.d : "#ffffff";
+          getters[f.k] = function () { return el.value; };
+        } else if (f.t === "file") {
+          el = document.createElement("div"); el.className = "row"; var path = f.d || "";
+          var bt = document.createElement("button"); bt.type = "button"; bt.id = id; var cl = document.createElement("button"); cl.type = "button"; cl.textContent = "✕"; cl.title = "Aucune image";
+          var upd = function () { bt.textContent = path ? baseName(path) : "Choisir une image…"; bt.title = path || ""; };
+          bt.addEventListener("click", function () { var a = askFiles(false, f.l); if (a.length) { path = a[0]; upd(); } });
+          cl.addEventListener("click", function () { path = ""; upd(); }); upd(); el.append(bt, cl);
+          getters[f.k] = function () { return path; };
+        } else {
+          el = document.createElement("input"); el.type = f.t === "num" ? "number" : "text"; el.id = id; el.value = f.d === undefined || f.d === null ? "" : f.d; if (f.t === "num") el.step = "any";
+          getters[f.k] = function () { return f.t === "num" ? parseFloat(el.value) : el.value; };
+        }
+        if (f.h) el.title = f.h;
+        row.appendChild(el);
+      }
+      card.appendChild(row);
+    });
+    var acts = document.createElement("div"); acts.className = "row askacts";
+    var cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Annuler";
+    var ok = document.createElement("button"); ok.type = "submit"; ok.className = "main"; ok.textContent = "Créer";
+    acts.append(cancel, ok); card.appendChild(acts);
+    var close = function () { box.remove(); document.removeEventListener("keydown", onKey); };
+    var onKey = function (e) { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    cancel.addEventListener("click", close);
+    box.addEventListener("click", function (e) { if (e.target === box) close(); });
+    card.addEventListener("submit", function (e) { e.preventDefault(); var v = {}; for (var k in getters) v[k] = getters[k](); close(); done(v); });
+    document.body.appendChild(box);
+    var first = card.querySelector("input, select, button"); if (first) first.focus();
+  }
   function runAct(act, extra, label, btn) {
     var p = gather(extra);
     if (btn) btn.classList.add("busy");
     evalScript("MKX_run(" + JSON.stringify(act) + "," + JSON.stringify(JSON.stringify(p)) + ")", function (r) {
       if (btn) btn.classList.remove("busy");
       var res = parse(r);
+      if (res.ask) { openAsk(res.ask, function (v) { var e2 = {}; for (var k in (extra || {})) e2[k] = extra[k]; e2.opts = v; runAct(act, e2, label, btn); }); return; }
       if (res.ok) toast(res.msg || ("OK : " + label + "  (Ctrl+Z pour annuler)"));
       else toast(res.err || "Echec (aucune reponse d'After Effects).", true);
       refreshTarget();

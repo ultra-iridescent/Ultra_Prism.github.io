@@ -1,5 +1,13 @@
 # Violet Cypher - historique des versions
 
+## 6.5 - 05/12/2026
+- Fenetres revues :
+  - Depuis l'extension, plus aucune fenetre After Effects ne s'ouvre (c'est elle qui figeait / faisait planter AE). Les reglages s'affichent dans le panneau lui-meme, puis l'effet se cree quand tu cliques sur "Creer" (Echap ou clic a cote = annuler).
+  - Un seul systeme de fenetre pour tout : texte, nombre, couleur (vraie pipette), liste, case a cocher, image (explorateur Windows), police, position a l'ecran (9 positions), liste d'objets illimitee (ajouter plusieurs images d'un coup, renommer, monter / descendre, retirer, inclure les calques selectionnes).
+  - Chaque fenetre se souvient de tes derniers reglages.
+  - Plus de choix : Recapitulatif (couleur du titre et des legendes, fond transparent possible, objets par ligne), Appel video (couleurs fond / cases / contour de celui qui parle, barre d'outils), Mur de miniatures (colonnes, titres, zoom, couleur), Carrousel (espacement, couleurs), HUD combat (couleurs vie / perte / GO, KO a la fin), Combo (position, taille, couleurs), Compte a rebours (couleur, taille, position), Carte CTA (couleurs bouton / carte, position), Carte du monde (autres pays, frontieres, zoom), Jour / nuit (decor de la bibliotheque OU tes deux images, couleur et force de la nuit, duree du passage), Point de trajet (nom dans la fenetre au lieu de la petite boite).
+  - Le panneau ScriptUI garde ses fenetres, construites avec les memes reglages.
+
 ## 6.4 - 05/12/2026
 - Briques : les effets Numiss coches decomposes en 32 morceaux simples (ecran noir, flash blanc, texte qui se tape, curseur qui clique, sortie qui bascule, contour neon, clignotement, barre de chargement, entree 3D, zoom qui claque, flou radial, volet blanc, etalonnage chaud, reflet de lumiere, vignette, zoom lent, rayons, paillettes, noir et blanc, fond qui pop, contour sticker, image saccadee, onde audio, assombrir, yeux lumineux, lettres qui tombent, ligne qui se trace, trait electrique, bulle "...", trait de lumiere, etoiles, hachures). Onglet "Briques" (panneau) / categorie (extension).
 - Infra-Vert : onglet "Palette de couleurs" d'apres "La couleur expliquee simplement" : 10 recettes (A a J), 4 roles et 60-30-10, ombres / lumieres avec glissement de teinte, degrade sans gris, test noir et blanc, verifications des pieges, codes HSL et HSB, palette envoyee dans After Effects (calque IV Palette) et appliquee a la selection.
