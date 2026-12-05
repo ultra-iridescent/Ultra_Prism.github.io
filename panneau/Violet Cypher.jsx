@@ -6091,24 +6091,46 @@
     }
     // 23 fiche perso facon Smash : image qui glisse avec contour blanc, titre qui se revele, ligne blanche, puces qui s'ecrivent
     function n8CharSheet(c, P, o) {
-        var s = c6Need(o, "Selectionne l'image du perso."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3, L = s[0], L0 = o.L || [];
-        var g = numLayer(c, "01 Fonds", "grille", "MK Fiche fond", t0, D); if (g) { g.moveAfter(L); var bcg = fx(g, "ADBE Brightness & Contrast 2"); setP(bcg, "ADBE Brightness & Contrast 2-0001", -55); }
-        else { var sb = v2Solid(c, [0.12, 0.1, 0.09], "MK Fiche fond", t0, D); sb.moveAfter(L); }
-        var ci = v2ShapeAt(c, "MK Fiche rond", [W * 0.3, H * 0.55]), gc = grp(ci, "rond"); ellipse(gc, [H * 0.8, H * 0.8], [0, 0]); fill(gc, WH); GT(gc).property("ADBE Vector Group Opacity").setValue(7); timeRange(ci, c, t0, D); ci.moveAfter(L);
+        // v6.9 : fenetre (nom, puces, police, couleurs) + bande de couleur sous le perso
+        var s = c6Need(o, "Selectionne l'image du perso."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3, L = s[0], L0 = o.L || [], i;
+        var fonts = vcFonts(["Montserrat-Black", "Montserrat-BlackItalic", "BebasNeue-Regular", "Bangers-Regular", "Impact", "Arial-BoldMT"]);
+        var pz = []; for (i = 1; i < L0.length; i++) if (trim(L0[i])) pz.push(trim(L0[i]));
+        var Q = vcAsk("fiche", "Fiche perso", [{ k: "nom", l: "Nom", t: "text", d: v2L(o, 0, "NOM DU PERSO") },
+            { k: "puces", l: "Points sous la ligne (separes par ;)", t: "text", d: pz.length ? pz.join(" ; ") : "Rapide ; Agile ; Drole" },
+            { k: "font", l: "Police du nom", t: "font", o: fonts, d: fonts[0] }, { k: "cTitre", l: "Couleur du nom", t: "color", d: WH },
+            { k: "cLigne", l: "Couleur de la ligne et des points", t: "color", d: WH }, { k: "cPuce", l: "Couleur du texte des points", t: "color", d: WH },
+            { k: "bande", l: "Bande sous le perso", t: "check", d: true }, { k: "cBande", l: "Couleur de la bande", t: "color", d: [0.98, 0.62, 0.15] },
+            { k: "hBande", l: "Hauteur de la bande (% de l'ecran)", t: "num", d: 22 }, { k: "incl", l: "Inclinaison de la bande (degres)", t: "num", d: -8 },
+            { k: "fond", l: "Fond", t: "select", o: ["Grille (01 Fonds)", "Couleur unie", "Aucun (ta video)"], d: 0 }, { k: "cFond", l: "Couleur du fond", t: "color", d: [0.12, 0.1, 0.09] },
+            { k: "rond", l: "Rond clair derriere le texte", t: "check", d: true }, { k: "contour", l: "Contour blanc autour du perso", t: "check", d: true }]);
+        var bottom = L;
+        if (Q.fond == 0) { var g = numLayer(c, "01 Fonds", "grille", "MK Fiche fond", t0, D); if (g) { g.moveAfter(L); var bcg = fx(g, "ADBE Brightness & Contrast 2"); setP(bcg, "ADBE Brightness & Contrast 2-0001", -55); bottom = g; } else Q.fond = 1; }
+        if (Q.fond == 1) { var sb = v2Solid(c, Q.cFond, "MK Fiche fond", t0, D); sb.moveAfter(L); bottom = sb; }
+        if (Q.rond) { var ci = v2ShapeAt(c, "MK Fiche rond", [W * 0.3, H * 0.55]), gc = grp(ci, "rond"); ellipse(gc, [H * 0.8, H * 0.8], [0, 0]); fill(gc, WH); GT(gc).property("ADBE Vector Group Opacity").setValue(7); timeRange(ci, c, t0, D); ci.moveAfter(L); }
         vcFit(c, L, W * 0.72, H * 0.55, W * 0.45, H * 0.85, false, false);
-        var d = gluedCopy(c, L, "MK Fiche contour " + L.name), fl = fx(d, "ADBE Fill"); setP(fl, "ADBE Fill-0002", c4(WH));
-        var mm = fx(d, "ADBE Minimax"); setP(mm, "ADBE Minimax-0001", 2); setP(mm, "ADBE Minimax-0002", Math.round(14 * u)); setP(mm, "ADBE Minimax-0003", 1); shadow(d, 60, 10 * u, 20 * u, BK);
+        if (Q.bande) {
+            var bh = H * Math.max(2, Q.hBande) / 100, by = H * 0.78, bd = v2ShapeAt(c, "MK Fiche bande", [W * 0.72, by]), gb = grp(bd, "bande");
+            rect(gb, [W * 1.4, bh], [0, 0]); fill(gb, Q.cBande); T(bd).property("ADBE Rotate Z").setValue(Q.incl); timeRange(bd, c, t0, D); bd.moveAfter(L);
+            c7Keys(c, T(bd).property("ADBE Position"), t0, [[0, [W * 2.2, by]], [8, [W * 0.72, by]]], "sk"); mb(c, bd);
+        }
+        if (Q.contour) { var d = gluedCopy(c, L, "MK Fiche contour " + L.name), fl = fx(d, "ADBE Fill"); setP(fl, "ADBE Fill-0002", c4(WH));
+            var mm = fx(d, "ADBE Minimax"); setP(mm, "ADBE Minimax-0001", 2); setP(mm, "ADBE Minimax-0002", Math.round(14 * u)); setP(mm, "ADBE Minimax-0003", 1); shadow(d, 60, 10 * u, 20 * u, BK); }
         c7Anim(c, L, t0, { k: { x: [[2, 40], [12, 0]] }, e: "sk" }); mb(c, L);
-        var title = v2L(o, 0, "DIXIE KONG").toUpperCase();
-        var t = v2Text(c, title, { size: 110 * u, font: pickFont(["Montserrat-Black", "Arial-Black"]), fill: WH, just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Fiche titre", pos: [W * 0.07, H * 0.26] });
+        var title = trim(Q.nom).toUpperCase();
+        var t = v2Text(c, title, { size: 110 * u, font: Q.font, fill: Q.cTitre, just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Fiche titre", pos: [W * 0.07, H * 0.26] });
+        T(t).property("ADBE Scale").expression = 'var r=sourceRectAtTime(time,false); var k=Math.min(1,' + Math.round(W * 0.5) + '/Math.max(1,r.width)); value*k';
         var an = textAnimator(t, "Lettres"); animProp(an, "ADBE Text Position 3D", [0, -120 * u, 0]); animProp(an, "ADBE Text Opacity", 0);
         var sl = fullSelector(an);
         c7Keys(c, sl.property("ADBE Text Percent Start"), t0, [[4, 0], [4 + Math.max(8, title.length * 2), 100]], "doux");
         shadow(t, 70, 6 * u, 0, BK); timeRange(t, c, t0, D);
-        var ln = v2Shape(c, "MK Fiche ligne"), gl = grp(ln, "ligne"); path(gl, [[W * 0.07, H * 0.37], [W * 0.46, H * 0.37]], false); drawOn2(gl, '0.45', '0.4'); stroke(gl, WH, 5 * u); timeRange(ln, c, t0, D);
-        for (var i = 1; i < L0.length && i < 6; i++) {
-            var b = v2Text(c, "• " + trim(L0[i]), { size: 34 * u, font: pickFont(["Montserrat-SemiBold", "Montserrat-Bold", "ArialMT"]), just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Fiche puce " + i, pos: [W * 0.08, H * 0.44 + (i - 1) * 56 * u] });
-            v2Reveal(b, 0.8 + (i - 1) * 0.5, 22); timeRange(b, c, t0, D);
+        var ln = v2Shape(c, "MK Fiche ligne"), gl = grp(ln, "ligne"); path(gl, [[W * 0.07, H * 0.37], [W * 0.46, H * 0.37]], false); drawOn2(gl, '0.45', '0.4'); stroke(gl, Q.cLigne, 5 * u); timeRange(ln, c, t0, D);
+        var items = String(Q.puces).split(/\s*;\s*/), k2 = 0;
+        for (i = 0; i < items.length && k2 < 7; i++) {
+            if (!trim(items[i])) continue;
+            var y = H * 0.44 + k2 * 56 * u, dot = v2ShapeAt(c, "MK Fiche point " + (k2 + 1), [W * 0.08, y]), gd = grp(dot, "point"); ellipse(gd, [14 * u, 14 * u], [0, 0]); fill(gd, Q.cLigne);
+            timeRange(dot, c, t0, D); T(dot).property("ADBE Scale").expression = POP(String(0.8 + k2 * 0.5));
+            var bt = v2Text(c, trim(items[i]), { size: 34 * u, fill: Q.cPuce, font: pickFont(["Montserrat-SemiBold", "Montserrat-Bold", "ArialMT"]), just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Fiche puce " + (k2 + 1), pos: [W * 0.08 + 24 * u, y] });
+            v2Reveal(bt, 0.8 + k2 * 0.5, 22); timeRange(bt, c, t0, D); k2++;
         }
         return t;
     }
@@ -7221,7 +7243,7 @@
         ["n8_projecteurs", "Projecteurs", 13, n8Spotlights, "3 faisceaux qui balaient, derriere les calques selectionnes."],
         ["n8_choisis", "Choose your opponent", 13, n8Choose, "Ligne 1 = titre, lignes 2 et 3 = boutons. La main = 03 Elements PNG\\main wii.png."],
         ["n8_fenetre", "Fenetre de jeu", 13, n8GameWindow, "Video selectionnee dans un cadre blanc arrondi."],
-        ["n8_fiche", "Fiche perso", 13, n8CharSheet, "Image selectionnee. Ligne 1 = nom, lignes suivantes = puces."],
+        ["n8_fiche", "Fiche perso", 13, n8CharSheet, "Image du perso selectionnee. Fenetre : nom, points sous la ligne, police, couleurs, bande sous le perso, fond."],
         ["n8_miniatures", "Mur de miniatures", 13, n8ThumbWall, "Fenetre : images et titres au choix."],
         ["n8_faceaface", "Face-a-face eclair", 13, n8FaceOff, "2 calques separes par une diagonale lumineuse."],
         ["n8_zigzag", "Split zigzag + bulles", 13, n8Zigzag, "2 calques separes par un zigzag jaune, bulle \"...\" au-dessus de chacun."],
@@ -7669,7 +7691,7 @@
             var acts = p.acts || [], ok = 0, bad = [], fold = app.project.items.addFolder("MK Apercus"), keep = app.project.activeItem;
             for (var i = 0; i < acts.length; i++) {
                 var it = acts[i], c = null;
-                if (!A[it.a] || /^(srt|pack|mogrt|pipette|v2_recap|v2_combo|v2_hudcombat|v2_trajet|v2_emote_png|v2_n8_(jour|nuit|journuit|miniatures|carte|carrousel|expressions|onde)|v2_m9_)/.test(it.a)) continue;   // v6.2 : effets a fenetre exclus
+                if (!A[it.a] || /^(srt|pack|mogrt|pipette|v2_recap|v2_combo|v2_hudcombat|v2_trajet|v2_emote_png|v2_n8_(jour|nuit|journuit|miniatures|carte|carrousel|expressions|onde|fiche)|v2_m9_)/.test(it.a)) continue;   // v6.2 : effets a fenetre exclus
                 try {
                     c = app.project.items.addComp("MK Apercu " + it.id, 640, 360, 1, 4, 30);
                     c.parentFolder = fold; c.bgColor = [0.08, 0.08, 0.1];
