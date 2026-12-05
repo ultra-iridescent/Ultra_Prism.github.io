@@ -1,5 +1,16 @@
 # Violet Cypher - historique des versions
 
+## 6.8 - 05/12/2026
+- Nouvel onglet / categorie "Effets motion" : les 10 effets coches du catalogue motion.
+  - Trombinoscope dessine (un dessin + un pseudo par membre, dessins qui tremblent).
+  - Capture qui pop (+ note entre parentheses).
+  - Image flash sur fond noir.
+  - Etiquette nom facon Persona : cartouche incline, contour, ombre decalee, eclairs ; il s'agrandit tout seul avec le texte (un pave marche).
+  - Conversation SMS (une ligne = un message, > = ton message en bleu), defilement automatique.
+  - Passage N&B dramatique, mire TV avec glitch, carton ANECDOTE (titre + 2 photos + emoji).
+  - Plan reduit dans un cadre fin + legende + ? qui pop.
+  - Ecran de fin profil (photo ronde, abonnes, bio, bouton S'abonner qui pulse).
+
 ## 6.7 - 05/12/2026
 - Le champ Texte est vide par defaut (plus de texte d'exemple).
 - Police : deux menus, la famille (toutes les polices installees, lues dans After Effects) puis la graisse / le style (Thin, Light, Regular, Bold, Black, Italic...), avec un apercu. "Auto" = la police prevue par l'effet. Meme choix dans les reglages propres aux effets.

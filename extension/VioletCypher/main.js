@@ -466,7 +466,17 @@
     { a: "v2_b_bulle", n: "Bulle \"...\"", c: "briques", k: "brique bulle points discussion split zigzag + bulles" },
     { a: "v2_b_traitlum", n: "Trait de lumière", c: "briques", k: "brique light streak carte de fin logo" },
     { a: "v2_b_etoiles", n: "Étoiles qui poppent", c: "briques", k: "brique etoiles rang carte gacha" },
-    { a: "v2_b_hachures", n: "Hachures qui balaient", c: "briques", k: "brique hachures bandeau bandeau nom (kelyan)" }
+    { a: "v2_b_hachures", n: "Hachures qui balaient", c: "briques", k: "brique hachures bandeau bandeau nom (kelyan)" },
+    { a: "v2_m9_trombi", n: "Trombinoscope dessiné", c: "motion", k: "membres avatars pseudo grille dessin boiling equipe", img: "m02" },
+    { a: "v2_m9_capture", n: "Capture qui pop", c: "motion", k: "screenshot image pop note parentheses", img: "m09" },
+    { a: "v2_m9_flash", n: "Image flash sur noir", c: "motion", k: "image insert fond noir meme anime", img: "m11" },
+    { a: "v2_m9_tag", n: "Étiquette nom (Persona)", c: "motion", k: "nom pseudo role bandeau persona cartouche presentation", img: "m25" },
+    { a: "v2_m9_sms", n: "Conversation SMS", c: "motion", k: "message bulles imessage texto discussion", img: "m45" },
+    { a: "v2_m9_nb", n: "Passage N&B dramatique", c: "motion", k: "noir et blanc reaction choc drama", img: "m50" },
+    { a: "v2_m9_mire", n: "Mire TV (coupure)", c: "motion", k: "barres couleur glitch tv coupure", img: "m51" },
+    { a: "v2_m9_anecdote", n: "Carton ANECDOTE", c: "motion", k: "carton titre anecdote photos emoji", img: "m53" },
+    { a: "v2_m9_cadre", n: "Plan réduit + légende", c: "motion", k: "cadre reduit legende interrogation ironie", img: "m56", sel: 1 },
+    { a: "v2_m9_insta", n: "Écran de fin profil", c: "motion", k: "instagram profil abonne fin outro reseaux", img: "m57" }
   ];
 
   // v6.0 : effets en double regroupes en une carte personnalisable (‹ variante ›), choix memorise par carte
