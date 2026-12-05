@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "6.3";
+    var VERSION = "6.4";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -6587,6 +6587,176 @@
         return first;
     }
 
+    // ================================================================ v6.4 : BRIQUES (les effets Numiss coches, decomposes en morceaux simples)
+    function bSel(o, msg) { return c6Need(o, msg); }
+    function bAdj(c, name, t0, D) { var a = adjust(c, name, t0, D); a.moveToBeginning(); return a; }
+    function bExpo(ef) { return c6P(ef, /^(exposure|exposition)$/i, undefined, PropertyValueType.OneD) || c6P(ef, /expo/i, undefined, PropertyValueType.OneD); }
+    // ecran noir (Duree) a la tete de lecture
+    function bNoir(c, P, o) { var l = v2Solid(c, BK, "MK Ecran noir", o.start, Math.max(0.2, o.dur)); l.moveToBeginning(); return l; }
+    // flash blanc + exposition (a la tete de lecture)
+    function bFlash(c, P, o) {
+        var u = v2u(c), t = c.time, fl = v2Solid(c, WH, "MK Flash blanc", Math.max(0, t - 0.1), 0.7); fl.moveToBeginning();
+        c7Keys(c, T(fl).property("ADBE Opacity"), Math.max(0, t - 0.1), [[0, 0], [3, 100], [18, 0]], "doux");
+        var a = bAdj(c, "MK Flash expo", Math.max(0, t - 0.1), 0.9); a.moveAfter(fl); var ep = bExpo(fx(a, "ADBE Exposure2")); if (ep) c7Keys(c, ep, Math.max(0, t - 0.1), [[0, 0], [3, 2.5], [24, 0]], "doux");
+        return fl;
+    }
+    // texte qui se tape (calques de texte selectionnes), curseur | qui clignote
+    function bTape(c, P, o) {
+        var s = bSel(o, "Selectionne le calque de texte."), out = null;
+        for (var i = 0; i < s.length; i++) if (s[i] instanceof TextLayer) { s[i].property("ADBE Text Properties").property("ADBE Text Document").expression = 'var s=value+"", n=Math.max(0,Math.floor((time-inPoint-0.2)*14)); s.substr(0,n)+((Math.floor(time*2.5)%2)?"|":" ")'; out = s[i]; }
+        if (!out) throw "Texte qui se tape : selectionne un calque de TEXTE."; return out;
+    }
+    // curseur souris qui arrive et clique (sur le calque selectionne ou au centre)
+    function bCurseur(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, p = selPos(c), cur = numLayer(c, "03 Elements PNG", "curseur souris", "MK Curseur", t0, o.dur + 1.5, false);
+        if (!cur) throw "Curseur introuvable : 03 Elements PNG\\curseur souris.png";
+        vcFit(c, cur, 0, 0, 60 * u, 60 * u, false, false); var ar = cur.sourceRectAtTime(t0, false); T(cur).property("ADBE Anchor Point").setValue([ar.left + ar.width * 0.2, ar.top + ar.height * 0.08]);
+        var sc = T(cur).property("ADBE Scale").value;
+        c7Keys(c, T(cur).property("ADBE Position"), t0, [[0, [W * 0.7, H * 0.95]], [10, p]], "doux");
+        c7Keys(c, T(cur).property("ADBE Scale"), t0, [[11, sc], [13, [sc[0] * 0.82, sc[1] * 0.82, 100]], [16, sc]], "doux");
+        cur.moveToBeginning(); mb(c, cur); return cur;
+    }
+    // sortie qui bascule en 3D (fin du calque selectionne)
+    function bBascule(c, P, o) { var s = bSel(o, "Selectionne le calque."); for (var i = 0; i < s.length; i++) { s[i].threeDLayer = true; T(s[i]).property("ADBE Rotate X").expression = 'var o=outPoint-time; o<0.5?ease(o,0,0.5,-65,0):value'; T(s[i]).property("ADBE Opacity").expression = 'var o=outPoint-time; o<0.5?linear(o,0,0.5,0,value):value'; } return s[0]; }
+    // contour neon sur un texte selectionne (sans remplissage, double lueur)
+    function bNeon(c, P, o) { var s = bSel(o, "Selectionne le calque de texte."), u = v2u(c), out = null; for (var i = 0; i < s.length; i++) if (s[i] instanceof TextLayer) { numStrokeOnly(s[i], WH, Math.round(8 * u)); vcDeepGlow(s[i], u, 0.8); out = s[i]; } if (!out) throw "Contour neon : selectionne un calque de TEXTE."; return out; }
+    // clignotement de neon qui s'allume (debut du calque)
+    function bClignote(c, P, o) { var s = bSel(o, "Selectionne le calque."); for (var i = 0; i < s.length; i++) T(s[i]).property("ADBE Opacity").expression = 'var t=time-inPoint; (t<0.6?((Math.floor(t*24)%3==1)?25:100):100)*value/100'; return s[0]; }
+    // barre de chargement seule (MK Chargement %)
+    function bChargement(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 1.5, bw = Math.round(420 * u), bh = Math.round(22 * u), p = selPos(c);
+        var b = v2ShapeAt(c, "MK Barre de chargement", [p[0], p[1]]); ctrl(b, "slider", "MK Chargement %", 0);
+        var gf = grp(b, "remplissage"), rf = rect(gf, [10, bh - 8 * u], [0, 0], (bh - 8 * u) / 2);
+        rf.property("ADBE Vector Rect Size").expression = 'var p=Math.max(0.02,Math.min(1,' + E("MK Chargement %") + '/100)); [' + (bw - 8 * u) + '*p,' + (bh - 8 * u) + ']';
+        rf.property("ADBE Vector Rect Position").expression = 'var p=Math.max(0.02,Math.min(1,' + E("MK Chargement %") + '/100)); [-' + (bw - 8 * u) / 2 + '+' + (bw - 8 * u) / 2 + '*p,0]';
+        fill(gf, WH); var gt = grp(b, "piste"); rect(gt, [bw, bh], [0, 0], bh / 2); stroke(gt, WH, 2.5 * u);
+        c7Keys(c, b.property("ADBE Effect Parade").property("MK Chargement %").property("ADBE Slider Control-0001"), t0, [[0, 0], [Math.round(D * 15), 62], [Math.round(D * 30) - 6, 100]], "doux");
+        timeRange(b, c, t0, D); return b;
+    }
+    // entree 3D inclinee (images cles sur les calques selectionnes)
+    function bEntree3D(c, P, o) { var s = bSel(o, "Selectionne le calque."); for (var i = 0; i < s.length; i++) { s[i].threeDLayer = true; c7Anim(c, s[i], o.start, { k: { ry: [[0, -35], [20, 0]], rx: [[0, 18], [20, 0]] }, e: "sk" }); } return s[0]; }
+    // zoom qui claque (160 -> 96 -> 100 %)
+    function bClaque(c, P, o) { var s = bSel(o, "Selectionne le calque."); for (var i = 0; i < s.length; i++) { c7Anim(c, s[i], o.start, { k: { s: [[0, 160], [4, 96], [8, 100]] }, e: "sk" }); mb(c, s[i]); } return s[0]; }
+    // flou radial qui retombe (90 -> 0 en 6 images)
+    function bFlouRadial(c, P, o) {
+        var s = bSel(o, "Selectionne le calque."), out = null;
+        for (var i = 0; i < s.length; i++) {
+            var rb = null; try { rb = fx(s[i], "CC Radial Fast Blur"); } catch (e) { rb = null; } if (!rb) continue; rb.name = c7Name(s[i], "MK Flou radial");
+            try { var ce = c6P(rb, /center|centre/i); if (ce) ce.expression = 'var r=sourceRectAtTime(time,false); [r.left+r.width/2, r.top+r.height/2]'; var zm = c6P(rb, /zoom/i); if (zm) zm.setValue(2); } catch (e) {}
+            var am = c6P(rb, /amount|quantit/i, undefined, PropertyValueType.OneD); if (am) c7Keys(c, am, o.start, [[0, 90], [6, 0]], "sk"); out = s[i];
+        }
+        if (!out) throw "Flou radial : effet CC Radial Fast Blur introuvable."; return out;
+    }
+    // volet blanc qui traverse l'ecran (centre sur la tete de lecture)
+    function bVolet(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t = Math.max(0, c.time - 0.23), w = numLayer(c, "02 VFX (videos)", "volet blanc", "MK Volet blanc", t, 1.2);
+        if (w) { w.moveToBeginning(); return w; }
+        w = v2Solid(c, WH, "MK Volet blanc", t, 0.45); w.moveToBeginning();
+        c7Keys(c, T(w).property("ADBE Position"), t, [[0, [-W * 0.6, H / 2]], [7, [W / 2, H / 2]], [13, [W * 1.6, H / 2]]], "doux");
+        var gb = fx(w, "ADBE Gaussian Blur 2"); setP(gb, "ADBE Gaussian Blur 2-0001", Math.round(60 * u)); setP(gb, "ADBE Gaussian Blur 2-0002", 2); mb(c, w); return w;
+    }
+    // etalonnage chaud (calque d'effets)
+    function bChaud(c, P, o) {
+        var u = v2u(c), a = bAdj(c, "MK Etalonnage chaud", o.start, Math.max(o.dur + 3, 3));
+        var tn = fx(a, "ADBE Tint"); setP(tn, "ADBE Tint-0001", c4([0.2, 0.05, 0.02])); setP(tn, "ADBE Tint-0002", c4([1, 0.72, 0.35])); setP(tn, "ADBE Tint-0003", 45);
+        var bc = fx(a, "ADBE Brightness & Contrast 2"); setP(bc, "ADBE Brightness & Contrast 2-0002", 18);
+        var gw = fx(a, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 65); setP(gw, "ADBE Glo2-0003", Math.round(40 * u)); setP(gw, "ADBE Glo2-0004", 0.6); return a;
+    }
+    // reflet de lumiere optique qui traverse le haut de l'image
+    function bFlare(c, P, o) { var l = v2Solid(c, BK, "MK Reflet de lumiere", o.start, Math.max(o.dur + 3, 3)); l.moveToBeginning(); l.blendingMode = BlendingMode.ADD; var fl = fx(l, "ADBE Lens Flare"); try { fl.property("ADBE Lens Flare-0001").expression = '[thisComp.width*(0.15+0.7*(time-inPoint)/Math.max(1,outPoint-inPoint)), thisComp.height*0.18]'; setP(fl, "ADBE Lens Flare-0002", 80); } catch (e) {} return l; }
+    // vignette (03 Elements PNG/vignette.png, sinon CC Vignette)
+    function bVignette(c, P, o) {
+        var D = Math.max(o.dur + 3, 3), v = numLayer(c, "03 Elements PNG", "vignette", "MK Vignette", o.start, D);
+        if (v) { v.moveToBeginning(); v.blendingMode = BlendingMode.MULTIPLY; return v; }
+        var a = bAdj(c, "MK Vignette", o.start, D); try { var cv = fx(a, "CC Vignette"); setP(cv, "CS Vignette-0001", 90); } catch (e) {} return a;
+    }
+    // zoom lent (100 -> 105 % sur la duree, calque d'effets)
+    function bZoomLent(c, P, o) { var a = bAdj(c, "MK Zoom lent", o.start, Math.max(o.dur + 3, 3)), tf = fx(a, "ADBE Geometry2"); try { tf.property("ADBE Geometry2-0003").expression = 'linear(time,inPoint,outPoint,100,105)'; } catch (e) {} return a; }
+    // rayons dores qui tournent (01 Fonds/rayons dores.png), derriere la selection
+    function bRayons(c, P, o) {
+        var W = c.width, H = c.height, s = c6Lay(o), r = numLayer(c, "01 Fonds", "rayons dores", "MK Rayons dores", o.start, o.dur + 2.5, false);
+        if (!r) throw "Rayons introuvables : 01 Fonds\\rayons dores.png";
+        vcFit(c, r, W / 2, H / 2, W * 1.6, W * 1.6, true, false); T(r).property("ADBE Rotate Z").expression = 'time*12'; T(r).property("ADBE Scale").expression = POP("0"); if (s.length) r.moveAfter(v2Lowest(s)); return r;
+    }
+    function bPaillettes(c, P, o) { var l = numParticles(c, "MK Paillettes", o.start, o.dur + 2.5, "paillettes", [[1, 0.9, 0.4], [1, 1, 0.8]], 45); l.moveToBeginning(); return l; }
+    function bNB(c, P, o) { var s = bSel(o, "Selectionne l'image."); for (var i = 0; i < s.length; i++) { var bw = fx(s[i], "ADBE Black&White"); bw.name = c7Name(s[i], "MK Noir et blanc"); } return s[0]; }
+    // fond blanc arrondi qui pop derriere le calque selectionne
+    function bFondPop(c, P, o) {
+        var s = bSel(o, "Selectionne l'image."), u = v2u(c), out = null;
+        for (var i = 0; i < s.length; i++) { var b = c7Box(c, s[i], o.start) || { cx: c.width / 2, cy: c.height / 2, w: c.width * 0.5, h: c.height * 0.6 };
+            var card = v2ShapeAt(c, "MK Fond blanc " + s[i].name, [b.cx, b.cy]), g = grp(card, "fond"); rect(g, [b.w + 60 * u, b.h + 60 * u], [0, 0], 18 * u); fill(g, WH);
+            T(card).property("ADBE Scale").expression = POP("0"); shadow(card, 45, 8 * u, 20 * u, BK); timeRange(card, c, o.start, o.dur + 2); card.moveAfter(s[i]); out = card; }
+        return out;
+    }
+    // contour blanc facon sticker (PNG detoure selectionne)
+    function bContour(c, P, o) {
+        var s = bSel(o, "Selectionne le PNG detoure."), u = v2u(c), out = null;
+        for (var i = 0; i < s.length; i++) { var d = gluedCopy(c, s[i], "MK Contour blanc " + s[i].name), fl = fx(d, "ADBE Fill"); setP(fl, "ADBE Fill-0002", c4(WH));
+            var mm = fx(d, "ADBE Minimax"); setP(mm, "ADBE Minimax-0001", 2); setP(mm, "ADBE Minimax-0002", Math.round(12 * u)); setP(mm, "ADBE Minimax-0003", 1); shadow(d, 70, 8 * u, 0, BK); out = d; }
+        return out;
+    }
+    // image saccadee (8 images/s, petite rotation)
+    function bSaccade(c, P, o) { var s = bSel(o, "Selectionne le calque."); for (var i = 0; i < s.length; i++) T(s[i]).property("ADBE Rotate Z").expression = 'posterizeTime(8); value+random(-1.5,1.5)'; return s[0]; }
+    // onde audio seule (calque son selectionne ou le 1er)
+    function bOnde(c, P, o) { var o2 = { L: [], sel: o.sel, dur: o.dur, start: o.start }; return n8AudioQuote(c, P, o2); }
+    // assombrir le calque selectionne (luminosite 0 -> -45)
+    function bAssombrir(c, P, o) { var s = bSel(o, "Selectionne le calque."); for (var i = 0; i < s.length; i++) { var bc = fx(s[i], "ADBE Brightness & Contrast 2"); bc.name = c7Name(s[i], "MK Assombrir"); c7Keys(c, bc.property("ADBE Brightness & Contrast 2-0001"), o.start, [[0, 0], [9, -45]], "doux"); } return s[0]; }
+    // 2 points lumineux rouges (yeux) colles au calque selectionne
+    function bYeux(c, P, o) {
+        var s = bSel(o, "Selectionne le perso."), u = v2u(c), L = s[0], b = c7Box(c, L, o.start) || { cx: c.width / 2, y: c.height * 0.3, w: 300 * u, h: 300 * u }, out = null;
+        for (var k = 0; k < 2; k++) { var e = v2ShapeAt(c, "MK Oeil lumineux " + (k + 1), [b.cx + (k ? 1 : -1) * b.w * 0.14, b.y + b.h * 0.3]), g = grp(e, "oeil"); ellipse(g, [26 * u, 18 * u], [0, 0]); fill(g, [1, 0.1, 0.08]);
+            vcDeepGlow(e, u, 1.2); e.blendingMode = BlendingMode.ADD; e.parent = L; timeRange(e, c, o.start, o.dur + 2); e.moveBefore(L); out = e; }
+        return out;
+    }
+    // lettres qui tombent une a une (texte selectionne)
+    function bLettres(c, P, o) {
+        var s = bSel(o, "Selectionne le calque de texte."), u = v2u(c), out = null;
+        for (var i = 0; i < s.length; i++) if (s[i] instanceof TextLayer) { var n = String(s[i].property("ADBE Text Properties").property("ADBE Text Document").value.text).length;
+            var an = textAnimator(s[i], "MK Lettres qui tombent"); animProp(an, "ADBE Text Position 3D", [0, -120 * u, 0]); animProp(an, "ADBE Text Opacity", 0);
+            c7Keys(c, fullSelector(an).property("ADBE Text Percent Start"), o.start, [[0, 0], [Math.max(8, n * 2), 100]], "doux"); out = s[i]; }
+        if (!out) throw "Lettres qui tombent : selectionne un calque de TEXTE."; return out;
+    }
+    // ligne blanche qui se trace sous le calque selectionne (ou au milieu)
+    function bLigne(c, P, o) {
+        var u = v2u(c), s = c6Lay(o), b = s.length ? c7Box(c, s[0], o.start) : null, y = b ? b.y + b.h + 16 * u : c.height / 2, x0 = b ? b.x : c.width * 0.3, x1 = b ? b.x + b.w : c.width * 0.7;
+        var l = v2Shape(c, "MK Ligne"), g = grp(l, "ligne"); path(g, [[x0, y], [x1, y]], false); drawOn2(g, '0', '0.4'); roundCap(stroke(g, WH, 5 * u)); timeRange(l, c, o.start, o.dur + 2); return l;
+    }
+    // trait electrique lumineux en diagonale (sur la coupe)
+    function bEclair(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, sl = W * 0.08, ln = v2Shape(c, "MK Trait electrique"), gl = grp(ln, "trait"); path(gl, [[W / 2 + sl, -20], [W / 2 - sl, H + 20]], false);
+        var tr = C(gl).addProperty("ADBE Vector Filter - Trim"); c7Keys(c, tr.property("ADBE Vector Trim End"), t0, [[0, 0], [5, 100]], "sk");
+        stroke(gl, WH, 7 * u); var td = fx(ln, "ADBE Turbulent Displace"); setP(td, "ADBE Turbulent Displace-0002", 25); setP(td, "ADBE Turbulent Displace-0003", Math.round(30 * u)); try { td.property("ADBE Turbulent Displace-0006").expression = 'time*400'; } catch (e) {}
+        vcDeepGlow(ln, u, 1); timeRange(ln, c, t0, o.dur + 2); ln.moveToBeginning(); return ln;
+    }
+    // bulle de discussion "..." (au-dessus du calque selectionne)
+    function bBulle(c, P, o) {
+        var u = v2u(c), p = selPos(c), b = v2ShapeAt(c, "MK Bulle points", v2Clamp([p[0], p[1] - 220 * u], c, 100 * u)), i;
+        for (i = 0; i < 3; i++) { var gd = grp(b, "point " + (i + 1)); ellipse(gd, [24 * u, 24 * u], [(i - 1) * 40 * u, 0]); fill(gd, [0.45, 0.45, 0.48]); GT(gd).property("ADBE Vector Position").expression = '[0,-Math.max(0,Math.sin((time-inPoint)*7-' + i + '))*' + Math.round(10 * u) + ']'; }
+        var gq = grp(b, "bulle"); rect(gq, [170 * u, 84 * u], [0, 0], 42 * u); path(gq, [[-14 * u, 38 * u], [14 * u, 38 * u], [0, 64 * u]], true); stroke(gq, BK, 5 * u); fill(gq, WH);
+        T(b).property("ADBE Scale").expression = POP("0"); timeRange(b, c, o.start, o.dur + 2); b.moveToBeginning(); return b;
+    }
+    // trait de lumiere qui passe (en boucle, toutes les 3 s)
+    function bTraitLum(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, sw = v2Shape(c, "MK Trait de lumiere"), g = grp(sw, "trait");
+        pathT(g, [[W * 0.22, H * 0.55], [W * 0.78, H * 0.33]], [[0, 0], [-W * 0.2, 0]], [[W * 0.2, 0], [0, 0]], false);
+        var tr = C(g).addProperty("ADBE Vector Filter - Trim"); tr.property("ADBE Vector Trim End").expression = 'var t=(time-inPoint)%3; Math.min(100,Math.max(0,t*160))'; tr.property("ADBE Vector Trim Start").expression = 'var t=(time-inPoint)%3; Math.min(100,Math.max(0,(t-0.25)*160))';
+        taper(roundCap(stroke(g, WH, 6 * u)), 50, 50); vcDeepGlow(sw, u, 0.6); sw.blendingMode = BlendingMode.ADD; timeRange(sw, c, o.start, o.dur + 3); sw.moveToBeginning(); return sw;
+    }
+    // etoiles qui poppent une a une (ligne 1 = nombre, defaut 4) en haut a gauche
+    function bEtoiles(c, P, o) {
+        var u = v2u(c), n = Math.max(1, Math.min(8, parseInt(v2L(o, 0, "4"), 10) || 4)), out = null;
+        for (var i = 0; i < n; i++) { var st = v2Text(c, "★", { size: 70 * u, font: pickFont(["SegoeUISymbol", "ArialMT"]), fill: [1, 0.85, 0.2], stroke: BK, sw: 4 * u, name: "MK Etoile " + (i + 1), pos: [50 * u + i * 66 * u, 50 * u] }); T(st).property("ADBE Scale").expression = POP(String(i * 0.1)); timeRange(st, c, o.start, o.dur + 2); out = st; }
+        return out;
+    }
+    // hachures qui balaient (avant un bandeau)
+    function bHachures(c, P, o) {
+        var u = v2u(c), H = c.height, t0 = o.start, p = selPos(c), w = 560 * u, ha = v2ShapeAt(c, "MK Hachures", [p[0], p[1]]), gh = grp(ha, "hachures");
+        for (var i = 0; i < 26; i++) path(gh, [[-w / 2 + i * 22 * u, 52 * u], [-w / 2 + i * 22 * u + 30 * u, -52 * u]], false);
+        stroke(gh, WH, 6 * u); GT(gh).property("ADBE Vector Group Opacity").setValue(55);
+        c7Keys(c, T(ha).property("ADBE Position"), t0, [[0, [p[0] - w * 1.5, p[1]]], [8, [p[0], p[1]]], [14, [p[0] + w * 1.5, p[1]]]], "doux");
+        timeRange(ha, c, t0, 0.6); mb(c, ha); return ha;
+    }
+
     // ---- REGISTRE : [cle, nom affiche, section (0 Jeux & manga, 1 Stream & reactions, 2 Recit & finitions, 3 Effets SK), fonction, aide, rangee]
     // v6.0 : familles du catalogue 7 regroupees en un bouton personnalisable (rangee -> nom du bouton)
     var V2_VARIANTS = { "Woggle :": "Woggle", "Basic :": "Apparition", "Pop in :": "Pop in", "Pop out :": "Pop out", "Squish :": "Squish", "Rotation :": "Rotation boucle",
@@ -6594,7 +6764,7 @@
         "Right / Wrong :": "Right / Wrong", "Swish :": "Swish", "Sous-titres :": "Sous-titre", "Shake texte :": "Shake texte", "Auto :": "Transition auto",
         "Smooth slide :": "Smooth slide", "Spin / zoom :": "Spin / zoom", "Whip :": "Whip", "Wipe lines :": "Wipe lines", "Cadres 90 % :": "Cadre 90 %",
         "Good :": "Good", "Bad :": "Bad", "Finzar video :": "Effet video Finzar", "Visuels :": "Visuel perso" };
-    var V2_SECTIONS = ["Jeux & manga", "Stream & reactions", "Recit & finitions", "Effets SK (zooms, secousses)", "Pack Trash", "Transitions +", "Documentaire", "(retire)", "Apparitions", "Secousses & camera", "Textes animes", "Transitions & cadres", "Visuels, CTA & outils", "Effets Numiss"];
+    var V2_SECTIONS = ["Jeux & manga", "Stream & reactions", "Recit & finitions", "Effets SK (zooms, secousses)", "Pack Trash", "Transitions +", "Documentaire", "(retire)", "Apparitions", "Secousses & camera", "Textes animes", "Transitions & cadres", "Visuels, CTA & outils", "Effets Numiss", "Briques (effets decomposes)"];
     var V2 = [
         ["hudcombat", "Interface de combat retro", 0, v2FightHud, "Fenetre : noms, image (PNG) de chaque combattant, texte de debut, police. Reglages : MK Vie J1 % et MK Vie J2 %."],
         ["challenger", "Arrivee d'un challenger", 0, v2Challenger, "Lignes : nom (blanc metal) / phrase doree (ex. Affronte les Maths)."],
@@ -6682,6 +6852,39 @@
         ["doc_commentaire", "Commentaire qui se tape", 6, function (c, P, o) { return c6Doc(c, P, o, "commentaire"); }, "Ligne 1 = commentaire, tape lettre par lettre.", "Doc :"],
         ["doc_cartontitre", "Carton titre N&B", 6, function (c, P, o) { return c6Doc(c, P, o, "cartontitre"); }, "Image en N&B assombri + gros titre (ligne 1).", "Doc :"],
         ["doc_metronome", "Metronome", 6, function (c, P, o) { return c6Doc(c, P, o, "metronome"); }, "Pendule qui bat la mesure (MK BPM).", "Doc :"],
+        // v6.4 : briques (effets Numiss decomposes)
+        ["b_noir", "Ecran noir", 14, bNoir, "Ecran noir pendant la Duree, a la tete de lecture. (morceau de : Intro noir + flash)"],
+        ["b_flash", "Flash blanc", 14, bFlash, "Flash blanc + exposition, centre sur la tete de lecture. (morceau de : Intro noir + flash)"],
+        ["b_tape", "Texte qui se tape", 14, bTape, "Texte selectionne : s'ecrit lettre par lettre avec un curseur | qui clignote. (morceau de : Barre de recherche)"],
+        ["b_curseur", "Curseur qui clique", 14, bCurseur, "Le curseur souris arrive sur le calque selectionne et clique. (morceau de : Barre de recherche)"],
+        ["b_bascule", "Sortie qui bascule (3D)", 14, bBascule, "Le calque bascule en arriere a sa fin. (morceau de : Barre de recherche)"],
+        ["b_neon", "Contour neon", 14, bNeon, "Texte selectionne : contour seul + double lueur. (morceau de : Titre neon + chargement)"],
+        ["b_clignote", "Clignotement neon", 14, bClignote, "Le calque clignote en s'allumant (0,6 s). (morceau de : Titre neon + chargement)"],
+        ["b_chargement", "Barre de chargement", 14, bChargement, "Barre seule (MK Chargement %, images cles). (morceau de : Titre neon + chargement)"],
+        ["b_entree3d", "Entree 3D inclinee", 14, bEntree3D, "Le calque arrive incline en 3D et se redresse. (morceau de : Titre neon + chargement)"],
+        ["b_claque", "Zoom qui claque", 14, bClaque, "160 -> 96 -> 100 % en 8 images. (morceau de : Titre qui claque)"],
+        ["b_flouradial", "Flou radial qui retombe", 14, bFlouRadial, "Flou radial 90 -> 0 en 6 images. (morceau de : Titre qui claque)"],
+        ["b_volet", "Volet blanc", 14, bVolet, "Volet blanc flou qui traverse, centre sur la tete de lecture. (morceau de : Titre qui claque)"],
+        ["b_chaud", "Etalonnage chaud", 14, bChaud, "Calque d'effets : orange, contraste, lueur. (morceau de : Ambiance karaoke)"],
+        ["b_flare", "Reflet de lumiere", 14, bFlare, "Lens flare qui traverse le haut de l'image. (morceau de : Ambiance karaoke)"],
+        ["b_vignette", "Vignette", 14, bVignette, "Bords sombres (03 Elements PNG\\vignette.png). (morceau de : Ambiance karaoke)"],
+        ["b_zoomlent", "Zoom lent", 14, bZoomLent, "Calque d'effets : 100 -> 105 % sur toute sa duree. (morceau de : Ambiance karaoke)"],
+        ["b_rayons", "Rayons dores", 14, bRayons, "Rayons qui tournent, derriere la selection. (morceau de : Revelation de nom / VICTORY)"],
+        ["b_paillettes", "Paillettes", 14, bPaillettes, "Paillettes dorees qui scintillent. (morceau de : Revelation de nom / VICTORY)"],
+        ["b_nb", "Noir et blanc", 14, bNB, "Image selectionnee en noir et blanc. (morceau de : Image N&B + fond blanc)"],
+        ["b_fondpop", "Fond blanc qui pop", 14, bFondPop, "Fond blanc arrondi qui pop derriere le calque selectionne. (morceau de : Image N&B + fond blanc)"],
+        ["b_contour", "Contour blanc (sticker)", 14, bContour, "PNG detoure : contour blanc + ombre dure. (morceau de : Sticker / Fiche perso)"],
+        ["b_saccade", "Image saccadee", 14, bSaccade, "Petite rotation a 8 images/s, facon decoupage. (morceau de : Sticker papier decoupe)"],
+        ["b_onde", "Onde audio", 14, bOnde, "Onde rouge du son (calque son selectionne ou le 1er). (morceau de : Onde audio + citation)"],
+        ["b_assombrir", "Assombrir", 14, bAssombrir, "Le calque selectionne s'assombrit (0 -> -45). (morceau de : Yeux rouges)"],
+        ["b_yeux", "Yeux lumineux", 14, bYeux, "2 points rouges lumineux colles au perso (place-les sur ses yeux). (morceau de : Yeux rouges)"],
+        ["b_lettres", "Lettres qui tombent", 14, bLettres, "Texte selectionne : les lettres tombent une a une. (morceau de : Fiche perso)"],
+        ["b_ligne", "Ligne qui se trace", 14, bLigne, "Ligne blanche sous le calque selectionne. (morceau de : Fiche perso)"],
+        ["b_eclair", "Trait electrique", 14, bEclair, "Diagonale lumineuse qui tremble. (morceau de : Face-a-face eclair)"],
+        ["b_bulle", "Bulle \"...\"", 14, bBulle, "Bulle de discussion avec 3 points qui sautent. (morceau de : Split zigzag + bulles)"],
+        ["b_traitlum", "Trait de lumiere", 14, bTraitLum, "Trait lumineux qui passe toutes les 3 s. (morceau de : Carte de fin logo)"],
+        ["b_etoiles", "Etoiles qui poppent", 14, bEtoiles, "Ligne 1 = nombre d'etoiles (4 par defaut). (morceau de : Carte gacha)"],
+        ["b_hachures", "Hachures qui balaient", 14, bHachures, "Bande de hachures qui traverse (avant un bandeau). (morceau de : Bandeau nom (Kelyan))"],
         // v6.3 : catalogue 8 (Numiss)
         ["n8_intro", "Intro ecran noir + flash", 13, n8Intro, "Ecran noir pendant la Duree, puis s'ouvre sur un flash (02 VFX\\flash.mp4 si present)."],
         ["n8_recherche", "Barre de recherche", 13, n8Search, "Ligne 1 = texte tape. Curseur = 03 Elements PNG\\curseur souris.png."],
@@ -7575,7 +7778,7 @@
     // --- sections
     var SECTIONS = ["Fonds animes", "Sous-titres", "Titres & textes", "Cadres", "Animations", "Transitions", "Looks", "Layouts", "Effets +", "Chat & RPG", "Evolution & combat (tes images)", "Pokemon", "Bonus", "Premiere / export"].concat(V2_SECTIONS);
     // onglets (v5.2) : chaque onglet regroupe des sections existantes (indices dans SECTIONS)
-    var TABS = [["G\u00e9n\u00e9ral", [0, 3, 7, 6, 13]], ["Pok\u00e9mon", [11, 10, 9]], ["Transitions", [5, 4]], ["Textes", [1, 2]], ["Effets", [8, 12]], ["Nouveaux", [14, 15, 16, 17]], ["Catalogue 6", [18, 19, 20]], ["Catalogue 7", [22, 23, 24, 25, 26]], ["Numiss", [27]]];
+    var TABS = [["G\u00e9n\u00e9ral", [0, 3, 7, 6, 13]], ["Pok\u00e9mon", [11, 10, 9]], ["Transitions", [5, 4]], ["Textes", [1, 2]], ["Effets", [8, 12]], ["Nouveaux", [14, 15, 16, 17]], ["Catalogue 6", [18, 19, 20]], ["Catalogue 7", [22, 23, 24, 25, 26]], ["Numiss", [27]], ["Briques", [28]]];
     var tp = w.add("tabbedpanel"); tp.alignChildren = ["fill", "top"];
     var TABDD = [];
     for (var ti0 = 0; ti0 < TABS.length; ti0++) {

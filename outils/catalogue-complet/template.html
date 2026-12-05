@@ -1,0 +1,165 @@
+<title>Catalogue Violet Cypher</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Liste de tous les effets (tous les plugins) : onglets par plugin, filtres, une case + un commentaire par effet */
+:root {
+  --bg: #f3f0fb; --panel: #ffffff; --fg: #1d1530; --muted: #6a6083; --line: #ddd5ef; --accent: #7b2ff7; --ok: #0f8a5f; --chip: #ebe5f8;
+  --f-display: "Bungee", "Impact", sans-serif; --f-body: "Figtree", "Segoe UI", sans-serif; --f-mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #120d1f; --panel: #1b1430; --fg: #efeaff; --muted: #a69cc4; --line: #2e2547; --accent: #a77bff; --ok: #4fd6a0; --chip: #241b3d; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #120d1f; --panel: #1b1430; --fg: #efeaff; --muted: #a69cc4; --line: #2e2547; --accent: #a77bff; --ok: #4fd6a0; --chip: #241b3d; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.45; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-inline: 18px; padding-block: 26px 60px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(28px, 5.5vw, 52px); line-height: 1; margin: 8px 0 10px; color: var(--accent); }
+.lead { max-width: 70ch; margin: 0 0 6px; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 20px; font-family: var(--f-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.facts b { color: var(--fg); font-weight: 500; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 3; background: var(--bg); padding-block: 12px 10px; margin-top: 18px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { font: 600 13px var(--f-body); border: 1px solid var(--line); background: var(--panel); color: var(--fg); padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+.chip small { opacity: .6; font-weight: 600; margin-left: 3px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=search], select { font: 14px var(--f-body); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 0; }
+input[type=search] { flex: 1 1 220px; }
+.status { font-size: 13px; color: var(--muted); }
+.status b { color: var(--accent); }
+.grid { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.shot { position: relative; aspect-ratio: 16 / 9; max-width: 100%; background: var(--chip); display: grid; place-items: center; overflow: hidden; }
+.shot img, .shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.shot .gl { font-family: var(--f-display); font-size: 26px; color: var(--accent); opacity: .55; }
+.body { padding: 9px 11px 11px; display: grid; gap: 5px; }
+.body h2 { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.25; }
+.meta { font-size: 12px; color: var(--muted); }
+.tag { justify-self: start; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); }
+.pick { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.pick input { width: 17px; height: 17px; accent-color: var(--accent); }
+.note label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+.note textarea { font: 13.5px/1.4 var(--f-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; resize: vertical; min-height: 2.4em; width: 100%; box-sizing: border-box; }
+.saved { color: var(--ok); }
+.more { margin: 18px auto 0; display: block; }
+.empty { color: var(--muted); margin-top: 20px; }
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">Tous les plugins · Violet Cypher, UltraJaune, Infra-Rouge, Ultra Bleu, Infra-Orange, Infra-Vert</div>
+  <h1>Catalogue complet</h1>
+  <p class="lead">Tous les effets présents dans tes plugins. Coche ceux à retravailler et écris ce que tu veux dans le commentaire : je m'en servirai pour les corriger. Les « briques » sont les effets Numiss que tu avais cochés, découpés en morceaux simples.</p>
+  <div class="facts"><span>effets <b id="nAll">0</b></span><span>cochés <b id="nPick">0</b></span><span>commentés <b id="nNote">0</b></span></div>
+  <div class="bar">
+    <div class="row" id="plugins" aria-label="Plugins"></div>
+    <div class="row"><input type="search" id="q" placeholder="Chercher un effet (flash, zoom, néon…)" aria-label="Chercher un effet"><select id="grp" aria-label="Catégorie"></select>
+      <button class="chip" id="fPick" aria-pressed="false">Cochés</button><button class="chip" id="fNote" aria-pressed="false">Commentés</button></div>
+    <div class="status" id="status">Chargement de tes retours…</div>
+  </div>
+  <main class="grid" id="grid"></main>
+  <p class="empty" id="empty" hidden>Aucun effet ne correspond.</p>
+  <button class="chip more" id="more" hidden>Afficher plus</button>
+</div>
+
+<script>
+var FX = /*DATA*/[];
+var picks = {}, notes = {}, db = null, ready = false, statusEl = document.getElementById("status");
+var state = { p: "Tous", g: "", q: "", pick: false, note: false, limit: 120 };
+function did(k) { return k.replace(/[^A-Za-z0-9_\-.~:@+]/g, "_"); }
+function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+var PL = ["Tous"]; FX.forEach(function (f) { if (PL.indexOf(f.p) < 0) PL.push(f.p); });
+function renderPlugins() {
+  var box = document.getElementById("plugins"); box.innerHTML = "";
+  PL.forEach(function (p) {
+    var b = document.createElement("button"); b.className = "chip"; b.setAttribute("aria-pressed", p === state.p ? "true" : "false");
+    b.textContent = p; var sm = document.createElement("small"); sm.textContent = p === "Tous" ? FX.length : FX.filter(function (f) { return f.p === p; }).length; b.appendChild(sm);
+    b.addEventListener("click", function () { state.p = p; state.g = ""; state.limit = 120; renderPlugins(); renderGroups(); render(); }); box.appendChild(b);
+  });
+}
+function renderGroups() {
+  var sel = document.getElementById("grp"), gs = [];
+  FX.forEach(function (f) { if ((state.p === "Tous" || f.p === state.p) && gs.indexOf(f.g) < 0) gs.push(f.g); });
+  sel.innerHTML = ""; var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "Toutes les catégories"; sel.appendChild(o0);
+  gs.forEach(function (g) { var o = document.createElement("option"); o.value = g; o.textContent = g; sel.appendChild(o); });
+  sel.value = state.g;
+}
+function visible() {
+  var q = norm(state.q);
+  return FX.filter(function (f) {
+    if (state.p !== "Tous" && f.p !== state.p) return false;
+    if (state.g && f.g !== state.g) return false;
+    if (state.pick && !picks[did(f.k)]) return false;
+    if (state.note && !(notes[did(f.k)] || "").trim()) return false;
+    return !q || norm(f.n + " " + f.g + " " + f.p + " " + (f.o || "") + " " + (f.d || "")).indexOf(q) >= 0;
+  });
+}
+var io = ("IntersectionObserver" in window) ? new IntersectionObserver(function (es) { es.forEach(function (e) { var v = e.target; if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }); }, { threshold: 0.4 }) : null;
+var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function card(f) {
+  var id = did(f.k), c = document.createElement("article"); c.className = "card"; c.dataset.id = id;
+  var shot = document.createElement("div"); shot.className = "shot";
+  if (f.i || f.li) {
+    var im = document.createElement("img"); im.loading = "lazy"; im.alt = f.n; im.src = f.li ? "lk/" + f.li + ".jpg" : "img/" + f.i + ".jpg"; im.onerror = function () { this.remove(); }; shot.appendChild(im);
+    if (f.i && !calm && io) { var v = document.createElement("video"); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.preload = "none"; v.dataset.src = "img/" + f.i + ".webm"; v.onerror = function () { this.remove(); }; shot.appendChild(v); io.observe(v); }
+  } else { var gl = document.createElement("span"); gl.className = "gl"; gl.textContent = f.n.replace(/[^A-Za-z0-9\u00c0\u00c9\u00c8\u00e9\u00e8\u00ea\u00e0\u00e7\u00f4!?]/g, " ").trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join(""); shot.appendChild(gl); }
+  var b = document.createElement("div"); b.className = "body";
+  var h = document.createElement("h2"); h.textContent = f.n;
+  var m = document.createElement("div"); m.className = "meta"; m.textContent = f.p + " · " + f.g + (f.d ? " · " + f.d : "");
+  b.append(h, m);
+  if (f.o) { var t = document.createElement("span"); t.className = "tag"; t.textContent = "Brique de : " + f.o; b.appendChild(t); }
+  var lb = document.createElement("label"); lb.className = "pick"; var cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "c-" + id; cb.dataset.id = id; cb.disabled = !ready;
+  lb.append(cb, document.createTextNode("À retravailler"));
+  var nt = document.createElement("div"); nt.className = "note"; var nl = document.createElement("label"); nl.htmlFor = "n-" + id;
+  var s1 = document.createElement("span"); s1.textContent = "Ton commentaire"; var s2 = document.createElement("span"); s2.className = "saved"; s2.dataset.for = id; nl.append(s1, s2);
+  var ta = document.createElement("textarea"); ta.id = "n-" + id; ta.dataset.id = id; ta.rows = 2; ta.maxLength = 2000; ta.disabled = !ready; ta.placeholder = "Ce que tu veux changer…";
+  nt.append(nl, ta); b.append(lb, nt); c.append(shot, b);
+  paintCard(c); return c;
+}
+function paintCard(c) {
+  var id = c.dataset.id, cb = c.querySelector(".pick input"), ta = c.querySelector("textarea"), on = !!picks[id];
+  cb.checked = on; c.classList.toggle("on", on); if (document.activeElement !== ta && ta.value !== (notes[id] || "")) ta.value = notes[id] || "";
+}
+function render() {
+  var list = visible(), g = document.getElementById("grid"); g.innerHTML = "";
+  list.slice(0, state.limit).forEach(function (f) { g.appendChild(card(f)); });
+  document.getElementById("more").hidden = list.length <= state.limit;
+  document.getElementById("more").textContent = "Afficher plus (" + (list.length - state.limit) + " de plus)";
+  document.getElementById("empty").hidden = list.length > 0;
+  counts();
+}
+function counts() {
+  var np = 0, nn = 0; for (var k in picks) if (picks[k]) np++; for (var k2 in notes) if ((notes[k2] || "").trim()) nn++;
+  document.getElementById("nAll").textContent = FX.length; document.getElementById("nPick").textContent = np; document.getElementById("nNote").textContent = nn;
+}
+document.getElementById("q").addEventListener("input", function (e) { state.q = e.target.value; state.limit = 120; render(); });
+document.getElementById("grp").addEventListener("change", function (e) { state.g = e.target.value; state.limit = 120; render(); });
+document.getElementById("fPick").addEventListener("click", function () { state.pick = !state.pick; this.setAttribute("aria-pressed", state.pick); render(); });
+document.getElementById("fNote").addEventListener("click", function () { state.note = !state.note; this.setAttribute("aria-pressed", state.note); render(); });
+document.getElementById("more").addEventListener("click", function () { state.limit += 120; render(); });
+var grid = document.getElementById("grid"), busy = {}, dirty = {}, timers = {};
+function mark(id, t) { var el = grid.querySelector('.saved[data-for="' + id + '"]'); if (el) el.textContent = t; }
+async function save(id) {
+  if (!db) return; if (busy[id]) { dirty[id] = true; return; }
+  busy[id] = true; dirty[id] = false; mark(id, "enregistrement…");
+  try { await db.doc("retours/" + id).set({ coche: !!picks[id], note: notes[id] || "", maj: new Date().toISOString() }); mark(id, "enregistré"); }
+  catch (e) { if (e && e.code === "invalid_argument") { statusEl.textContent = "Tu peux voir les retours, mais pas les modifier."; } else { mark(id, "non enregistré"); statusEl.textContent = "Une modification n'a pas pu être enregistrée, réessaie."; } }
+  busy[id] = false; if (dirty[id]) save(id);
+}
+grid.addEventListener("change", function (ev) { var cb = ev.target; if (!cb.matches(".pick input")) return; picks[cb.dataset.id] = cb.checked; paintCard(cb.closest(".card")); counts(); save(cb.dataset.id); });
+grid.addEventListener("input", function (ev) { var ta = ev.target; if (!ta.matches("textarea")) return; var id = ta.dataset.id; notes[id] = ta.value; mark(id, "…"); clearTimeout(timers[id]); timers[id] = setTimeout(function () { timers[id] = null; save(id); }, 900); });
+grid.addEventListener("focusout", function (ev) { var ta = ev.target; if (!ta.matches("textarea")) return; var id = ta.dataset.id; if (timers[id]) { clearTimeout(timers[id]); timers[id] = null; save(id); } counts(); });
+renderPlugins(); renderGroups(); render();
+(async function () {
+  try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { db = null; }
+  if (!db) { statusEl.textContent = "Les retours ne peuvent pas être enregistrés ici : ouvre la page depuis Claude, connecté à ton compte."; return; }
+  var timer = setTimeout(function () { if (!ready) statusEl.textContent = "Tes retours ne répondent pas encore, réessaie dans un instant."; }, 10000);
+  db.collection("retours").onSnapshot(function (snap) {
+    var p = {}, n = {};
+    snap.docs.forEach(function (d) { var v = d.data() || {}; if (v.coche === true) p[d.id] = true; if (typeof v.note === "string") n[d.id] = v.note; });
+    for (var k in notes) if (busy[k] || timers[k]) n[k] = notes[k];
+    picks = p; notes = n;
+    if (!ready) { ready = true; statusEl.textContent = "Coche et commente : tout est enregistré tout seul. Dis-moi « c'est bon » quand tu as fini."; grid.querySelectorAll("input, textarea").forEach(function (x) { x.disabled = false; }); }
+    if (!snap.metadata.fromCache) clearTimeout(timer);
+    grid.querySelectorAll(".card").forEach(paintCard); counts();
+  }, function () { clearTimeout(timer); statusEl.textContent = "Les retours ne sont plus disponibles sur cette page pour le moment."; });
+})();
+</script>
