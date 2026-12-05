@@ -1,0 +1,8 @@
+﻿Assets telecharges (licences libres)
+
+- 03 Elements PNG/panneau sortie gauche.png et panneau sortie droite.png : ISO 7010 E001 / E002, Wikimedia Commons (MaxxL), domaine public.
+- 03 Elements PNG/main wii.png : Mouse-cursor-hand-pointer.svg, Wikimedia Commons (Lordalpha1), domaine public.
+- 03 Elements PNG/curseur souris.png : Mouse pointer.svg, Wikimedia Commons (Guillom), CC BY-SA 3.0.
+- 04 Carte du monde/ne_110m_countries.geojson : Natural Earth (naturalearthdata.com), domaine public.
+
+Le reste vient de tes dossiers (motion design/BackGround, effet speciaux) et de tes images.

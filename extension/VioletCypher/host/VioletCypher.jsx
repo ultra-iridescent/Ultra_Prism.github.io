@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "6.2";
+    var VERSION = "6.3";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -5787,6 +5787,811 @@
         return out;
     }
 
+    // ================================================================ v6.3 : CATALOGUE 8 (effets Numiss, d'apres ses showreels et timelapses)
+    // Regle : les visuels viennent de "2 - Bibliotheque\Assets Numiss" (tes fichiers) ; le reste = texte, aplats, masques et effets AE.
+    function numDir() { return VC_LIB() + "/Assets Numiss"; }
+    function numFile(sub, base) {
+        var ex = ["png", "jpg", "jpeg", "mp4", "mov", "tif", "psd"], i;
+        for (i = 0; i < ex.length; i++) { var f = new File(numDir() + "/" + sub + "/" + base + "." + ex[i]); if (f.exists) return f; }
+        return null;
+    }
+    // importe un fichier de la bibliotheque Numiss comme calque (null si le fichier n'est pas la)
+    function numLayer(c, sub, base, name, t0, D, cover) {
+        var f = numFile(sub, base); if (!f) return null;
+        var L = c.layers.add(importImg(f)); L.name = uniq(c, name); timeRange(L, c, t0, D);
+        if (cover !== false) vcFit(c, L, c.width / 2, c.height / 2, c.width, c.height, true, false);
+        return L;
+    }
+    // propriete d'effet par nom (cherche aussi dans les groupes)
+    function numProp(g, re, ty) {
+        for (var k = 1; k <= g.numProperties; k++) {
+            var q = g.property(k);
+            try {
+                if (q.propertyType == PropertyType.PROPERTY) { if ((!ty || q.propertyValueType == ty) && re.test(q.name)) return q; }
+                else { var r = numProp(q, re, ty); if (r) return r; }
+            } catch (e) {}
+        }
+        return null;
+    }
+    // masque arrondi sur le calque lui-meme (autour de son contenu)
+    function numRoundMask(c, L, rad) {
+        var r = L.sourceRectAtTime(c.time, false), x0 = r.left, y0 = r.top, x1 = r.left + r.width, y1 = r.top + r.height, k = 0.5523 * rad;
+        var v = [[x0 + rad, y0], [x1 - rad, y0], [x1, y0 + rad], [x1, y1 - rad], [x1 - rad, y1], [x0 + rad, y1], [x0, y1 - rad], [x0, y0 + rad]];
+        var it = [[0, 0], [0, 0], [0, -k], [0, 0], [k, 0], [0, 0], [0, k], [0, 0]], ot = [[0, 0], [k, 0], [0, 0], [0, k], [0, 0], [-k, 0], [0, 0], [0, -k]];
+        var m = L.property("ADBE Mask Parade").addProperty("ADBE Mask Atom"), sh = new Shape();
+        sh.vertices = v; sh.inTangents = it; sh.outTangents = ot; sh.closed = true; m.property("ADBE Mask Shape").setValue(sh); m.name = "MK Coins arrondis";
+        return m;
+    }
+    // champ de particules (braises qui montent, ou paillettes qui scintillent), en expressions : rien a installer
+    function numParticles(c, name, t0, D, kind, cols, n) {
+        var u = v2u(c), W = c.width, H = c.height, l = v2ShapeAt(c, name, [0, 0]);
+        ctrl(l, "slider", "MK Vitesse %", 100); ctrl(l, "slider", "MK Taille %", 100);
+        for (var i = 0; i < n; i++) {
+            var g = grp(l, "p" + (i + 1)), d = Math.round((kind == "braises" ? 3 + Math.random() * 5 : 2 + Math.random() * 6) * u);
+            ellipse(g, [d, d], [0, 0]); fill(g, cols[i % cols.length]);
+            var S = 'seedRandom(' + (i * 17 + 3) + ',true); var W=thisComp.width, H=thisComp.height, k=' + E("MK Vitesse %") + '/100;';
+            if (kind == "braises") {
+                GT(g).property("ADBE Vector Position").expression = S + 'var x0=random(0,W), sp=random(' + Math.round(60 * u) + ',' + Math.round(200 * u) + ')*k, per=(H+80)/Math.max(1,sp), t=(time+random(0,per))%per; [x0+Math.sin(time*random(1,3)+' + i + ')*random(10,50), H+40-t*sp]';
+                GT(g).property("ADBE Vector Group Opacity").expression = S + 'var sp=random(' + Math.round(60 * u) + ',' + Math.round(200 * u) + ')*k, per=(H+80)/Math.max(1,sp), t=(time+random(0,per))%per; 100*Math.sin(Math.PI*t/per)*random(0.4,1)*(0.7+0.3*Math.sin(time*random(8,20)))';
+            } else {
+                GT(g).property("ADBE Vector Position").expression = S + '[random(0,W), random(0,H)+Math.sin(time*random(0.5,1.5))*20]';
+                GT(g).property("ADBE Vector Group Opacity").expression = S + 'var f=random(2,6)*k, ph=random(0,6.28); 100*Math.max(0,Math.sin(time*f+ph))';
+            }
+            GT(g).property("ADBE Vector Scale").expression = 'var s=' + E("MK Taille %") + '; [s,s]';
+        }
+        l.blendingMode = BlendingMode.ADD;
+        var gw = fx(l, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 20); setP(gw, "ADBE Glo2-0003", Math.round(18 * u)); setP(gw, "ADBE Glo2-0004", 1.6);
+        timeRange(l, c, t0, D);
+        return l;
+    }
+    function numText(c, str, o) { var t = v2Text(c, str, o); return t; }
+    function numStrokeOnly(t, col, w) {
+        var sp = t.property("ADBE Text Properties").property("ADBE Text Document"), d = sp.value;
+        d.applyFill = false; d.applyStroke = true; d.strokeColor = col; d.strokeWidth = w; sp.setValue(d);
+    }
+    var NUM_RED = [0.93, 0.12, 0.15], NUM_NAVY = [0.07, 0.11, 0.33];
+
+    // 01 intro : ecran noir qui s'ouvre sur un flash
+    function n8Intro(c, P, o) {
+        var t0 = o.start, D = Math.max(0.4, o.dur), u = v2u(c), tf = t0 + D;
+        var bk = v2Solid(c, BK, "MK Intro noir", t0, D + c.frameDuration); bk.moveToBeginning();
+        var fl = v2Solid(c, WH, "MK Intro flash", tf - 0.1, 0.7); fl.moveToBeginning();
+        c7Keys(c, T(fl).property("ADBE Opacity"), tf - 0.1, [[0, 0], [3, 100], [18, 0]], "doux");
+        var a = adjust(c, "MK Intro lueur", tf - 0.1, 0.9); a.moveAfter(fl);
+        var ex = fx(a, "ADBE Exposure2"), ep = c6P(ex, /^(exposure|exposition)$/i, undefined, PropertyValueType.OneD) || c6P(ex, /expo/i, undefined, PropertyValueType.OneD);
+        if (ep) c7Keys(c, ep, tf - 0.1, [[0, 0], [3, 2.5], [24, 0]], "doux");
+        var gw = fx(a, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 40); setP(gw, "ADBE Glo2-0003", Math.round(80 * u)); setP(gw, "ADBE Glo2-0004", 1.5);
+        var v = numLayer(c, "02 VFX (videos)", "flash", "MK Intro flash video", tf - 0.2, 1.5); if (v) { v.blendingMode = BlendingMode.SCREEN; v.moveToBeginning(); }
+        return bk;
+    }
+    // 02 barre de recherche qui se tape (curseur souris = 03 Elements PNG/curseur souris.png)
+    function n8Search(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, txt = v2L(o, 0, "Monteur vidéo"), D = Math.max(o.dur + 2, 2.2 + txt.length * 0.07);
+        var bw = Math.round(Math.min(W * 0.62, 900 * u)), bh = Math.round(76 * u), pos = [W / 2, H / 2];
+        var bar = v2ShapeAt(c, "MK Recherche", pos); bar.threeDLayer = true;
+        var K = 'var k=ease(time-inPoint,0.35,0.7,0,1);';
+        var gl = grp(bar, "loupe"); ellipse(gl, [bh * 0.32, bh * 0.32], [-bh * 0.03, -bh * 0.03]); path(gl, [[bh * 0.09, bh * 0.09], [bh * 0.2, bh * 0.2]], false); roundCap(stroke(gl, WH, 3.5 * u));
+        GT(gl).property("ADBE Vector Position").expression = K + '[(' + (-bw / 2 + bh * 0.62) + ')*k,0]';
+        var gb = grp(bar, "barre"), rb = rect(gb, [bh, bh], [0, 0], bh / 2);
+        rb.property("ADBE Vector Rect Size").expression = K + '[' + bh + '+' + (bw - bh) + '*k,' + bh + ']';
+        stroke(gb, WH, 2.5 * u); var fb = fill(gb, WH); fb.property("ADBE Vector Fill Opacity").setValue(10);
+        T(bar).property("ADBE Scale").expression = POP("0");
+        T(bar).property("ADBE Rotate X").expression = 'var o=outPoint-time; o<0.5?ease(o,0,0.5,-65,0):0';
+        T(bar).property("ADBE Opacity").expression = 'var o=outPoint-time; o<0.5?linear(o,0,0.5,0,100):100';
+        timeRange(bar, c, t0, D);
+        var t = v2Text(c, txt, { size: 40 * u, font: pickFont(["SegoeUI", "Roboto-Regular", "ArialMT"]), just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Recherche texte", pos: [W / 2 - bw / 2 + bh * 1.05, H / 2] });
+        t.property("ADBE Text Properties").property("ADBE Text Document").expression = 'var s=value+"", n=Math.max(0,Math.floor((time-inPoint-0.8)*14)); s.substr(0,n)+((Math.floor(time*2.5)%2)?"|":" ")';
+        t.threeDLayer = true; t.parent = bar; timeRange(t, c, t0, D);
+        var cur = numLayer(c, "03 Elements PNG", "curseur souris", "MK Recherche curseur", t0, D, false);
+        if (cur) {
+            vcFit(c, cur, 0, 0, 60 * u, 60 * u, false, false);
+            var ar = cur.sourceRectAtTime(t0, false); T(cur).property("ADBE Anchor Point").setValue([ar.left + ar.width * 0.2, ar.top + ar.height * 0.08]);
+            c7Keys(c, T(cur).property("ADBE Position"), t0, [[0, [W * 0.66, H * 0.8]], [8, [W / 2 + 6 * u, H / 2 + 6 * u]], [24, [W / 2 + bw * 0.15, H / 2 + bh * 0.9]]], "doux");
+            c7Keys(c, T(cur).property("ADBE Scale"), t0, [[8, T(cur).property("ADBE Scale").value], [10, [T(cur).property("ADBE Scale").value[0] * 0.85, T(cur).property("ADBE Scale").value[1] * 0.85, 100]], [13, T(cur).property("ADBE Scale").value]], "doux");
+            cur.moveToBeginning();
+        }
+        return bar;
+    }
+    // 04 titre neon (contour lumineux) + barre de chargement, entree en 3D
+    function n8NeonTitle(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2.5, out = [];
+        var nl = c.layers.addNull(); nl.name = uniq(c, "MK Titre neon"); nl.threeDLayer = true; T(nl).property("ADBE Position").setValue([W / 2, H / 2, 0]); timeRange(nl, c, t0, D);
+        c7Keys(c, T(nl).property("ADBE Rotate Y"), t0, [[0, -35], [20, 0]], "sk"); c7Keys(c, T(nl).property("ADBE Rotate X"), t0, [[0, 18], [20, 0]], "sk");
+        var t = v2Text(c, v2L(o, 0, "NUMISS").toUpperCase(), { size: 190 * u, font: pickFont(["Fredoka-Bold", "Montserrat-Black", "Arial-Black"]), name: "MK Titre neon texte", pos: [W / 2, H * 0.47] });
+        numStrokeOnly(t, WH, Math.round(9 * u)); vcDeepGlow(t, u, 0.8);
+        T(t).property("ADBE Opacity").expression = 'var t=time-inPoint; t<0.6?((Math.floor(t*24)%3==1)?25:100):100';
+        out.push(t);
+        var s = v2Text(c, v2L(o, 1, "Showreel 2025"), { size: 46 * u, font: pickFont(["PixelifySans-Bold", "PressStart2P-Regular", "Consolas-Bold"]), fill: [1, 0.84, 0.25], name: "MK Titre neon sur-titre", pos: [W / 2, H * 0.47 - 150 * u] });
+        T(s).property("ADBE Scale").expression = POP("0.3"); out.push(s);
+        var bw = Math.round(420 * u), bh = Math.round(22 * u), by = H * 0.47 + 150 * u;
+        var b = v2ShapeAt(c, "MK Titre neon chargement", [W / 2, by]); ctrl(b, "slider", "MK Chargement %", 0);
+        var gf = grp(b, "remplissage"), rf = rect(gf, [10, bh - 8 * u], [0, 0], (bh - 8 * u) / 2);
+        rf.property("ADBE Vector Rect Size").expression = 'var p=Math.max(0.02,Math.min(1,' + E("MK Chargement %") + '/100)); [' + (bw - 8 * u) + '*p,' + (bh - 8 * u) + ']';
+        rf.property("ADBE Vector Rect Position").expression = 'var p=Math.max(0.02,Math.min(1,' + E("MK Chargement %") + '/100)); [-' + (bw - 8 * u) / 2 + '+' + (bw - 8 * u) / 2 + '*p,0]';
+        fill(gf, WH);
+        var gt = grp(b, "piste"); rect(gt, [bw, bh], [0, 0], bh / 2); stroke(gt, WH, 2.5 * u);
+        c7Keys(c, b.property("ADBE Effect Parade").property("MK Chargement %").property("ADBE Slider Control-0001"), t0, [[10, 0], [30, 62], [Math.max(45, (D - 0.4) * 30), 100]], "doux");
+        var gw = fx(b, "ADBE Glo2"); setP(gw, "ADBE Glo2-0003", Math.round(14 * u)); out.push(b);
+        for (var i = 0; i < out.length; i++) { out[i].threeDLayer = true; out[i].parent = nl; out[i].moveAfter(nl); if (i) T(out[i]).property("ADBE Opacity").expression = FADE_OUT; timeRange(out[i], c, t0, D); }
+        T(t).property("ADBE Opacity").expression = 'var t=time-inPoint, o=outPoint-time; (t<0.6?((Math.floor(t*24)%3==1)?25:100):100)*Math.max(0,Math.min(1,o/0.15))';
+        return t;
+    }
+    // 05 titre qui claque : zoom 160 -> 100 %, flou radial qui retombe, volet blanc en sortie
+    function n8Slam(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 1.5;
+        var t = v2Text(c, v2L(o, 0, "MODDED\rCOMPANY").replace(/\\r/g, "\r").toUpperCase(), { size: 150 * u, font: pickFont(["Montserrat-Black", "Arial-Black"]), fill: NUM_RED, stroke: [0.12, 0.02, 0.03], sw: 8 * u, name: "MK Titre claque", pos: [W / 2, H / 2] });
+        c7Keys(c, T(t).property("ADBE Scale"), t0, [[0, [160, 160]], [4, [96, 96]], [8, [100, 100]]], "sk");
+        var rb = null; try { rb = fx(t, "CC Radial Fast Blur"); } catch (e) { rb = null; } var am = rb ? c6P(rb, /amount|quantit/i, undefined, PropertyValueType.OneD) : null;
+        try { var ce = c6P(rb, /center|centre/i); if (ce) ce.expression = 'var r=sourceRectAtTime(time,false); [r.left+r.width/2, r.top+r.height/2]'; } catch (e) {}
+        try { var zm = c6P(rb, /zoom/i); if (zm) zm.setValue(2); } catch (e) {}
+        if (am) c7Keys(c, am, t0, [[0, 90], [6, 0]], "sk");
+        shadow(t, 70, 8 * u, 0, BK); mb(c, t); timeRange(t, c, t0, D);
+        var w = v2Solid(c, WH, "MK Volet blanc", t0 + D - 0.3, 0.45); w.moveToBeginning();
+        c7Keys(c, T(w).property("ADBE Position"), t0 + D - 0.3, [[0, [-W * 0.6, H / 2]], [7, [W / 2, H / 2]], [13, [W * 1.6, H / 2]]], "doux");
+        var gb = fx(w, "ADBE Gaussian Blur 2"); setP(gb, "ADBE Gaussian Blur 2-0001", Math.round(60 * u)); setP(gb, "ADBE Gaussian Blur 2-0002", 2);
+        mb(c, w);
+        var v = numLayer(c, "02 VFX (videos)", "volet blanc", "MK Volet blanc video", t0 + D - 0.3, 1.2); if (v) { w.remove(); v.moveToBeginning(); }
+        return t;
+    }
+    // 06 braises (VFX braises.mp4 si present, sinon particules) / 45 ambiance karaoke
+    function n8Embers(c, P, o) {
+        var t0 = o.start, D = Math.max(o.dur + 2, 3), v = numLayer(c, "02 VFX (videos)", "braises", "MK Braises", t0, D);
+        if (v) { v.blendingMode = BlendingMode.SCREEN; v.moveToBeginning(); return v; }
+        var l = numParticles(c, "MK Braises", t0, D, "braises", [[1, 0.55, 0.1], [1, 0.75, 0.25], [1, 0.35, 0.05]], 70); l.moveToBeginning(); return l;
+    }
+    function n8Karaoke(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 3, 4);
+        var a = adjust(c, "MK Ambiance karaoke", t0, D); a.moveToBeginning();
+        var tn = fx(a, "ADBE Tint"); setP(tn, "ADBE Tint-0001", c4([0.2, 0.05, 0.02])); setP(tn, "ADBE Tint-0002", c4([1, 0.72, 0.35])); setP(tn, "ADBE Tint-0003", 45);
+        var bc = fx(a, "ADBE Brightness & Contrast 2"); setP(bc, "ADBE Brightness & Contrast 2-0002", 18);
+        var gw = fx(a, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 65); setP(gw, "ADBE Glo2-0003", Math.round(40 * u)); setP(gw, "ADBE Glo2-0004", 0.6);
+        var tf = fx(a, "ADBE Geometry2"); try { tf.property("ADBE Geometry2-0003").expression = 'linear(time,inPoint,outPoint,100,105)'; } catch (e) {}
+        var em = n8Embers(c, P, { start: t0, dur: D - 2 }); timeRange(em, c, t0, D);
+        var lf = v2Solid(c, BK, "MK Ambiance flare", t0, D); lf.moveToBeginning(); lf.blendingMode = BlendingMode.ADD;
+        var fl = fx(lf, "ADBE Lens Flare");
+        try { fl.property("ADBE Lens Flare-0001").expression = '[thisComp.width*(0.15+0.7*(time-inPoint)/Math.max(1,outPoint-inPoint)), thisComp.height*0.18]'; setP(fl, "ADBE Lens Flare-0002", 80); } catch (e) {}
+        var vg = numLayer(c, "03 Elements PNG", "vignette", "MK Ambiance vignette", t0, D);
+        if (vg) { vg.moveToBeginning(); vg.blendingMode = BlendingMode.MULTIPLY; }
+        else { try { var cv = fx(a, "CC Vignette"); setP(cv, "CS Vignette-0001", 90); } catch (e) {} }
+        return a;
+    }
+    // 07 revelation de nom : rayons dores (01 Fonds/rayons dores.png) + paillettes + nom en gros
+    function n8NameReveal(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2.5, s = c6Lay(o), low = s.length ? v2Lowest(s) : null;
+        var r = numLayer(c, "01 Fonds", "rayons dores", "MK Revelation rayons", t0, D, false);
+        if (r) { vcFit(c, r, W / 2, H / 2, W * 1.6, W * 1.6, true, false); T(r).property("ADBE Rotate Z").expression = 'time*12'; T(r).property("ADBE Scale").expression = POP("0"); if (low) r.moveAfter(low); }
+        var sp = numParticles(c, "MK Revelation paillettes", t0, D, "paillettes", [[1, 0.9, 0.4], [1, 1, 0.8]], 45); if (low) sp.moveBefore(low);
+        var t = v2Text(c, v2L(o, 0, "NIROZYKA").toUpperCase(), { size: 140 * u, font: pickFont(["Montserrat-Black", "Arial-Black"]), fill: [0.15, 0.35, 0.95], stroke: WH, sw: 12 * u, name: "MK Revelation nom", pos: [W / 2, H * 0.86] });
+        T(t).property("ADBE Scale").expression = POP("0.25"); shadow(t, 80, 6 * u, 10 * u, BK); timeRange(t, c, t0, D); t.moveToBeginning();
+        return t;
+    }
+    // 08 image en noir et blanc + fond blanc qui pop derriere
+    function n8ThoughtBW(c, P, o) {
+        var s = c6Need(o, "Selectionne l'image a passer en noir et blanc."), u = v2u(c), t0 = o.start, D = o.dur + 2, out = null;
+        for (var i = 0; i < s.length; i++) {
+            var L = s[i], bw = fx(L, "ADBE Black&White"); bw.name = c7Name(L, "MK Noir et blanc");
+            var lv = fx(L, "ADBE Brightness & Contrast 2"); lv.name = c7Name(L, "MK Contraste"); setP(lv, "ADBE Brightness & Contrast 2-0002", 25);
+            var b = c7Box(c, L, t0) || { cx: c.width / 2, cy: c.height / 2, w: c.width * 0.5, h: c.height * 0.6 };
+            var card = v2ShapeAt(c, "MK Fond blanc " + L.name, [b.cx, b.cy]), g = grp(card, "fond"); rect(g, [b.w + 60 * u, b.h + 60 * u], [0, 0], 18 * u); fill(g, WH);
+            T(card).property("ADBE Scale").expression = POP("0"); shadow(card, 45, 8 * u, 20 * u, BK);
+            timeRange(card, c, t0, D); card.moveAfter(L);
+            c7Anim(c, L, t0, { k: { s: [[2, 0], [8, 106], [12, 100]] } });
+            out = card;
+        }
+        return out;
+    }
+    // 10 triple ecran incline : les lignes coupent l'ecran, puis les plans glissent (2 a 4 calques)
+    function n8Triple(c, P, o) {
+        var s = c6Need(o, "Selectionne 3 calques (2 a 4)."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 3, 3), n = Math.min(4, s.length), i;
+        if (n < 2) throw "Triple ecran : selectionne au moins 2 calques.";
+        var sl = W * 0.05, cw = W / n, xs = [];
+        for (i = 0; i <= n; i++) xs.push(i * cw);
+        var bg = v2Solid(c, BK, "MK Triple fond", t0, D); bg.moveAfter(v2Lowest(s));
+        for (i = 0; i < n; i++) {
+            var L = s[i], xl = i ? xs[i] : -40, xr = i < n - 1 ? xs[i + 1] : W + 40;
+            var poly = [[xl + (i ? sl : 0), -10], [xr + (i < n - 1 ? sl : 0), -10], [xr - (i < n - 1 ? sl : 0), H + 10], [xl - (i ? sl : 0), H + 10]];
+            coverRect(c, L, xl - sl, 0, xr - xl + 2 * sl, H);
+            var m = v2Shape(c, "MK Triple cache " + (i + 1)), gm = grp(m, "cache"); path(gm, poly, true); fill(gm, WH);
+            timeRange(m, c, t0, D); setMatte(L, m);
+            var dir = (i % 2) ? 1 : -1, p0 = T(L).property("ADBE Position").value, q0 = p0.slice(0); q0[1] += dir * H * 1.1;
+            c7Keys(c, T(L).property("ADBE Position"), t0, [[8 + i * 3, q0], [17 + i * 3, p0]], "sk");
+            c7Keys(c, T(m).property("ADBE Position"), t0, [[8 + i * 3, [0, dir * H * 1.05]], [17 + i * 3, [0, 0]]], "sk");
+            mb(c, L);
+        }
+        var ln = v2Shape(c, "MK Triple lignes"); ctrl(ln, "slider", "MK Epaisseur", Math.round(10 * u));
+        for (i = 1; i < n; i++) {
+            var g = grp(ln, "ligne " + i); path(g, [[xs[i] + sl, -20], [xs[i] - sl, H + 20]], false);
+            var tr = C(g).addProperty("ADBE Vector Filter - Trim"); c7Keys(c, tr.property("ADBE Vector Trim End"), t0, [[(i - 1) * 2, 0], [(i - 1) * 2 + 7, 100]], "sk");
+            stroke(g, WH, 10 * u, null, E("MK Epaisseur"));
+        }
+        shadow(ln, 60, 0, 14 * u, BK); var gw = fx(ln, "ADBE Glo2"); setP(gw, "ADBE Glo2-0003", Math.round(12 * u));
+        timeRange(ln, c, t0, D); ln.moveToBeginning();
+        return ln;
+    }
+    // 11 jour / nuit : fond de jour, fond de nuit, ou passage de l'un a l'autre (01 Fonds : jour/nuit, chambre jour/nuit, salon jour/nuit)
+    var NUM_PAIRS = [["Ciel", "jour", "nuit"], ["Chambre", "chambre jour", "chambre nuit"], ["Salon", "salon jour", "salon nuit"]];
+    function n8DayNight(c, P, o, mode) {
+        var t0 = o.start, D = Math.max(o.dur + 3, 3), s = c6Lay(o), i, names = [];
+        for (i = 0; i < NUM_PAIRS.length; i++) names.push(NUM_PAIRS[i][0]);
+        var d = c7Dialog(mode == "trans" ? "Passage jour -> nuit" : (mode == "jour" ? "Fond de jour" : "Fond de nuit"));
+        var dd = c7Row(d, "Decor :").add("dropdownlist", undefined, names); dd.selection = Math.min(names.length - 1, parseInt(loadStr("n8dn", "0"), 10) || 0);
+        var cbG = d.add("checkbox", undefined, "Ajouter la lumiere de nuit (bleue, plus sombre) sur l'image"); cbG.value = mode != "jour";
+        var nt = d.add("statictext", undefined, "Les fonds sont dans Assets Numiss\\01 Fonds. Ajoute tes paires en \"nom jour\" / \"nom nuit\".", { multiline: true }); nt.preferredSize = [320, 32];
+        c7Buttons(d, "Creer"); if (d.show() != 1) throw "Jour / nuit annule.";
+        var pr = NUM_PAIRS[dd.selection.index]; saveStr("n8dn", dd.selection.index);
+        var low = s.length ? v2Lowest(s) : null, out = null;
+        var place = function (L) { if (!L) return; if (low) L.moveAfter(low); else L.moveToEnd(); };
+        var day = mode != "nuit" ? numLayer(c, "01 Fonds", pr[1], "MK Fond jour", t0, D) : null;
+        var night = mode != "jour" ? numLayer(c, "01 Fonds", pr[2], "MK Fond nuit", t0, D) : null;
+        if (mode != "nuit" && !day) throw "Fond de jour introuvable : 01 Fonds\\" + pr[1] + ".png/.jpg";
+        if (mode != "jour" && !night) throw "Fond de nuit introuvable : 01 Fonds\\" + pr[2] + ".png/.jpg";
+        place(day); place(night); if (night && day) night.moveBefore(day);
+        var tr = Math.min(1.5, D * 0.4);
+        if (mode == "trans") c7Keys(c, T(night).property("ADBE Opacity"), t0, [[0, 0], [tr * 30, 100]], "doux");
+        out = night || day;
+        if (cbG.value && mode != "jour") {
+            var a = adjust(c, "MK Lumiere de nuit", t0, D); if (s.length) { var hi = s[0]; for (i = 1; i < s.length; i++) if (s[i].index < hi.index) hi = s[i]; a.moveBefore(hi); } else a.moveToBeginning();
+            var ex = fx(a, "ADBE Exposure2"), ep = c6P(ex, /^(exposure|exposition)$/i, undefined, PropertyValueType.OneD) || c6P(ex, /expo/i, undefined, PropertyValueType.OneD); if (ep) ep.setValue(-0.9);
+            var tn = fx(a, "ADBE Tint"); setP(tn, "ADBE Tint-0001", c4([0.02, 0.03, 0.12])); setP(tn, "ADBE Tint-0002", c4([0.55, 0.65, 1])); setP(tn, "ADBE Tint-0003", 40);
+            if (mode == "trans") c7Keys(c, T(a).property("ADBE Opacity"), t0, [[0, 0], [tr * 30, 100]], "doux");
+        }
+        return out;
+    }
+    // 12 sticker papier decoupe : contour blanc irregulier, ombre dure, image qui saute en 8 images/s
+    function n8Sticker(c, P, o) {
+        var s = c6Need(o, "Selectionne le PNG detoure."), u = v2u(c), out = null;
+        for (var i = 0; i < s.length; i++) {
+            var L = s[i], d = gluedCopy(c, L, "MK Sticker contour " + L.name);
+            var fl = fx(d, "ADBE Fill"); setP(fl, "ADBE Fill-0002", c4(WH));
+            var mm = fx(d, "ADBE Minimax"); setP(mm, "ADBE Minimax-0001", 2); setP(mm, "ADBE Minimax-0002", Math.round(12 * u)); setP(mm, "ADBE Minimax-0003", 1);
+            var td = fx(d, "ADBE Turbulent Displace"); setP(td, "ADBE Turbulent Displace-0002", 40); setP(td, "ADBE Turbulent Displace-0003", Math.round(16 * u));
+            try { td.property("ADBE Turbulent Displace-0006").expression = 'Math.floor(time*8)*40'; } catch (e) {}
+            shadow(d, 75, 8 * u, 0, BK);
+            T(L).property("ADBE Rotate Z").expression = 'posterizeTime(8); value+random(-1.5,1.5)';
+            out = d;
+        }
+        return out;
+    }
+    // 13 onde audio rouge + citation (selectionne le calque son, ou le premier calque avec du son)
+    function n8AudioQuote(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2, A = null, i, s = o.sel || [];
+        for (i = 0; i < s.length && !A; i++) if (s[i].hasAudio) A = s[i];
+        for (i = 1; i <= c.numLayers && !A; i++) if (c.layer(i).hasAudio && c.layer(i).audioEnabled) A = c.layer(i);
+        if (!A) throw "Onde audio : il faut un calque avec du son dans la compo.";
+        var l = v2Solid(c, BK, "MK Onde audio", t0, D); l.moveToBeginning();
+        var wv = fx(l, "ADBE Audio Waveform");
+        try { wv.property(1).setValue(A.index); } catch (e) {}
+        var pa = c6P(wv, /start|depart|début/i, undefined, PropertyValueType.TwoD_SPATIAL) || c6P(wv, /start|depart|début/i), pb = c6P(wv, /end|fin/i, undefined, PropertyValueType.TwoD_SPATIAL) || c6P(wv, /end|fin/i);
+        try { if (pa) pa.setValue([0, H * 0.45]); if (pb) pb.setValue([W, H * 0.45]); } catch (e) {}
+        c6P(wv, /height|hauteur/i, Math.round(260 * u), PropertyValueType.OneD); c6P(wv, /thickness|epaisseur|épaisseur/i, Math.round(5 * u), PropertyValueType.OneD);
+        c6P(wv, /sample|echantillon|échantillon/i, 220, PropertyValueType.OneD);
+        for (var k = 1; k <= wv.numProperties; k++) { try { var q = wv.property(k); if (q.propertyValueType == PropertyValueType.COLOR) q.setValue(c4(NUM_RED)); } catch (e) {} }
+        var gw = fx(l, "ADBE Glo2"); setP(gw, "ADBE Glo2-0003", Math.round(20 * u)); setP(gw, "ADBE Glo2-0004", 1.4);
+        var q2 = v2L(o, 0, "");
+        if (q2) {
+            var t = v2Text(c, "“" + q2 + "”", { size: 38 * u, font: pickFont(["Montserrat-ExtraBoldItalic", "Montserrat-BlackItalic", "Arial-BoldItalicMT"]), name: "MK Onde citation", pos: [W / 2, H * 0.68] });
+            shadow(t, 80, 4 * u, 6 * u, BK); T(t).property("ADBE Opacity").expression = 'Math.min(linear(time-inPoint,0.2,0.5,0,100),linear(outPoint-time,0,0.25,0,100))'; timeRange(t, c, t0, D);
+        }
+        return l;
+    }
+    // 14 flash chaud sur la coupe (tete de lecture = coupe)
+    function n8WarmFlash(c, P, o) {
+        var u = v2u(c), t = c.time, a = adjust(c, "MK Flash chaud", Math.max(0, t - 0.15), 0.6); a.moveToBeginning();
+        var ex = fx(a, "ADBE Exposure2"), ep = c6P(ex, /^(exposure|exposition)$/i, undefined, PropertyValueType.OneD) || c6P(ex, /expo/i, undefined, PropertyValueType.OneD);
+        if (ep) c7Keys(c, ep, t, [[-3, 0], [0, 2.6], [8, 0]], "doux");
+        var tn = fx(a, "ADBE Tint"); setP(tn, "ADBE Tint-0001", c4([0.4, 0.1, 0.02])); setP(tn, "ADBE Tint-0002", c4([1, 0.85, 0.55]));
+        c7Keys(c, tn.property("ADBE Tint-0003"), t, [[-3, 0], [0, 60], [8, 0]], "doux");
+        var gw = fx(a, "ADBE Glo2"); setP(gw, "ADBE Glo2-0003", Math.round(90 * u)); c7Keys(c, gw.property("ADBE Glo2-0004"), t, [[-3, 0], [0, 2.5], [8, 0]], "doux");
+        var v = numLayer(c, "02 VFX (videos)", "flash", "MK Flash chaud video", Math.max(0, t - 0.2), 1); if (v) { v.blendingMode = BlendingMode.SCREEN; v.moveToBeginning(); }
+        return a;
+    }
+    // 16 yeux rouges (Deep Glow si installe) : 2 yeux colles au perso, a placer sur ses yeux ; le perso s'assombrit
+    function n8RedEyes(c, P, o) {
+        var s = c6Need(o, "Selectionne le perso."), u = v2u(c), t0 = o.start, D = o.dur + 2, L = s[0], b = c7Box(c, L, t0) || { cx: c.width / 2, cy: c.height / 2, w: 300 * u, h: 300 * u };
+        var bc = fx(L, "ADBE Brightness & Contrast 2"); bc.name = c7Name(L, "MK Ombre yeux rouges");
+        c7Keys(c, bc.property("ADBE Brightness & Contrast 2-0001"), t0, [[0, 0], [9, -45]], "doux");
+        var out = null;
+        for (var k = 0; k < 2; k++) {
+            var e = v2ShapeAt(c, "MK Oeil rouge " + (k ? "droit" : "gauche"), [b.cx + (k ? 1 : -1) * b.w * 0.14, b.y + b.h * 0.3]), g = grp(e, "oeil");
+            ellipse(g, [26 * u, 18 * u], [0, 0]); fill(g, [1, 0.1, 0.08]);
+            T(e).property("ADBE Scale").expression = 'var t=time-inPoint-0.25; t<0?[0,0]:[100,100*Math.min(1,t/0.12)]*(0.92+0.08*Math.sin(time*25))';
+            vcDeepGlow(e, u, 1.2); e.blendingMode = BlendingMode.ADD; e.parent = L; timeRange(e, c, t0, D); e.moveBefore(L); out = e;
+        }
+        return out;
+    }
+    // 17 projecteurs (seulement les faisceaux) : derriere les calques selectionnes
+    function n8Spotlights(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 3, 3), s = c6Lay(o), out = null, n = 3;
+        for (var i = 0; i < n; i++) {
+            var x = W * (0.2 + 0.3 * i), l = v2ShapeAt(c, "MK Projecteur " + (i + 1), [x, -20 * u]); ctrl(l, "color", "MK Couleur", [0.55, 0.8, 1]);
+            var g = grp(l, "faisceau"); path(g, [[-18 * u, 0], [18 * u, 0], [W * 0.16, H * 1.1], [-W * 0.16, H * 1.1]], true); fill(g, WH, E("MK Couleur")); GT(g).property("ADBE Vector Group Opacity").setValue(32);
+            var gh = grp(l, "source"); ellipse(gh, [90 * u, 90 * u], [0, 0]); fill(gh, WH, E("MK Couleur"));
+            T(l).property("ADBE Rotate Z").expression = 'value+' + (i - 1) * 14 + '+Math.sin(time*0.9+' + i * 2 + ')*14';
+            var gb = fx(l, "ADBE Gaussian Blur 2"); setP(gb, "ADBE Gaussian Blur 2-0001", Math.round(26 * u)); setP(gb, "ADBE Gaussian Blur 2-0003", 0);
+            var gw = fx(l, "ADBE Glo2"); setP(gw, "ADBE Glo2-0003", Math.round(60 * u)); setP(gw, "ADBE Glo2-0004", 1.2);
+            l.blendingMode = BlendingMode.ADD; T(l).property("ADBE Opacity").expression = 'Math.min(linear(time-inPoint,' + (i * 0.12) + ',' + (i * 0.12 + 0.3) + ',0,100),linear(outPoint-time,0,0.3,0,100))';
+            timeRange(l, c, t0, D); if (s.length) l.moveAfter(v2Lowest(s)); out = l;
+        }
+        return out;
+    }
+    // 20 "Choose your opponent" : titre, 2 boutons (lignes 2 et 3), la main (03 Elements PNG/main wii.png) hesite puis clique
+    function n8Choose(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 2.5, 3.5);
+        var tt = v2Text(c, v2L(o, 0, "Choose your opponent"), { size: 82 * u, font: pickFont(["LilitaOne", "Fredoka-Bold", "Montserrat-Black"]), fill: WH, stroke: [0.25, 0.12, 0.05], sw: 10 * u, name: "MK Choisis titre", pos: [W / 2, H * 0.1] });
+        shadow(tt, 100, 5 * u, 0, [0.95, 0.5, 0.1]); T(tt).property("ADBE Scale").expression = POP("0"); timeRange(tt, c, t0, D);
+        var bx = [W * 0.3, W * 0.7], by = H * 0.86, bw = Math.round(330 * u), bh = Math.round(92 * u), btn = [];
+        for (var k = 0; k < 2; k++) {
+            var b = v2ShapeAt(c, "MK Choisis bouton " + (k + 1), [bx[k], by]); ctrl(b, "check", "MK Survol", 0);
+            var g = grp(b, "bouton"); rect(g, [bw, bh], [0, 0], 14 * u); stroke(g, [0.35, 0.5, 0.58], 4 * u); fill(g, [0.88, 0.95, 0.97]);
+            var t = v2Text(c, v2L(o, k + 1, k ? "Alien" : "Fantôme"), { size: 46 * u, font: pickFont(["SegoeUI", "ArialMT"]), fill: [0.15, 0.2, 0.25], name: "MK Choisis bouton texte " + (k + 1), pos: [bx[k], by] });
+            t.parent = b; timeRange(t, c, t0, D); timeRange(b, c, t0, D); t.moveBefore(b);
+            T(b).property("ADBE Scale").expression = 'var s=' + E("MK Survol") + '?108:100; var t=time-inPoint-0.2-' + k * 0.08 + '; var x=Math.min(1,t/0.18)-1; var f=t<0?0:1+2.3*x*x*x+1.3*x*x; [s*f,s*f]';
+            var gw = fx(b, "ADBE Glo2"); setP(gw, "ADBE Glo2-0003", Math.round(18 * u)); try { gw.property("ADBE Glo2-0004").expression = E("MK Survol") + '?1.2:0'; } catch (e) {}
+            btn.push(b);
+        }
+        var sv1 = btn[0].property("ADBE Effect Parade").property("MK Survol").property("ADBE Checkbox Control-0001"), sv2 = btn[1].property("ADBE Effect Parade").property("MK Survol").property("ADBE Checkbox Control-0001");
+        c7Keys(c, sv1, t0, [[0, 0], [22, 1], [46, 0]], "hold"); c7Keys(c, sv2, t0, [[0, 0], [46, 1]], "hold");
+        var hand = numLayer(c, "03 Elements PNG", "main wii", "MK Choisis main", t0, D, false);
+        if (hand) {
+            vcFit(c, hand, 0, 0, 110 * u, 110 * u, false, false);
+            c7Keys(c, T(hand).property("ADBE Position"), t0, [[6, [W * 0.5, H * 1.1]], [22, [bx[0] + 40 * u, by + 30 * u]], [36, [bx[0] + 60 * u, by + 26 * u]], [46, [bx[1] - 20 * u, by + 30 * u]]], "doux");
+            var sc = T(hand).property("ADBE Scale").value;
+            c7Keys(c, T(hand).property("ADBE Scale"), t0, [[52, sc], [55, [sc[0] * 0.82, sc[1] * 0.82, 100]], [59, sc]], "doux");
+            hand.moveToBeginning(); mb(c, hand);
+        }
+        return tt;
+    }
+    // 22 fenetre de jeu : la video dans un cadre blanc arrondi, sans texte
+    function n8GameWindow(c, P, o) {
+        var s = c6Need(o, "Selectionne la video de jeu."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2, L = s[0];
+        var w = W * 0.7, h = w * 9 / 16, cx = W * 0.42, cy = H * 0.47;
+        vcFit(c, L, cx, cy, w, h, true, false);
+        var m = v2ShapeAt(c, "MK Fenetre cache", [cx, cy]), gm = grp(m, "cache"); rect(gm, [w, h], [0, 0], 24 * u); fill(gm, WH); timeRange(m, c, t0, D); setMatte(L, m);
+        var f = v2ShapeAt(c, "MK Fenetre cadre", [cx, cy]), gf = grp(f, "cadre"); rect(gf, [w, h], [0, 0], 24 * u); stroke(gf, WH, 9 * u);
+        shadow(f, 70, 10 * u, 30 * u, BK); timeRange(f, c, t0, D); f.moveBefore(m);
+        var ls = [m, f]; for (var i = 0; i < 2; i++) c7Anim(c, ls[i], t0, { k: { s: [[0, 60], [7, 104], [11, 100]], o: [[0, 0], [3, 100]] } });
+        c7Anim(c, L, t0, { k: { o: [[0, 0], [3, 100]] } });
+        return f;
+    }
+    // 23 fiche perso facon Smash : image qui glisse avec contour blanc, titre qui se revele, ligne blanche, puces qui s'ecrivent
+    function n8CharSheet(c, P, o) {
+        var s = c6Need(o, "Selectionne l'image du perso."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3, L = s[0], L0 = o.L || [];
+        var g = numLayer(c, "01 Fonds", "grille", "MK Fiche fond", t0, D); if (g) { g.moveAfter(L); var bcg = fx(g, "ADBE Brightness & Contrast 2"); setP(bcg, "ADBE Brightness & Contrast 2-0001", -55); }
+        else { var sb = v2Solid(c, [0.12, 0.1, 0.09], "MK Fiche fond", t0, D); sb.moveAfter(L); }
+        var ci = v2ShapeAt(c, "MK Fiche rond", [W * 0.3, H * 0.55]), gc = grp(ci, "rond"); ellipse(gc, [H * 0.8, H * 0.8], [0, 0]); fill(gc, WH); GT(gc).property("ADBE Vector Group Opacity").setValue(7); timeRange(ci, c, t0, D); ci.moveAfter(L);
+        vcFit(c, L, W * 0.72, H * 0.55, W * 0.45, H * 0.85, false, false);
+        var d = gluedCopy(c, L, "MK Fiche contour " + L.name), fl = fx(d, "ADBE Fill"); setP(fl, "ADBE Fill-0002", c4(WH));
+        var mm = fx(d, "ADBE Minimax"); setP(mm, "ADBE Minimax-0001", 2); setP(mm, "ADBE Minimax-0002", Math.round(14 * u)); setP(mm, "ADBE Minimax-0003", 1); shadow(d, 60, 10 * u, 20 * u, BK);
+        c7Anim(c, L, t0, { k: { x: [[2, 40], [12, 0]] }, e: "sk" }); mb(c, L);
+        var title = v2L(o, 0, "DIXIE KONG").toUpperCase();
+        var t = v2Text(c, title, { size: 110 * u, font: pickFont(["Montserrat-Black", "Arial-Black"]), fill: WH, just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Fiche titre", pos: [W * 0.07, H * 0.26] });
+        var an = textAnimator(t, "Lettres"); animProp(an, "ADBE Text Position 3D", [0, -120 * u, 0]); animProp(an, "ADBE Text Opacity", 0);
+        var sl = fullSelector(an);
+        c7Keys(c, sl.property("ADBE Text Percent Start"), t0, [[4, 0], [4 + Math.max(8, title.length * 2), 100]], "doux");
+        shadow(t, 70, 6 * u, 0, BK); timeRange(t, c, t0, D);
+        var ln = v2Shape(c, "MK Fiche ligne"), gl = grp(ln, "ligne"); path(gl, [[W * 0.07, H * 0.37], [W * 0.46, H * 0.37]], false); drawOn2(gl, '0.45', '0.4'); stroke(gl, WH, 5 * u); timeRange(ln, c, t0, D);
+        for (var i = 1; i < L0.length && i < 6; i++) {
+            var b = v2Text(c, "• " + trim(L0[i]), { size: 34 * u, font: pickFont(["Montserrat-SemiBold", "Montserrat-Bold", "ArialMT"]), just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Fiche puce " + i, pos: [W * 0.08, H * 0.44 + (i - 1) * 56 * u] });
+            v2Reveal(b, 0.8 + (i - 1) * 0.5, 22); timeRange(b, c, t0, D);
+        }
+        return t;
+    }
+    // 25 mur de miniatures : tu choisis les images et leurs titres dans la fenetre
+    function n8ThumbWall(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3, s = o.sel || [], init = [], i;
+        for (i = 0; i < s.length; i++) init.push({ name: String(s[i].name).replace(/\.[^.]+$/, ""), src: { kind: "layer", layer: s[i], label: "calque : " + s[i].name } });
+        var r = vcItemsDialog("Mur de miniatures", init, { intro: "Une ligne = une miniature et son titre (le titre peut rester vide).", empty: "Ajouter un titre sans image" });
+        if (!r) throw "Mur de miniatures annule."; var rows = r.rows, n = rows.length; if (!n) throw "Mur de miniatures : ajoute au moins une image.";
+        var cols = Math.max(2, Math.ceil(Math.sqrt(n * 1.6))), rr = Math.ceil(n / cols), gap = 26 * u, tw = (W * 0.92 - (cols - 1) * gap) / cols, th = tw * 9 / 16, capH = 40 * u;
+        var y0 = (H - (rr * (th + capH) + (rr - 1) * gap)) / 2 + th / 2, x0 = (W - (cols * tw + (cols - 1) * gap)) / 2 + tw / 2;
+        var nl = c.layers.addNull(); nl.name = uniq(c, "MK Mur miniatures"); T(nl).property("ADBE Position").setValue([W / 2, H / 2]); timeRange(nl, c, t0, D);
+        c7Keys(c, T(nl).property("ADBE Scale"), t0, [[0, [118, 118]], [Math.round(D * 30), [100, 100]]], "doux");
+        var bg = v2Solid(c, [0.04, 0.04, 0.05], "MK Mur fond", t0, D);
+        for (i = 0; i < n; i++) {
+            var cx = x0 + (i % cols) * (tw + gap), cy = y0 + Math.floor(i / cols) * (th + capH + gap), R = rows[i], L = null;
+            if (R.src.kind == "file") { L = c.layers.add(importImg(R.src.file)); L.name = uniq(c, "MK Miniature " + (i + 1)); timeRange(L, c, t0, D); }
+            else if (R.src.kind == "layer") L = R.src.layer;
+            if (L) { vcFit(c, L, cx, cy, tw, th, true, false); numRoundMask(c, L, 10 * u); L.parent = nl; }
+            if (trim(R.name)) { var t = v2Text(c, trim(R.name), { size: 22 * u, font: pickFont(["Montserrat-SemiBold", "Montserrat-Bold", "ArialMT"]), just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-top", name: "MK Miniature titre " + (i + 1), pos: [cx - tw / 2, cy + th / 2 + 8 * u] }); t.parent = nl; timeRange(t, c, t0, D); }
+        }
+        bg.moveToEnd();
+        var a = adjust(c, "MK Mur net", t0, D); a.moveToBeginning(); var gb = fx(a, "ADBE Gaussian Blur 2"); setP(gb, "ADBE Gaussian Blur 2-0003", 1);
+        c7Keys(c, gb.property("ADBE Gaussian Blur 2-0001"), t0, [[0, 30 * u], [18, 0]], "doux");
+        return nl;
+    }
+    // 26 face-a-face separe par une diagonale lumineuse (2 calques)
+    function n8FaceOff(c, P, o) {
+        var s = c6Need(o, "Selectionne les 2 calques (gauche puis droite)."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2, k;
+        if (s.length < 2) throw "Face-a-face : selectionne 2 calques.";
+        var sl = W * 0.08, polys = [[[-10, -10], [W / 2 + sl, -10], [W / 2 - sl, H + 10], [-10, H + 10]], [[W / 2 + sl, -10], [W + 10, -10], [W + 10, H + 10], [W / 2 - sl, H + 10]]];
+        for (k = 0; k < 2; k++) {
+            coverRect(c, s[k], k ? W / 2 - sl : 0, 0, W / 2 + sl, H);
+            var m = v2Shape(c, "MK Face-a-face cache " + (k + 1)), g = grp(m, "cache"); path(g, polys[k], true); fill(g, WH); timeRange(m, c, t0, D); setMatte(s[k], m);
+            c7Keys(c, T(m).property("ADBE Position"), t0, [[0, [(k ? 1 : -1) * W * 0.6, 0]], [9, [0, 0]]], "sk");
+            var p0 = T(s[k]).property("ADBE Position").value, q0 = p0.slice(0); q0[0] += (k ? 1 : -1) * W * 0.6;
+            c7Keys(c, T(s[k]).property("ADBE Position"), t0, [[0, q0], [9, p0]], "sk"); mb(c, s[k]);
+        }
+        var ln = v2Shape(c, "MK Face-a-face eclair"), gl = grp(ln, "trait"); path(gl, [[W / 2 + sl, -20], [W / 2 - sl, H + 20]], false);
+        var tr = C(gl).addProperty("ADBE Vector Filter - Trim"); c7Keys(c, tr.property("ADBE Vector Trim End"), t0, [[7, 0], [12, 100]], "sk");
+        stroke(gl, WH, 7 * u); var td = fx(ln, "ADBE Turbulent Displace"); setP(td, "ADBE Turbulent Displace-0002", 25); setP(td, "ADBE Turbulent Displace-0003", Math.round(30 * u));
+        try { td.property("ADBE Turbulent Displace-0006").expression = 'time*400'; } catch (e) {}
+        vcDeepGlow(ln, u, 1); timeRange(ln, c, t0, D); ln.moveToBeginning();
+        return ln;
+    }
+    // 31 split en zigzag jaune + bulle "..." au-dessus de chacun (2 calques)
+    function n8Zigzag(c, P, o) {
+        var s = c6Need(o, "Selectionne les 2 calques (gauche puis droite)."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2, k, i;
+        if (s.length < 2) throw "Split zigzag : selectionne 2 calques.";
+        var zz = [], N = 7; for (i = 0; i <= N; i++) zz.push([W / 2 + ((i % 2) ? 40 : -40) * u, -20 + i * (H + 40) / N]);
+        var left = [[-10, -20]].concat(zz).concat([[-10, H + 20]]), right = [[W + 10, -20]].concat(zz).concat([[W + 10, H + 20]]);
+        var polys = [left, right];
+        for (k = 0; k < 2; k++) {
+            coverRect(c, s[k], k ? W / 2 - 50 * u : 0, 0, W / 2 + 50 * u, H);
+            var m = v2Shape(c, "MK Zigzag cache " + (k + 1)), g = grp(m, "cache"); path(g, polys[k], true); fill(g, WH); timeRange(m, c, t0, D); setMatte(s[k], m);
+        }
+        var z = v2Shape(c, "MK Zigzag bande"); ctrl(z, "color", "MK Couleur", [1, 0.8, 0.05]);
+        var gy = grp(z, "jaune"); path(gy, zz, false); drawOn2(gy, '0', '0.3'); var sy = stroke(gy, [1, 0.8, 0.05], 24 * u, E("MK Couleur")); try { sy.property("ADBE Vector Stroke Line Join").setValue(1); } catch (e) {}
+        var gw = grp(z, "contour"); path(gw, zz, false); drawOn2(gw, '0', '0.3'); var sw = stroke(gw, WH, 34 * u); try { sw.property("ADBE Vector Stroke Line Join").setValue(1); } catch (e) {}
+        shadow(z, 50, 0, 12 * u, BK); timeRange(z, c, t0, D); z.moveToBeginning();
+        for (k = 0; k < 2; k++) {
+            var bx = W * (k ? 0.75 : 0.25), b = v2ShapeAt(c, "MK Bulle points " + (k + 1), [bx, H * 0.14]);
+            for (i = 0; i < 3; i++) {
+                var gd = grp(b, "point " + (i + 1)); ellipse(gd, [24 * u, 24 * u], [(i - 1) * 40 * u, 0]); fill(gd, [0.45, 0.45, 0.48]);
+                GT(gd).property("ADBE Vector Position").expression = '[0,-Math.max(0,Math.sin((time-inPoint)*7-' + i + '))*' + Math.round(10 * u) + ']';
+            }
+            var gq = grp(b, "bulle"); rect(gq, [170 * u, 84 * u], [0, 0], 42 * u); path(gq, [[-14 * u, 38 * u], [14 * u, 38 * u], [0, 64 * u]], true); stroke(gq, BK, 5 * u); fill(gq, WH);
+            T(b).property("ADBE Scale").expression = POP(String(0.3 + k * 0.15)); timeRange(b, c, t0, D); b.moveToBeginning();
+        }
+        return z;
+    }
+    // 32 logo qui tombe et rebondit (calque selectionne)
+    function n8LogoDrop(c, P, o) {
+        var s = c6Need(o, "Selectionne le logo."), out = null;
+        for (var i = 0; i < s.length; i++) { c7Anim(c, s[i], o.start, { k: { y: [[0, -70], [8, 3], [12, -1.5], [16, 0]], r: [[0, -10], [8, 4], [16, 0]], sy: [[7, 100], [9, 88], [13, 100]] } }); mb(c, s[i]); out = s[i]; }
+        return out;
+    }
+    // 34 carte du monde : tu choisis le pays, sa couleur, le zoom et le fond (04 Carte du monde/monde.json, Natural Earth)
+    var NUM_WORLD = null;
+    function n8WorldLoad() {
+        if (NUM_WORLD) return NUM_WORLD;
+        var f = new File(numDir() + "/04 Carte du monde/monde.json"); if (!f.exists) throw "Carte du monde introuvable : " + f.fsName;
+        f.encoding = "UTF-8"; f.open("r"); var txt = f.read(); f.close();
+        NUM_WORLD = eval("(" + txt + ")"); return NUM_WORLD;
+    }
+    function n8World(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 3, 4), M = n8WorldLoad(), i, j, names = [];
+        for (i = 0; i < M.pays.length; i++) names.push(M.pays[i].n);
+        var d = c7Dialog("Carte du monde"), def = loadStr("n8pays", "France"), sel = 0;
+        for (i = 0; i < names.length; i++) if (names[i] == def) sel = i;
+        var dd = c7Row(d, "Pays :").add("dropdownlist", undefined, names); dd.selection = sel;
+        var gc = c7Row(d, "Couleur :"), col = hexRgb(loadStr("n8col", "#E8213A")) || NUM_RED, sw = gc.add("button", undefined, "Choisir..."), lab = gc.add("statictext", undefined, rgbHex(col)); lab.characters = 8;
+        sw.onClick = function () { var v = $.colorPicker((Math.round(col[0] * 255) << 16) + (Math.round(col[1] * 255) << 8) + Math.round(col[2] * 255)); if (v >= 0) { col = [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]; lab.text = rgbHex(col); } };
+        var cbZ = d.add("checkbox", undefined, "Zoomer sur le pays"); cbZ.value = loadStr("n8zoom", "1") == "1";
+        var cbF = d.add("checkbox", undefined, "Ajouter le fond (grille bleue)"); cbF.value = loadStr("n8fond", "1") == "1";
+        c7Buttons(d, "Creer"); if (d.show() != 1) throw "Carte du monde annulee.";
+        var P0 = M.pays[dd.selection.index]; saveStr("n8pays", P0.n); saveStr("n8col", rgbHex(col)); saveStr("n8zoom", cbZ.value ? "1" : "0"); saveStr("n8fond", cbF.value ? "1" : "0");
+        var k = W / M.w * 100, mapH = M.h * k / 100;
+        var nl = c.layers.addNull(); nl.name = uniq(c, "MK Carte camera"); T(nl).property("ADBE Position").setValue([W / 2, H / 2]); timeRange(nl, c, t0, D);
+        var SW = '1.5*' + (u.toFixed(3)) + '/Math.max(0.01,thisLayer.parent.transform.scale[0]/100*transform.scale[0]/100)';
+        var mk = function (name, list, fc, sc) {
+            var l = c.layers.addShape(); l.name = uniq(c, name); l.label = 11;
+            for (var a = 0; a < list.length; a++) {
+                var g = grp(l, list[a].n);
+                for (var b = 0; b < list[a].r.length; b++) path(g, list[a].r[b], true);
+                fill(g, fc); stroke(g, sc, 1.5, null, SW);
+            }
+            T(l).property("ADBE Anchor Point").setValue([M.w / 2, M.h / 2]); T(l).property("ADBE Scale").setValue([k, k]); T(l).property("ADBE Position").setValue([W / 2, H / 2]);
+            l.parent = nl; timeRange(l, c, t0, D); return l;
+        };
+        var others = []; for (i = 0; i < M.pays.length; i++) if (i != dd.selection.index) others.push(M.pays[i]);
+        var base = mk("MK Carte du monde", others, [0.22, 0.38, 0.85], [0.85, 0.9, 1]);
+        var hl = mk("MK Pays " + P0.n, [P0], col, WH); hl.moveBefore(base); vcDeepGlow(hl, u, 0.5);
+        c7Keys(c, T(hl).property("ADBE Opacity"), t0, [[14, 0], [24, 100]], "doux");
+        if (cbF.value) {
+            var bg = numLayer(c, "01 Fonds", "grille", "MK Carte fond", t0, D);
+            if (!bg) bg = v2Solid(c, [0.04, 0.07, 0.2], "MK Carte fond", t0, D);
+            else { var tn = fx(bg, "ADBE Tint"); setP(tn, "ADBE Tint-0001", c4([0.02, 0.04, 0.15])); setP(tn, "ADBE Tint-0002", c4([0.3, 0.45, 1])); }
+            bg.moveAfter(base);
+        }
+        if (cbZ.value) {
+            var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+            for (i = 0; i < P0.r.length; i++) for (j = 0; j < P0.r[i].length; j++) { var p = P0.r[i][j]; if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+            if (x1 - x0 > M.w * 0.5) { x0 = M.w * 0.4; x1 = M.w * 0.6; }   // pays a cheval sur la ligne de changement de date
+            var bw = (x1 - x0) * k / 100, bh = (y1 - y0) * k / 100, z = Math.max(1, Math.min(14, Math.min(W * 0.55 / Math.max(1, bw), H * 0.55 / Math.max(1, bh))));
+            var cx = W / 2 + ((x0 + x1) / 2 - M.w / 2) * k / 100, cy = H / 2 + ((y0 + y1) / 2 - M.h / 2) * k / 100;
+            var tp = [W / 2 - (cx - W / 2) * z, H / 2 - (cy - H / 2) * z];
+            c7Keys(c, T(nl).property("ADBE Scale"), t0, [[8, [100, 100]], [40, [100 * z, 100 * z]]], "doux");
+            c7Keys(c, T(nl).property("ADBE Position"), t0, [[8, [W / 2, H / 2]], [40, tp]], "doux");
+        }
+        return hl;
+    }
+    // 35 fond spirale (01 Fonds/spirale.png) qui tourne, sous la selection
+    function n8Spiral(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 3, c.duration - t0), s = c6Lay(o);
+        var bg = v2Solid(c, [0.95, 0.55, 0.65], "MK Spirale fond", t0, D); ctrl(bg, "color", "MK Couleur", [0.95, 0.55, 0.65]);
+        var fl = fx(bg, "ADBE Fill"); try { fl.property("ADBE Fill-0002").expression = E("MK Couleur"); } catch (e) {}
+        var sp = numLayer(c, "01 Fonds", "spirale", "MK Spirale", t0, D, false); if (!sp) throw "Spirale introuvable : 01 Fonds\\spirale.png";
+        vcFit(c, sp, W / 2, H / 2, W * 1.9, W * 1.9, true, false); T(sp).property("ADBE Rotate Z").expression = 'time*-90'; T(sp).property("ADBE Opacity").setValue(55);
+        var low = s.length ? v2Lowest(s) : null; if (low) { sp.moveAfter(low); bg.moveAfter(sp); } else { bg.moveToEnd(); sp.moveBefore(bg); }
+        return sp;
+    }
+    // 36 carrousel "Select game" : images choisies dans la fenetre, la selection avance (MK Selection, images cles)
+    function n8Carousel(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, s = o.sel || [], init = [], i;
+        for (i = 0; i < s.length; i++) init.push({ name: String(s[i].name).replace(/\.[^.]+$/, ""), src: { kind: "layer", layer: s[i], label: "calque : " + s[i].name } });
+        var r = vcItemsDialog("Carrousel Select game", init, { intro: "Une ligne = un ecran du carrousel (ordre de gauche a droite).", fields: [["titre", "Titre :", loadStr("n8carT", "SELECT GAME")], ["fin", "S'arrete sur (n°) :", loadStr("n8carN", "")]] });
+        if (!r) throw "Carrousel annule."; var rows = r.rows, n = rows.length; if (n < 2) throw "Carrousel : ajoute au moins 2 images.";
+        saveStr("n8carT", r.f.titre); saveStr("n8carN", r.f.fin);
+        var stop = Math.max(1, Math.min(n, parseInt(r.f.fin, 10) || Math.ceil(n / 2))), D = Math.max(o.dur + 2, stop * 0.6 + 2);
+        var bg = v2Solid(c, [0.93, 0.88, 0.8], "MK Carrousel fond", t0, D); bg.moveToEnd();
+        var band = v2ShapeAt(c, "MK Carrousel bande", [W / 2, H * 0.55]), gbd = grp(band, "bande"); rect(gbd, [W + 40, H * 0.46], [0, 0]); fill(gbd, [0.62, 0.08, 0.1]); timeRange(band, c, t0, D); band.moveBefore(bg);
+        var ctl = c.layers.addNull(); ctl.name = uniq(c, "MK Carrousel"); ctrl(ctl, "slider", "MK Selection", 1); timeRange(ctl, c, t0, D);
+        var ks = [[0, 1]]; for (i = 2; i <= stop; i++) ks.push([Math.round((0.4 + (i - 1) * 0.55) * 30), i]);
+        c7Keys(c, ctl.property("ADBE Effect Parade").property("MK Selection").property("ADBE Slider Control-0001"), t0, ks, "sk");
+        var fw = Math.round(W * 0.24), fh = Math.round(fw * 0.75), sp = fw * 1.12, REF = LREF(ctl) + '.effect("MK Selection")(1)';
+        for (i = 0; i < n; i++) {
+            var R = rows[i], L = null;
+            if (R.src.kind == "file") { L = c.layers.add(importImg(R.src.file)); L.name = uniq(c, "MK Carrousel ecran " + (i + 1)); timeRange(L, c, t0, D); }
+            else if (R.src.kind == "layer") L = R.src.layer;
+            var fr = v2ShapeAt(c, "MK Carrousel cadre " + (i + 1), [W / 2, H * 0.55]), gf = grp(fr, "cadre"); rect(gf, [fw, fh], [0, 0], 12 * u); stroke(gf, [0.15, 0.12, 0.12], 10 * u); fill(gf, BK);
+            T(fr).property("ADBE Position").expression = 'var d=' + (i + 1) + '-' + REF + '; [thisComp.width/2+d*' + Math.round(sp) + ', value[1]]';
+            T(fr).property("ADBE Scale").expression = 'var d=Math.abs(' + (i + 1) + '-' + REF + '); var s=100+28*Math.max(0,1-d); [s,s]';
+            T(fr).property("ADBE Opacity").expression = 'var d=Math.abs(' + (i + 1) + '-' + REF + '); 100-40*Math.min(1,d)';
+            timeRange(fr, c, t0, D); fr.moveBefore(band);
+            if (L) { vcFit(c, L, W / 2, H * 0.55, fw - 16 * u, fh - 16 * u, true, false); numRoundMask(c, L, 6 * u); L.parent = fr; L.moveBefore(fr); }
+            var gw = fx(fr, "ADBE Glo2"); setP(gw, "ADBE Glo2-0003", Math.round(30 * u)); try { gw.property("ADBE Glo2-0004").expression = 'var d=Math.abs(' + (i + 1) + '-' + REF + '); 1.4*Math.max(0,1-d*2)'; } catch (e) {}
+        }
+        var t = v2Text(c, trim(r.f.titre) || "SELECT GAME", { size: 60 * u, font: pickFont(["LilitaOne", "Montserrat-Black"]), fill: [0.95, 0.85, 0.75], stroke: [0.5, 0.05, 0.08], sw: 8 * u, name: "MK Carrousel titre", pos: [W / 2, H * 0.2] });
+        T(t).property("ADBE Scale").expression = POP("0"); timeRange(t, c, t0, D);
+        return ctl;
+    }
+    // 37 VICTORY : flash, rayons dores qui tournent, paillettes, titre jaune et points
+    function n8Victory(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2.5, s = c6Lay(o), low = s.length ? v2Lowest(s) : null;
+        var r = numLayer(c, "01 Fonds", "rayons dores", "MK Victoire rayons", t0, D, false);
+        if (r) { vcFit(c, r, W / 2, H * 0.45, W * 1.7, W * 1.7, true, false); T(r).property("ADBE Rotate Z").expression = 'time*10'; if (low) r.moveAfter(low); }
+        var sp = numParticles(c, "MK Victoire paillettes", t0, D, "paillettes", [[1, 0.85, 0.3], [1, 1, 0.75]], 55); if (low) sp.moveBefore(low);
+        var t = v2Text(c, v2L(o, 0, "VICTORY").toUpperCase(), { size: 180 * u, font: pickFont(["LilitaOne", "Fredoka-Bold", "Montserrat-Black"]), fill: [1, 0.86, 0.1], stroke: [0.95, 0.42, 0.05], sw: 12 * u, name: "MK Victoire titre", pos: [W / 2, H * 0.78] });
+        try { var bv = fx(t, "ADBE Bevel Alpha"); setP(bv, "ADBE Bevel Alpha-0001", Math.max(1, 5 * u)); setP(bv, "ADBE Bevel Alpha-0004", 0.6); } catch (e) {}
+        shadow(t, 100, 8 * u, 0, [0.35, 0.12, 0.02]); T(t).property("ADBE Scale").expression = POP("0.1"); timeRange(t, c, t0, D); t.moveToBeginning();
+        var p = v2L(o, 1, "188 pts"); if (p) { var tp = v2Text(c, p, { size: 54 * u, font: pickFont(["LilitaOne", "Montserrat-Black"]), fill: WH, stroke: [0.2, 0.1, 0.05], sw: 7 * u, name: "MK Victoire points", pos: [W / 2, H * 0.91] }); T(tp).property("ADBE Scale").expression = POP("0.3"); timeRange(tp, c, t0, D); }
+        flashAt(c, WH, t0, 0.35);
+        return t;
+    }
+    // 38 carton "ROUND 2" : cadre qui se trace, petit sur-titre, gros titre cyan lumineux, sous-titre en contour
+    function n8Round(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2.5, CY = [0.15, 0.85, 1];
+        var bg = numLayer(c, "01 Fonds", "grille", "MK Round fond", t0, D);
+        if (bg) { var tn = fx(bg, "ADBE Tint"); setP(tn, "ADBE Tint-0001", c4([0.02, 0.04, 0.15])); setP(tn, "ADBE Tint-0002", c4([0.3, 0.45, 1])); bg.moveToEnd(); }
+        var fr = v2ShapeAt(c, "MK Round cadre", [W / 2, H / 2]), g = grp(fr, "cadre"); rect(g, [W * 0.6, H * 0.5], [0, 0], 22 * u); drawOn2(g, '0', '0.45'); stroke(g, [0.6, 0.85, 1], 5 * u); var fb = fill(g, [0.02, 0.05, 0.15]); fb.property("ADBE Vector Fill Opacity").setValue(70);
+        vcDeepGlow(fr, u, 0.4); timeRange(fr, c, t0, D);
+        var a = v2Text(c, v2L(o, 0, "ROUND 2").toUpperCase(), { size: 46 * u, font: pickFont(["Montserrat-ExtraBoldItalic", "Montserrat-BlackItalic"]), name: "MK Round sur-titre", pos: [W / 2, H * 0.33] });
+        var b = v2Text(c, v2L(o, 1, "SOIRÉE").toUpperCase(), { size: 170 * u, font: pickFont(["Montserrat-Black", "Arial-Black"]), fill: CY, name: "MK Round titre", pos: [W / 2, H * 0.48] }); vcDeepGlow(b, u, 0.6);
+        var cc = v2Text(c, v2L(o, 2, "ENTRE POTES").toUpperCase(), { size: 80 * u, font: pickFont(["Montserrat-Black", "Arial-Black"]), name: "MK Round sous-titre", pos: [W / 2, H * 0.63] }); numStrokeOnly(cc, CY, Math.round(4 * u));
+        var ls = [a, b, cc]; for (var i = 0; i < 3; i++) { T(ls[i]).property("ADBE Scale").expression = POP(String(0.25 + i * 0.1)); timeRange(ls[i], c, t0, D); }
+        return b;
+    }
+    // 39 bandeau info TV (chaine d'info) : la vignette a droite = image selectionnee ; lignes : titre / texte qui defile / heure / nom de la chaine
+    function n8NewsTicker(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 3, 4), s = c6Lay(o), out = [];
+        var y1 = H * 0.815, h1 = Math.round(74 * u), y2 = y1 + h1 / 2 + 30 * u, h2 = Math.round(54 * u), x0 = 40 * u, wbar = W * 0.74;
+        var tb = v2ShapeAt(c, "MK Info bandeau titre", [x0 + wbar / 2, y1]), g1 = grp(tb, "titre"); rect(g1, [wbar, h1], [0, 0]); fill(g1, NUM_NAVY); out.push(tb);
+        var t1 = v2Text(c, v2L(o, 0, "LES DÉPUTÉS SE RETROUVENT POUR UN JEU DE L'OIE").toUpperCase(), { size: 36 * u, font: pickFont(["Montserrat-ExtraBold", "Arial-BoldMT"]), just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Info titre", pos: [x0 + 18 * u, y1] });
+        var tk = v2ShapeAt(c, "MK Info bandeau texte", [x0 + wbar / 2, y2]), g2 = grp(tk, "texte"); rect(g2, [wbar, h2], [0, 0]); fill(g2, WH); out.push(tk);
+        var al = v2ShapeAt(c, "MK Info alerte", [x0 + 110 * u, y2]), g3 = grp(al, "alerte"); rect(g3, [200 * u, h2], [0, 0]); fill(g3, [0.85, 0.05, 0.1]); out.push(al);
+        var ta = v2Text(c, "ALERTE INFO", { size: 26 * u, font: pickFont(["Montserrat-ExtraBold", "Arial-BoldMT"]), name: "MK Info alerte texte", pos: [x0 + 110 * u, y2] });
+        var t2 = v2Text(c, v2L(o, 1, "Un catacouac a été interpellé pour conduite dangereuse sur l'autoroute."), { size: 28 * u, font: pickFont(["Montserrat-SemiBold", "ArialMT"]), fill: [0.1, 0.1, 0.12], just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Info defilant", pos: [x0 + 230 * u, y2] });
+        T(t2).property("ADBE Position").expression = 'var t=Math.max(0,time-inPoint-1.2); value-[t*' + Math.round(140 * u) + ',0]';
+        var mk = v2ShapeAt(c, "MK Info masque defilant", [x0 + 230 * u + (wbar - 230 * u) / 2 - 10 * u, y2]), gm = grp(mk, "zone"); rect(gm, [wbar - 230 * u, h2], [0, 0]); fill(gm, WH); timeRange(mk, c, t0, D); setMatte(t2, mk);
+        var lg = v2ShapeAt(c, "MK Info logo", [80 * u, 70 * u]), g4 = grp(lg, "logo"); rect(g4, [110 * u, 92 * u], [0, 0], 6 * u); fill(g4, NUM_NAVY); out.push(lg);
+        var tl = v2Text(c, v2L(o, 3, "INFO").toUpperCase(), { size: 30 * u, font: pickFont(["Montserrat-Black", "Arial-Black"]), name: "MK Info logo texte", pos: [80 * u, 70 * u] }); tl.parent = lg;
+        var hr = v2ShapeAt(c, "MK Info direct", [215 * u, 50 * u]), g5 = grp(hr, "direct"); rect(g5, [130 * u, 40 * u], [0, 0], 4 * u); fill(g5, BK); out.push(hr);
+        var now = new Date(), hh = ("0" + now.getHours()).slice(-2) + ":" + ("0" + now.getMinutes()).slice(-2);
+        var th = v2Text(c, v2L(o, 2, hh) + "  DIRECT", { size: 20 * u, font: pickFont(["Montserrat-ExtraBold", "Arial-BoldMT"]), name: "MK Info heure", pos: [215 * u, 50 * u] }); th.parent = hr;
+        try { var an = textAnimator(th, "Rouge"); animProp(an, "ADBE Text Fill Color", c4([1, 0.15, 0.15])); var ws = an.property("ADBE Text Selectors").addProperty("ADBE Text Selector"); var adv = ws.property("ADBE Text Range Advanced"); adv.property("ADBE Text Range Units").setValue(2); ws.property("ADBE Text Index Start").setValue(String(v2L(o, 2, hh)).length + 2); ws.property("ADBE Text Index End").setValue(String(v2L(o, 2, hh)).length + 8); } catch (e) {}
+        if (s.length) { var V = s[0], vb = [W - 40 * u - 170 * u, y1 + 10 * u]; vcFit(c, V, vb[0], vb[1], 340 * u, 200 * u, true, false); var vm = v2ShapeAt(c, "MK Info vignette", vb), gv = grp(vm, "vignette"); rect(gv, [340 * u, 200 * u], [0, 0]); fill(gv, WH); timeRange(vm, c, t0, D); setMatte(V, vm); }
+        var all = [tb, t1, tk, al, ta, t2, lg, tl, hr, th];
+        for (var i = 0; i < all.length; i++) timeRange(all[i], c, t0, D);
+        t1.parent = tb; ta.parent = al;
+        for (i = 0; i < out.length; i++) c7Anim(c, out[i], t0, { k: { x: [[i * 2, -60], [i * 2 + 8, 0]] }, e: "sk" });
+        return tb;
+    }
+    // 41 fausse pub : etoile a pointes + cercle qui poppent (tu mets ton objet devant), "PUBLICITE" en haut a gauche
+    function n8AdBurst(c, P, o) {
+        var u = v2u(c), t0 = o.start, D = o.dur + 2, pos = selPos(c), R = 210 * u, v = [], k;
+        var l = v2ShapeAt(c, "MK Pub explosion", pos); ctrl(l, "color", "MK Couleur", [0.98, 0.65, 0.1]);
+        for (k = 0; k < 28; k++) { var a = -Math.PI / 2 + k * Math.PI / 14, rr = (k % 2) ? R * 0.62 : R * (0.95 + Math.random() * 0.12); v.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+        var g = grp(l, "etoile"); path(g, v, true); var st = stroke(g, [0.1, 0.1, 0.15], 8 * u); try { st.property("ADBE Vector Stroke Line Join").setValue(2); } catch (e) {} fill(g, [0.98, 0.65, 0.1], E("MK Couleur"));
+        var gc = grp(l, "cercle"); ellipse(gc, [R * 2.4, R * 2.4], [0, 0]); stroke(gc, [0.98, 0.65, 0.1], 6 * u, E("MK Couleur")); GT(gc).property("ADBE Vector Group Opacity").setValue(70);
+        T(l).property("ADBE Scale").expression = POP("0"); T(l).property("ADBE Rotate Z").expression = 'var t=time-inPoint; 12*Math.exp(-4*t)*Math.cos(t*14)+time*6';
+        vcDeepGlow(l, u, 0.4); timeRange(l, c, t0, D);
+        var s = c6Lay(o); if (s.length) l.moveAfter(s[0]);
+        var tp = v2Text(c, "PUBLICITÉ", { size: 22 * u, font: pickFont(["Montserrat-Bold", "ArialMT"]), just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-top", name: "MK Pub mention", pos: [30 * u, 26 * u] }); timeRange(tp, c, t0, D);
+        return l;
+    }
+    // 43 carte de fin : nom en gros (bleu biseaute), trait de lumiere, roles avec logos Pr / Ae (Assets effets\Logos), reseaux, credit musique
+    function n8EndCard(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 4;
+        var nm = v2Text(c, v2L(o, 0, "NUMISS").toUpperCase(), { size: 200 * u, font: pickFont(["Montserrat-Black", "Arial-Black"]), fill: [0.18, 0.32, 0.95], stroke: [0.05, 0.08, 0.3], sw: 8 * u, name: "MK Fin nom", pos: [W / 2, H * 0.43] });
+        try { var bv = fx(nm, "ADBE Bevel Alpha"); setP(bv, "ADBE Bevel Alpha-0001", Math.max(1, 6 * u)); setP(bv, "ADBE Bevel Alpha-0004", 0.7); } catch (e) {}
+        shadow(nm, 100, 9 * u, 0, [0.03, 0.05, 0.2]); T(nm).property("ADBE Scale").expression = POP("0"); timeRange(nm, c, t0, D);
+        var sw = v2Shape(c, "MK Fin trait lumineux"), g = grp(sw, "trait"), r = nm.sourceRectAtTime(t0, false);
+        pathT(g, [[W * 0.22, H * 0.55], [W * 0.78, H * 0.33]], [[0, 0], [-W * 0.2, 0]], [[W * 0.2, 0], [0, 0]], false);
+        var tr = C(g).addProperty("ADBE Vector Filter - Trim");
+        tr.property("ADBE Vector Trim End").expression = 'var t=(time-inPoint-0.6)%3; Math.min(100,Math.max(0,t*160))'; tr.property("ADBE Vector Trim Start").expression = 'var t=(time-inPoint-0.6)%3; Math.min(100,Math.max(0,(t-0.25)*160))';
+        taper(roundCap(stroke(g, WH, 6 * u)), 50, 50); vcDeepGlow(sw, u, 0.6); sw.blendingMode = BlendingMode.ADD; timeRange(sw, c, t0, D);
+        var roles = [[v2L(o, 1, "Monteur"), "premiere"], [v2L(o, 2, "Motion designer"), "after-effects"]], i;
+        for (i = 0; i < 2; i++) {
+            var x = W / 2 + (i ? 1 : -1) * 170 * u, tt = v2Text(c, roles[i][0], { size: 38 * u, font: pickFont(["Montserrat-Bold", "Arial-BoldMT"]), just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Fin role " + (i + 1), pos: [x - 90 * u, H * 0.6] });
+            shadow(tt, 80, 4 * u, 0, BK); T(tt).property("ADBE Opacity").expression = 'linear(time-inPoint,' + (0.5 + i * 0.15) + ',' + (0.8 + i * 0.15) + ',0,100)'; timeRange(tt, c, t0, D);
+            var lf = new File(VC_LIB() + "/Assets effets/Logos/" + roles[i][1] + ".png");
+            if (lf.exists) { var ic = c.layers.add(importImg(lf)); ic.name = uniq(c, "MK Fin logo " + roles[i][1]); timeRange(ic, c, t0, D); vcFit(c, ic, x - 120 * u, H * 0.6, 44 * u, 44 * u, false, false); T(ic).property("ADBE Opacity").expression = T(tt).property("ADBE Opacity").expression; }
+        }
+        var socials = [v2L(o, 3, "@Numouss"), v2L(o, 4, "")]; var txt = trim(socials[0] + (socials[1] ? "     " + socials[1] : ""));
+        if (txt) { var so = v2Text(c, txt, { size: 26 * u, font: pickFont(["Montserrat-SemiBold", "ArialMT"]), name: "MK Fin reseaux", pos: [W / 2, H * 0.9] }); T(so).property("ADBE Opacity").expression = 'linear(time-inPoint,1,1.4,0,100)'; timeRange(so, c, t0, D); }
+        var mu = v2L(o, 5, ""); if (mu) { var tm = v2Text(c, "♫ " + mu, { size: 24 * u, font: pickFont(["Montserrat-Light", "ArialMT"]), name: "MK Fin musique", pos: [W / 2, H * 0.06] }); timeRange(tm, c, t0, D); }
+        return nm;
+    }
+    // 44 bandeau nom (Kelyan Delfuego) : hachures puis 2 barres en biais qui glissent ; ligne 1 = nom, ligne 2 = sous-titre
+    function n8NameBars(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3, x0 = 0, ys = [H * 0.84, H * 0.84 + 54 * u], bw = [560 * u, 470 * u], bh = [56 * u, 50 * u], cols = [WH, BK], tcol = [BK, WH], lines = [v2L(o, 0, "KELYAN DELFUEGO").toUpperCase(), v2L(o, 1, "JUSTE UN DERNIER").toUpperCase()], i, out = null;
+        var ha = v2ShapeAt(c, "MK Bandeau hachures", [bw[0] / 2, ys[0] + 27 * u]), gh = grp(ha, "hachures");
+        for (i = 0; i < 26; i++) path(gh, [[-bw[0] / 2 + i * 22 * u, 52 * u], [-bw[0] / 2 + i * 22 * u + 30 * u, -52 * u]], false);
+        stroke(gh, WH, 6 * u); GT(gh).property("ADBE Vector Group Opacity").setValue(55);
+        c7Keys(c, T(ha).property("ADBE Position"), t0, [[0, [-bw[0], ys[0] + 27 * u]], [8, [bw[0] / 2 + 20 * u, ys[0] + 27 * u]], [14, [bw[0] * 1.6, ys[0] + 27 * u]]], "doux");
+        timeRange(ha, c, t0, 0.6); mb(c, ha);
+        for (i = 0; i < 2; i++) {
+            var w = bw[i], h = bh[i], b = v2ShapeAt(c, "MK Bandeau barre " + (i + 1), [x0, ys[i]]), g = grp(b, "barre");
+            path(g, [[-20, -h / 2], [w, -h / 2], [w - h * 0.55, h / 2], [-20, h / 2]], true); fill(g, cols[i]); shadow(b, 60, 4 * u, 8 * u, BK);
+            var t = v2Text(c, lines[i], { size: (i ? 28 : 34) * u, font: pickFont(["Montserrat-ExtraBold", "Montserrat-Black", "Arial-BoldMT"]), fill: tcol[i], just: ParagraphJustification.LEFT_JUSTIFY, anchor: "left-center", name: "MK Bandeau texte " + (i + 1), pos: [x0 + 46 * u + i * 30 * u, ys[i]] });
+            t.parent = b; timeRange(b, c, t0, D); timeRange(t, c, t0, D); t.moveBefore(b);
+            c7Keys(c, T(b).property("ADBE Position"), t0, [[6 + i * 4, [x0 - w - 40, ys[i]]], [14 + i * 4, [x0, ys[i]]]], "sk");
+            T(b).property("ADBE Position").expression = 'var o=outPoint-time; o<0.35?value-[' + Math.round(w + 60) + '*(1-ease(o,0,0.35,0,1)),0]:value';
+            mb(c, b); out = b;
+        }
+        return out;
+    }
+    // 46 chibi sur le gameplay : ancre en bas a droite, grand, se balance
+    function n8ChibiCorner(c, P, o) {
+        var s = c6Need(o, "Selectionne le chibi (PNG detoure)."), u = v2u(c), W = c.width, H = c.height, L = s[0];
+        vcFit(c, L, W * 0.8, H * 0.6, W * 0.42, H * 0.8, false, false);
+        c7AnchorBottom(c, L, c.time); var p = T(L).property("ADBE Position").value; p[1] = H + 10 * u; T(L).property("ADBE Position").setValue(p);
+        c7Anim(c, L, o.start, { k: { y: [[0, 40], [8, -2], [12, 0]] }, e: "sk" });
+        T(L).property("ADBE Rotate Z").expression = 'value+2.5*Math.sin(time*3)';
+        shadow(L, 45, 0, 30 * u, BK);
+        return L;
+    }
+    // 49 bibliotheque d'expressions : precompo des visages (vide si tu veux), MK Expression choisit le visage (images cles maintenues)
+    function n8Faces(c, P, o) {
+        var u = v2u(c), t0 = o.start, s = o.sel || [], host = null, i;
+        for (i = 0; i < s.length; i++) if (s[i].source instanceof CompItem && /^MK Expressions/.test(s[i].source.name)) host = s[i];
+        var r = vcItemsDialog(host ? "Ajouter des expressions" : "Bibliotheque d'expressions", [], { intro: "Ajoute les visages du perso (un PNG par expression). Tu peux laisser vide et en ajouter plus tard : selectionne le calque MK Expressions et relance.", empty: "Ajouter une ligne vide" });
+        if (!r) throw "Bibliotheque d'expressions annulee.";
+        var pc = host ? host.source : app.project.items.addComp(uniq(c, "MK Expressions"), c.width, c.height, c.pixelAspect, 600, c.frameRate);
+        var start = pc.numLayers;
+        for (i = 0; i < r.rows.length; i++) {
+            if (r.rows[i].src.kind != "file") continue;
+            var L = pc.layers.add(importImg(r.rows[i].src.file)); L.name = (start + i + 1) + " " + r.rows[i].name;
+            L.startTime = (start + i) * pc.frameDuration; L.inPoint = (start + i) * pc.frameDuration; L.outPoint = (start + i + 1) * pc.frameDuration;
+            vcFit(pc, L, pc.width / 2, pc.height / 2, pc.width, pc.height, false, false);
+        }
+        if (!host) {
+            host = c.layers.add(pc); host.name = uniq(c, "MK Expressions"); timeRange(host, c, t0, Math.max(o.dur + 3, c.duration - t0));
+            ctrl(host, "slider", "MK Expression", 1);
+            host.timeRemapEnabled = true;
+            host.property("ADBE Time Remapping").expression = 'var k=Math.max(1,Math.round(effect("MK Expression")(1))); framesToTime(k-1)+0.001';
+        }
+        say("Expressions : " + pc.numLayers + " visage(s) dans " + pc.name + ". Change MK Expression (1, 2, 3...) avec des images cles maintenues.");
+        return host;
+    }
+    // 50 objet lance : arrive en arc en tournant, se plante, petit tremblement
+    function n8Throw(c, P, o) {
+        var s = c6Need(o, "Selectionne l'objet (PNG detoure), place-le la ou il doit finir."), out = null;
+        for (var i = 0; i < s.length; i++) {
+            c7Anim(c, s[i], o.start, { k: { x: [[0, -60], [9, 0], [10, 0.6], [11, -0.4], [12, 0.2], [13, 0]], y: [[0, -25], [5, -32], [9, 0]], r: [[0, -540], [9, -12], [11, -8], [13, -12]] }, e: "lin" });
+            mb(c, s[i]); out = s[i];
+        }
+        return out;
+    }
+    // 53 panneau qui prend vie : 1er calque = panneau (sinon 03 Elements PNG/panneau sortie gauche.png), 2e = bonhomme (tu fais la marionnette)
+    function n8ExitSign(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2.5, s = c6Lay(o), sign = s.length ? s[0] : numLayer(c, "03 Elements PNG", "panneau sortie gauche", "MK Panneau", t0, D, false);
+        if (!sign) throw "Panneau introuvable : selectionne ton panneau ou ajoute 03 Elements PNG\\panneau sortie gauche.png";
+        if (!s.length) vcFit(c, sign, W / 2, H * 0.45, W * 0.5, H * 0.4, false, false);
+        c7Anim(c, sign, t0, { k: { s: [[0, 0], [7, 108], [11, 100]], r: [[0, -6], [11, 0]] } });
+        var man = s.length > 1 ? s[1] : null;
+        if (man) { man.parent = sign; c7Anim(c, man, t0 + 0.5, { k: { y: [[0, 0], [8, -14], [16, 6]], x: [[0, 0], [16, 22]], s: [[0, 60], [8, 115], [16, 100]] } }); mb(c, man); }
+        var st = v2L(o, 0, ""); if (st) { var t = v2Text(c, st, { size: 48 * u, font: pickFont(["LilitaOne", "Montserrat-Black"]), fill: [0.55, 1, 0.6], stroke: [0.05, 0.25, 0.1], sw: 7 * u, name: "MK Panneau sous-titre", pos: [W / 2, H * 0.9] }); T(t).property("ADBE Scale").expression = POP("0.3"); timeRange(t, c, t0, D); }
+        return sign;
+    }
+    // 54 gros titre chiffre : ligne 1 jaune, ligne 2 rouge, sur le ciel (01 Fonds/jour)
+    function n8BigTitle(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2;
+        var bg = numLayer(c, "01 Fonds", "jour", "MK Titre fond ciel", t0, D); if (bg) bg.moveToEnd();
+        var a = v2Text(c, v2L(o, 0, "180 INVOCATIONS").toUpperCase(), { size: 110 * u, font: pickFont(["Montserrat-Black", "Arial-Black"]), fill: [1, 0.88, 0.05], stroke: WH, sw: 10 * u, name: "MK Titre ligne 1", pos: [W / 2, H * 0.4] });
+        var b = v2Text(c, v2L(o, 1, "MAXIMUM").toUpperCase(), { size: 170 * u, font: pickFont(["Montserrat-Black", "Arial-Black"]), fill: [0.92, 0.05, 0.1], stroke: WH, sw: 12 * u, name: "MK Titre ligne 2", pos: [W / 2, H * 0.58] });
+        var ls = [a, b]; for (var i = 0; i < 2; i++) { shadow(ls[i], 70, 8 * u, 6 * u, BK); T(ls[i]).property("ADBE Scale").expression = POP(String(i * 0.15)); timeRange(ls[i], c, t0, D); }
+        return b;
+    }
+    // 56 titre lettre par lettre (une lettre en couleur, n° = ligne 2), derriere le perso selectionne
+    function n8LetterPop(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2, txt = v2L(o, 0, "JAPON").toUpperCase(), s = c6Lay(o);
+        var t = v2Text(c, txt, { size: 230 * u, font: pickFont(["Montserrat-Black", "Arial-Black"]), fill: WH, name: "MK Titre lettres", pos: [W / 2, H * 0.6] });
+        var an = textAnimator(t, "Pop lettres"); animProp(an, "ADBE Text Scale 3D", [0, 0, 100]); animProp(an, "ADBE Text Opacity", 0);
+        var sl = fullSelector(an); c7Keys(c, sl.property("ADBE Text Percent Start"), t0, [[0, 0], [Math.max(6, txt.length * 3), 100]], "doux");
+        var idx = parseInt(v2L(o, 1, String(Math.ceil(txt.length / 2))), 10) || Math.ceil(txt.length / 2);
+        var ac = textAnimator(t, "Lettre couleur"); animProp(ac, "ADBE Text Fill Color", c4(NUM_RED)); var ws = ac.property("ADBE Text Selectors").addProperty("ADBE Text Selector");
+        try { ws.property("ADBE Text Range Advanced").property("ADBE Text Range Units").setValue(2); ws.property("ADBE Text Index Start").setValue(idx - 1); ws.property("ADBE Text Index End").setValue(idx); } catch (e) {}
+        shadow(t, 60, 8 * u, 16 * u, BK); timeRange(t, c, t0, D);
+        if (s.length) t.moveAfter(v2Lowest(s));
+        return t;
+    }
+    // 57 carte gacha : etoiles, nom en grand derriere le perso, fond colore au bord dechire ; le perso glisse (tu fais la marionnette)
+    function n8Gacha(c, P, o) {
+        var s = c6Need(o, "Selectionne le perso (PNG detoure)."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3, L = s[0], i;
+        var bg = v2Solid(c, [0.72, 0.18, 0.16], "MK Gacha fond", t0, D); ctrl(bg, "color", "MK Couleur", [0.72, 0.18, 0.16]);
+        var fl = fx(bg, "ADBE Fill"); try { fl.property("ADBE Fill-0002").expression = E("MK Couleur"); } catch (e) {}
+        var rp = fx(bg, "ADBE Ramp"); setP(rp, "ADBE Ramp-0001", [W / 2, H / 2]); setP(rp, "ADBE Ramp-0002", c4(WH)); setP(rp, "ADBE Ramp-0003", [W, H]); setP(rp, "ADBE Ramp-0004", c4(BK)); setP(rp, "ADBE Ramp-0005", 2); setP(rp, "ADBE Ramp-0007", 75);
+        bg.moveAfter(L);
+        var tp = v2Shape(c, "MK Gacha bord dechire"), gt = grp(tp, "papier"); path(gt, tornPoly(-40, -60, W + 80, 130 * u, 26 * u, 90).slice(0), true); fill(gt, [0.96, 0.95, 0.9]); timeRange(tp, c, t0, D);
+        var nm = v2Text(c, v2L(o, 0, "DIONA"), { size: 210 * u, font: pickFont(["Montserrat-Black", "Arial-Black"]), fill: [0.35, 0.95, 0.85], name: "MK Gacha nom", pos: [W / 2, H * 0.22] });
+        shadow(nm, 50, 6 * u, 12 * u, BK); T(nm).property("ADBE Scale").expression = POP("0.15"); timeRange(nm, c, t0, D); nm.moveAfter(L);
+        var ns = Math.max(1, Math.min(6, parseInt(v2L(o, 1, "4"), 10) || 4));
+        for (i = 0; i < ns; i++) { var st = v2Text(c, "★", { size: 70 * u, font: pickFont(["SegoeUISymbol", "ArialMT"]), fill: BK, name: "MK Gacha etoile " + (i + 1), pos: [50 * u + i * 66 * u, 50 * u] }); T(st).property("ADBE Scale").expression = POP(String(0.4 + i * 0.1)); timeRange(st, c, t0, D); }
+        c7Anim(c, L, t0, { k: { x: [[2, 30], [12, 0]], o: [[2, 0], [6, 100]] }, e: "sk" }); mb(c, L);
+        return nm;
+    }
+    // 61 sous-titre japonais : rouge, gros contour blanc, sur la bande de papier (01 Fonds/papier jaune dechire.png)
+    function n8JapSub(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 1.5;
+        var t = v2Text(c, v2L(o, 0, "こんにちは"), { size: 76 * u, font: pickFont(["MPLUS1p-Black", "YuGothic-Bold", "MS-Gothic"]), fill: [0.85, 0.08, 0.1], stroke: WH, sw: 14 * u, name: "MK Sous-titre japonais", pos: [W / 2, H * 0.87] });
+        shadow(t, 70, 5 * u, 6 * u, BK); T(t).property("ADBE Scale").expression = POP("0.08"); timeRange(t, c, t0, D);
+        var p = numLayer(c, "01 Fonds", "papier jaune dechire", "MK Sous-titre papier", t0, D, false);
+        if (p) {
+            var r = t.sourceRectAtTime(t0, false), pr = p.sourceRectAtTime(t0, false);
+            T(p).property("ADBE Anchor Point").setValue([pr.left + pr.width / 2, pr.top + pr.height / 2]); T(p).property("ADBE Position").setValue([W / 2, H * 0.87]);
+            T(p).property("ADBE Scale").setValue([(r.width + 160 * u) / pr.width * 100, (r.height + 70 * u) / pr.height * 100]);
+            p.moveAfter(t); T(p).property("ADBE Scale").expression = POP("0");
+        }
+        return t;
+    }
+    // 63 schema neon : mot du haut (ligne 1), mots en bas a gauche / a droite (lignes 2 et 3), fleches courbes qui se tracent
+    function n8NeonDiagram(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3, Y = [1, 0.85, 0.2], i;
+        var pos = [[W * 0.5, H * 0.25], [W * 0.27, H * 0.68], [W * 0.73, H * 0.68]], words = [v2L(o, 0, "PUCK"), v2L(o, 1, "PUKE"), v2L(o, 2, "FUCK")];
+        for (i = 0; i < 3; i++) {
+            var t = v2Text(c, words[i].toUpperCase(), { size: 130 * u, font: pickFont(["Montserrat-Black", "Arial-Black"]), name: "MK Neon mot " + (i + 1), pos: pos[i] });
+            numStrokeOnly(t, Y, Math.round(5 * u)); vcDeepGlow(t, u, 0.5);
+            T(t).property("ADBE Opacity").expression = 'var t=time-inPoint-' + (i ? 0.6 + i * 0.4 : 0) + '; t<0?0:(t<0.4?((Math.floor(t*24)%3==1)?20:100):100)';
+            timeRange(t, c, t0, D);
+        }
+        var ar = v2Shape(c, "MK Neon fleches");
+        for (i = 1; i < 3; i++) {
+            var sx = pos[0][0] + (i == 1 ? -170 : 170) * u, sy = pos[0][1], ex = pos[i][0], ey = pos[i][1] - 90 * u, side = i == 1 ? -1 : 1;
+            var g = grp(ar, "fleche " + i); pathT(g, [[sx, sy], [ex, ey]], [[0, 0], [side * 0, -120 * u]], [[side * 160 * u, 0], [0, 0]], false);
+            drawOn2(g, String(0.3 + i * 0.4), '0.35'); roundCap(stroke(g, Y, 7 * u));
+            var gh = grp(ar, "pointe " + i); path(gh, [[ex - 26 * u, ey - 30 * u], [ex, ey], [ex + 26 * u, ey - 30 * u]], false); drawOn2(gh, String(0.6 + i * 0.4), '0.15'); roundCap(stroke(gh, Y, 7 * u));
+        }
+        vcDeepGlow(ar, u, 0.5); timeRange(ar, c, t0, D);
+        return ar;
+    }
+    // 65 titre glitch : tranches qui se recalent, separation RVB, fond bleu TV
+    function n8GlitchTitle(c, P, o) {
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2, txt = v2L(o, 0, "PLANNING").toUpperCase(), n = 5, i;
+        var bg = v2Solid(c, [0.08, 0.35, 0.8], "MK Glitch fond", t0, D); var rp = fx(bg, "ADBE Ramp"); setP(rp, "ADBE Ramp-0001", [W / 2, 0]); setP(rp, "ADBE Ramp-0002", c4([0.25, 0.6, 1])); setP(rp, "ADBE Ramp-0003", [W / 2, H]); setP(rp, "ADBE Ramp-0004", c4([0.03, 0.15, 0.5])); bg.moveToEnd();
+        var first = null;
+        for (i = 0; i < n; i++) {
+            var t = v2Text(c, txt, { size: 200 * u, font: pickFont(["Montserrat-BlackItalic", "Montserrat-Black", "Arial-Black"]), name: "MK Glitch tranche " + (i + 1), pos: [W / 2, H / 2] });
+            var r = t.sourceRectAtTime(t0, false), h = r.height / n, m = t.property("ADBE Mask Parade").addProperty("ADBE Mask Atom"), sh = new Shape();
+            sh.vertices = [[r.left - 40, r.top + i * h], [r.left + r.width + 40, r.top + i * h], [r.left + r.width + 40, r.top + (i + 1) * h], [r.left - 40, r.top + (i + 1) * h]]; sh.closed = true; m.property("ADBE Mask Shape").setValue(sh);
+            var off = Math.round((Math.random() - 0.5) * 300 * u);
+            T(t).property("ADBE Position").expression = 'posterizeTime(12); var t=time-inPoint; value+[t<0.5?' + off + '*(1-t/0.5)*(Math.random()<0.7?1:-0.5):0,0]';
+            timeRange(t, c, t0, D); if (!first) first = t;
+        }
+        try { rgbSplit(c, first); } catch (e) {}
+        return first;
+    }
+
     // ---- REGISTRE : [cle, nom affiche, section (0 Jeux & manga, 1 Stream & reactions, 2 Recit & finitions, 3 Effets SK), fonction, aide, rangee]
     // v6.0 : familles du catalogue 7 regroupees en un bouton personnalisable (rangee -> nom du bouton)
     var V2_VARIANTS = { "Woggle :": "Woggle", "Basic :": "Apparition", "Pop in :": "Pop in", "Pop out :": "Pop out", "Squish :": "Squish", "Rotation :": "Rotation boucle",
@@ -5794,7 +6599,7 @@
         "Right / Wrong :": "Right / Wrong", "Swish :": "Swish", "Sous-titres :": "Sous-titre", "Shake texte :": "Shake texte", "Auto :": "Transition auto",
         "Smooth slide :": "Smooth slide", "Spin / zoom :": "Spin / zoom", "Whip :": "Whip", "Wipe lines :": "Wipe lines", "Cadres 90 % :": "Cadre 90 %",
         "Good :": "Good", "Bad :": "Bad", "Finzar video :": "Effet video Finzar", "Visuels :": "Visuel perso" };
-    var V2_SECTIONS = ["Jeux & manga", "Stream & reactions", "Recit & finitions", "Effets SK (zooms, secousses)", "Pack Trash", "Transitions +", "Documentaire", "(retire)", "Apparitions", "Secousses & camera", "Textes animes", "Transitions & cadres", "Visuels, CTA & outils"];
+    var V2_SECTIONS = ["Jeux & manga", "Stream & reactions", "Recit & finitions", "Effets SK (zooms, secousses)", "Pack Trash", "Transitions +", "Documentaire", "(retire)", "Apparitions", "Secousses & camera", "Textes animes", "Transitions & cadres", "Visuels, CTA & outils", "Effets Numiss"];
     var V2 = [
         ["hudcombat", "Interface de combat retro", 0, v2FightHud, "Fenetre : noms, image (PNG) de chaque combattant, texte de debut, police. Reglages : MK Vie J1 % et MK Vie J2 %."],
         ["challenger", "Arrivee d'un challenger", 0, v2Challenger, "Lignes : nom (blanc metal) / phrase doree (ex. Affronte les Maths)."],
@@ -5882,6 +6687,50 @@
         ["doc_commentaire", "Commentaire qui se tape", 6, function (c, P, o) { return c6Doc(c, P, o, "commentaire"); }, "Ligne 1 = commentaire, tape lettre par lettre.", "Doc :"],
         ["doc_cartontitre", "Carton titre N&B", 6, function (c, P, o) { return c6Doc(c, P, o, "cartontitre"); }, "Image en N&B assombri + gros titre (ligne 1).", "Doc :"],
         ["doc_metronome", "Metronome", 6, function (c, P, o) { return c6Doc(c, P, o, "metronome"); }, "Pendule qui bat la mesure (MK BPM).", "Doc :"],
+        // v6.3 : catalogue 8 (Numiss)
+        ["n8_intro", "Intro ecran noir + flash", 13, n8Intro, "Ecran noir pendant la Duree, puis s'ouvre sur un flash (02 VFX\\flash.mp4 si present)."],
+        ["n8_recherche", "Barre de recherche", 13, n8Search, "Ligne 1 = texte tape. Curseur = 03 Elements PNG\\curseur souris.png."],
+        ["n8_neon", "Titre neon + chargement", 13, n8NeonTitle, "Ligne 1 = titre (contour lumineux), ligne 2 = sur-titre pixel. MK Chargement %."],
+        ["n8_claque", "Titre qui claque", 13, n8Slam, "Ligne 1 = titre. Zoom 160 -> 100 %, flou radial, volet blanc a la fin."],
+        ["n8_braises", "Braises", 13, n8Embers, "02 VFX\\braises.mp4 si present, sinon braises en particules (MK Vitesse %, MK Taille %).", "Ambiance :"],
+        ["n8_karaoke", "Ambiance karaoke", 13, n8Karaoke, "Etalonnage orange, braises, reflet de lumiere, vignette (03 Elements PNG\\vignette.png), zoom lent.", "Ambiance :"],
+        ["n8_nom", "Revelation de nom", 13, n8NameReveal, "Ligne 1 = nom. Rayons dores (01 Fonds\\rayons dores.png) + paillettes derriere le perso selectionne."],
+        ["n8_nb", "Image N&B + fond blanc", 13, n8ThoughtBW, "L'image selectionnee passe en noir et blanc, un fond blanc pop derriere."],
+        ["n8_triple", "Triple ecran incline", 13, n8Triple, "Selectionne 3 calques (2 a 4) : les lignes coupent l'ecran, puis les plans glissent."],
+        ["n8_jour", "Jour", 13, function (c, P, o) { return n8DayNight(c, P, o, "jour"); }, "Fond de jour (01 Fonds) sous la selection.", "Jour / nuit :"],
+        ["n8_nuit", "Nuit", 13, function (c, P, o) { return n8DayNight(c, P, o, "nuit"); }, "Fond de nuit + lumiere de nuit sur l'image.", "Jour / nuit :"],
+        ["n8_journuit", "Passage jour -> nuit", 13, function (c, P, o) { return n8DayNight(c, P, o, "trans"); }, "Le fond passe du jour a la nuit sur 1,5 s (images cles).", "Jour / nuit :"],
+        ["n8_sticker", "Sticker papier decoupe", 13, n8Sticker, "PNG selectionne : contour blanc irregulier, ombre dure, image qui saute."],
+        ["n8_onde", "Onde audio + citation", 13, n8AudioQuote, "Onde rouge du son (calque son selectionne ou le 1er), ligne 1 = citation."],
+        ["n8_flash", "Flash chaud", 13, n8WarmFlash, "Sur la coupe (tete de lecture)."],
+        ["n8_yeux", "Yeux rouges", 13, n8RedEyes, "Perso selectionne : il s'assombrit, 2 yeux rouges lumineux (deplace-les sur ses yeux)."],
+        ["n8_projecteurs", "Projecteurs", 13, n8Spotlights, "3 faisceaux qui balaient, derriere les calques selectionnes."],
+        ["n8_choisis", "Choose your opponent", 13, n8Choose, "Ligne 1 = titre, lignes 2 et 3 = boutons. La main = 03 Elements PNG\\main wii.png."],
+        ["n8_fenetre", "Fenetre de jeu", 13, n8GameWindow, "Video selectionnee dans un cadre blanc arrondi."],
+        ["n8_fiche", "Fiche perso", 13, n8CharSheet, "Image selectionnee. Ligne 1 = nom, lignes suivantes = puces."],
+        ["n8_miniatures", "Mur de miniatures", 13, n8ThumbWall, "Fenetre : images et titres au choix."],
+        ["n8_faceaface", "Face-a-face eclair", 13, n8FaceOff, "2 calques separes par une diagonale lumineuse."],
+        ["n8_zigzag", "Split zigzag + bulles", 13, n8Zigzag, "2 calques separes par un zigzag jaune, bulle \"...\" au-dessus de chacun."],
+        ["n8_logo", "Logo qui tombe", 13, n8LogoDrop, "Calque selectionne : tombe et rebondit."],
+        ["n8_carte", "Carte du monde", 13, n8World, "Fenetre : pays, couleur, zoom, fond. Carte Natural Earth (04 Carte du monde)."],
+        ["n8_spirale", "Fond spirale", 13, n8Spiral, "01 Fonds\\spirale.png qui tourne sur fond colore (MK Couleur), sous la selection."],
+        ["n8_carrousel", "Carrousel Select game", 13, n8Carousel, "Fenetre : images + titre ; MK Selection avance d'un ecran a l'autre."],
+        ["n8_victoire", "VICTORY", 13, n8Victory, "Ligne 1 = mot, ligne 2 = points. Rayons dores + paillettes derriere le perso selectionne."],
+        ["n8_round", "Carton ROUND 2", 13, n8Round, "Lignes : sur-titre / titre / sous-titre."],
+        ["n8_info", "Bandeau info TV", 13, n8NewsTicker, "Lignes : titre / texte qui defile / heure / chaine. Image selectionnee = vignette a droite."],
+        ["n8_pub", "Fausse pub", 13, n8AdBurst, "Etoile qui pop (MK Couleur) : mets ton objet devant. Mention PUBLICITE."],
+        ["n8_fin", "Carte de fin logo", 13, n8EndCard, "Lignes : nom / role 1 / role 2 / reseau / mail / musique. Logos Pr / Ae de ta bibliotheque."],
+        ["n8_bandeau", "Bandeau nom (Kelyan)", 13, n8NameBars, "Ligne 1 = nom, ligne 2 = sous-titre. Hachures puis 2 barres en biais."],
+        ["n8_chibi", "Chibi sur le gameplay", 13, n8ChibiCorner, "Chibi selectionne : grand, en bas a droite, se balance."],
+        ["n8_expressions", "Bibliotheque d'expressions", 13, n8Faces, "Fenetre : tes visages (vide possible). MK Expression = visage affiche."],
+        ["n8_lance", "Objet lance", 13, n8Throw, "Objet selectionne (place a l'arrivee) : arrive en arc en tournant."],
+        ["n8_panneau", "Panneau qui prend vie", 13, n8ExitSign, "1er calque = panneau (sinon panneau sortie de secours), 2e = bonhomme. Ligne 1 = sous-titre."],
+        ["n8_titrechiffre", "Gros titre chiffre", 13, n8BigTitle, "Ligne 1 jaune, ligne 2 rouge, sur le ciel (01 Fonds\\jour.png)."],
+        ["n8_lettres", "Titre lettre par lettre", 13, n8LetterPop, "Ligne 1 = mot, ligne 2 = n° de la lettre en couleur. Derriere le perso selectionne."],
+        ["n8_gacha", "Carte gacha", 13, n8Gacha, "Perso selectionne. Ligne 1 = nom, ligne 2 = nombre d'etoiles."],
+        ["n8_japonais", "Sous-titre japonais", 13, n8JapSub, "Ligne 1 = texte. Sur 01 Fonds\\papier jaune dechire.png."],
+        ["n8_neonschema", "Schema neon + fleches", 13, n8NeonDiagram, "Lignes : mot du haut / bas gauche / bas droite."],
+        ["n8_glitch", "Titre glitch", 13, n8GlitchTitle, "Ligne 1 = titre : tranches qui se recalent + separation RVB."],
         // v5.9 : catalogue 7 (tes presets perso P24-P53)
         ["ap_woggle_pop", "Pop", 8, function (c, P, o) { return c7Apply(c, o, "woggle_pop"); }, "Calque sel., tete de lecture au debut. 1 -> 110 -> 90 -> 100 % en 16 images, avec etirement.", "Woggle :"],
         ["ap_woggle_gring", "Gring", 8, function (c, P, o) { return c7Apply(c, o, "woggle_gring"); }, "Calque sel., tete de lecture au debut. Pop + oblique +/-5 deg.", "Woggle :"],
@@ -6292,7 +7141,7 @@
             var acts = p.acts || [], ok = 0, bad = [], fold = app.project.items.addFolder("MK Apercus"), keep = app.project.activeItem;
             for (var i = 0; i < acts.length; i++) {
                 var it = acts[i], c = null;
-                if (!A[it.a] || /^(srt|pack|mogrt|pipette|v2_recap|v2_combo|v2_hudcombat|v2_trajet|v2_emote_png)/.test(it.a)) continue;   // v6.2 : effets a fenetre exclus
+                if (!A[it.a] || /^(srt|pack|mogrt|pipette|v2_recap|v2_combo|v2_hudcombat|v2_trajet|v2_emote_png|v2_n8_(jour|nuit|journuit|miniatures|carte|carrousel|expressions|onde))/.test(it.a)) continue;   // v6.2 : effets a fenetre exclus
                 try {
                     c = app.project.items.addComp("MK Apercu " + it.id, 640, 360, 1, 4, 30);
                     c.parentFolder = fold; c.bgColor = [0.08, 0.08, 0.1];
@@ -6731,7 +7580,7 @@
     // --- sections
     var SECTIONS = ["Fonds animes", "Sous-titres", "Titres & textes", "Cadres", "Animations", "Transitions", "Looks", "Layouts", "Effets +", "Chat & RPG", "Evolution & combat (tes images)", "Pokemon", "Bonus", "Premiere / export"].concat(V2_SECTIONS);
     // onglets (v5.2) : chaque onglet regroupe des sections existantes (indices dans SECTIONS)
-    var TABS = [["G\u00e9n\u00e9ral", [0, 3, 7, 6, 13]], ["Pok\u00e9mon", [11, 10, 9]], ["Transitions", [5, 4]], ["Textes", [1, 2]], ["Effets", [8, 12]], ["Nouveaux", [14, 15, 16, 17]], ["Catalogue 6", [18, 19, 20]], ["Catalogue 7", [22, 23, 24, 25, 26]]];
+    var TABS = [["G\u00e9n\u00e9ral", [0, 3, 7, 6, 13]], ["Pok\u00e9mon", [11, 10, 9]], ["Transitions", [5, 4]], ["Textes", [1, 2]], ["Effets", [8, 12]], ["Nouveaux", [14, 15, 16, 17]], ["Catalogue 6", [18, 19, 20]], ["Catalogue 7", [22, 23, 24, 25, 26]], ["Numiss", [27]]];
     var tp = w.add("tabbedpanel"); tp.alignChildren = ["fill", "top"];
     var TABDD = [];
     for (var ti0 = 0; ti0 < TABS.length; ti0++) {

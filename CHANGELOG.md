@@ -1,5 +1,9 @@
 # Violet Cypher - historique des versions
 
+## 6.3 - 05/12/2026
+- Nouvel onglet / categorie "Effets Numiss" : 43 boutons (catalogue 8, d'apres ses showreels et timelapses) : intro noir + flash, barre de recherche, titre neon + chargement, titre qui claque, braises / ambiance karaoke, revelation de nom, image N&B + fond blanc, triple ecran incline, jour / nuit / passage, sticker papier, onde audio + citation, flash chaud, yeux rouges, projecteurs, Choose your opponent, fenetre de jeu, fiche perso, mur de miniatures, face-a-face, split zigzag + bulles, logo qui tombe, carte du monde (pays au choix, zoom, couleur), fond spirale, carrousel Select game, VICTORY, carton ROUND, bandeau info TV, fausse pub, carte de fin, bandeau nom, chibi sur gameplay, bibliotheque d'expressions, objet lance, panneau qui prend vie, gros titre, titre lettre par lettre, carte gacha, sous-titre japonais, schema neon, titre glitch.
+- Les visuels viennent de 2 - Bibliotheque\Assets Numiss (tes fonds et PNG, + carte Natural Earth, panneaux ISO 7010 et curseurs du domaine public).
+
 ## 6.2 - 04/12/2026
 - Retours Violet Cypher appliques :
   - Recapitulatif : fenetre avant de lancer, autant d'objets que tu veux (image + nom, renommer, monter / descendre), titre + phrase facon reference.

@@ -72,6 +72,13 @@ New-Item -ItemType Directory -Force $assets | Out-Null
 robocopy (Join-Path $src "assets") $assets /E /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { Write-Host "ERREUR : copie des assets ($LASTEXITCODE)"; exit 1 }
 Write-Host " - assets    : $assets"
+# assets Numiss libres (carte du monde Natural Earth, panneaux ISO 7010, curseurs Wikimedia) ; tes propres fonds restent sur ton PC
+if (Test-Path (Join-Path $src "assets-numiss")) {
+    $num = Join-Path $lib "Assets Numiss"; New-Item -ItemType Directory -Force $num | Out-Null
+    robocopy (Join-Path $src "assets-numiss") $num /E /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { Write-Host "ERREUR : copie des assets Numiss ($LASTEXITCODE)"; exit 1 }
+    Write-Host " - assets Numiss : $num"
+}
 # assets trash essentiels (sons, images, chibis) ; les transitions glitch (lourdes) restent sur Google Drive
 if (Test-Path (Join-Path $src "assets-trash")) {
     $trash = Join-Path $lib "Assets trash"
