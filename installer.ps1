@@ -33,6 +33,8 @@ Copy-Item (Join-Path $src "infravert\LUT\*.cube") $lut -Force -ErrorAction Silen
 $crs = Join-Path $env:APPDATA "Adobe\CameraRaw\Settings\Infra-Vert"; New-Item -ItemType Directory -Force $crs | Out-Null
 Copy-Item (Join-Path $src "infravert\Lightroom\*.xmp") $crs -Force -ErrorAction SilentlyContinue
 Write-Host " - Infra-Vert : LUT et presets Lightroom installes"
+# 1 quater) polices de Numiss (libres, installees pour l'utilisateur courant)
+$pol = Join-Path $src "polices\Installer les polices.ps1"; if (Test-Path $pol) { & $pol }
 # 1 bis) extensions Premiere Pro (UltraJaune, Infrarouge, Ultra Bleu)
 foreach ($e in @("UltraJaune", "Infrarouge", "UltraBleu", "InfraOrange", "InfraVert")) {
     $from = Join-Path $src ("extension\" + $e)

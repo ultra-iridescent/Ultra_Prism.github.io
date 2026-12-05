@@ -167,6 +167,10 @@
     var FONT_PIXEL = ["PressStart2P-Regular", "Minecraftia-Regular", "MinecraftRegular", "VT323-Regular", "Consolas-Bold", "Consolas"];
     var FONT_MONO = ["Consolas-Bold", "Consolas", "CourierNewPS-BoldMT", "Arial-BoldMT"];
     var FONT_OVERRIDE = "";
+    // v6.2 : polices de Numiss (installees par 5 - Installer\3 - Polices) : nom PostScript a taper dans le champ Police
+    var FONT_NUMISS = [["Montserrat-Black", "Titres (Montserrat Black)"], ["Montserrat-BlackItalic", "Titres penches"], ["Montserrat-ExtraBold", "Libelles"],
+        ["LilitaOne", "Sous-titres (Lilita One)"], ["Fredoka-Bold", "Logo arrondi (Fredoka)"], ["PixelifySans-Bold", "Pixel (Pixelify Sans)"], ["PressStart2P-Regular", "Pixel arcade"],
+        ["MPLUS1p-Black", "Japonais / cartes Smash (M PLUS 1p)"], ["CinzelRoman-Black", "Titre epique (Cinzel)"], ["Bevan-Regular", "Nom de perso (Bevan)"], ["FiraSans-Regular", "Narration BD (Fira Sans)"]];
     function pickFont(list) {
         if (FONT_OVERRIDE) return FONT_OVERRIDE;
         try {
@@ -3266,7 +3270,7 @@
         var eN2 = c7Row(d, "Joueur 2 :").add("edittext", undefined, v2L(o, 1, loadStr("v62hudN2", "JOUEUR 2"))); eN2.characters = 22;
         var g2 = c7Row(d, "Image J2 :"), lb2 = g2.add("statictext", undefined, "(aucune)"), bt2 = g2.add("button", undefined, "Choisir..."); lb2.characters = 18;
         var eGo = c7Row(d, "Texte debut :").add("edittext", undefined, v2L(o, 2, loadStr("v62hudGo", "FIGHT!"))); eGo.characters = 22;
-        var fonts = vcFonts(["Impact", "PressStart2P-Regular", "Arial-Black", "Montserrat-Black", "Arial-BoldMT"]);
+        var fonts = vcFonts(["Impact", "PressStart2P-Regular", "PixelifySans-Bold", "LilitaOne", "Fredoka-Bold", "Montserrat-Black", "Arial-Black", "Arial-BoldMT"]);
         var dF = c7Row(d, "Police :").add("dropdownlist", undefined, fonts); dF.selection = 0;
         for (i = 0; i < fonts.length; i++) if (fonts[i] == loadStr("v62hudF", "")) dF.selection = i;
         var cbF = d.add("checkbox", undefined, "Poser les combattants en bas de l'ecran (J2 retourne)"); cbF.value = loadStr("v62hudFt", "1") == "1";
@@ -3552,7 +3556,7 @@
         // v6.2 Menace : comme l'image d'origine : un gros ゴ violet de chaque cote (haut gauche / haut droite) + traits blancs depuis les bords
         var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 1, mn = Math.min(W, H);
         if (!menace) return null;
-        var jf = pickFont(["YuGothic-Bold", "MS-Gothic", "MSGothic", "MeiryoUI-Bold", "Arial-BoldMT"]), first = null;
+        var jf = pickFont(["MPLUS1p-Black", "YuGothic-Bold", "MS-Gothic", "MSGothic", "MeiryoUI-Bold", "Arial-BoldMT"]), first = null;
         var L0 = v2L(o, 0, "").replace(/\s+/g, ""), gg = /^[぀-ヿ!]+$/.test(L0) ? L0 : "ゴ";
         var spots = [[0.17, 0.3, -8], [0.86, 0.34, -8]];
         for (var s = 0; s < 2; s++) {
@@ -6718,7 +6722,7 @@
     gd.add("statictext", undefined, "Police :");
     var efont = gd.add("edittext", undefined, loadStr("font", "")); efont.characters = 10;
     var cbSfx = gt.add("checkbox", undefined, "Bruitage auto (sons Assets trash)"); cbSfx.value = loadStr("sfx", "0") == "1"; cbSfx.onClick = function () { saveStr("sfx", cbSfx.value ? "1" : "0"); };
-    efont.helpTip = "Optionnel : nom PostScript (ex. Montserrat-Black). Vide = automatique.";
+    efont.helpTip = (function () { var t = "Optionnel : nom PostScript. Vide = automatique. Polices Numiss :"; for (var q = 0; q < FONT_NUMISS.length; q++) t += "\r" + FONT_NUMISS[q][0] + "  (" + FONT_NUMISS[q][1] + ")"; return t; })();
     efont.onChange = function () { saveStr("font", val(efont)); };
     ph(efont, "auto");
     function DUR() { return num(edur, 1.5); }

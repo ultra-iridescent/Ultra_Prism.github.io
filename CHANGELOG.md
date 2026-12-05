@@ -20,6 +20,8 @@
   - Trajet : "Ajouter un point" puis "Fini" trace le chemin (les points restent deplacables).
   - Silhouette : sans rayons, nom qui poppe lettre par lettre.
   - Barre de PV retiree du panneau.
+- Polices de Numiss installees et integrees (libres, OFL) : Montserrat (10 graisses), Lilita One, Fredoka, Pixelify Sans, Press Start 2P, M PLUS 1p, Cinzel, Bevan, Fira Sans, Poppins, Bebas Neue. Dossier "3 - Polices" de l'installeur (installees pour ton compte Windows, sans droits admin) ; le champ Police propose leurs noms.
+- Catalogue 8 (Numiss) : 65 effets tires de 6 videos, avec apercus, cases a cocher et commentaires.
 
 ## 6.1 - 02/12/2026
 - Retires a ta demande : alerte d'abonnement, carte de profil, reaction de perso, trainee de lumiere, lunettes de soleil, les 3 bulles, emote choc, ecran titre retro, cartes de statistiques et de sequence, generique sur le cote.

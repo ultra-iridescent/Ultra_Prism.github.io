@@ -1,0 +1,304 @@
+<title>Catalogue Numiss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Mise en page : bandeau titre facon carton de showreel, puis planche contact filtrable (une vignette = un effet repere) */
+:root {
+  --bg: #f3f0fb; --panel: #ffffff; --fg: #1d1530; --muted: #6a6083; --line: #ddd5ef;
+  --accent: #7b2ff7; --gold: #c98a00; --new: #0f8a5f; --near: #7b2ff7;
+  --f-display: "Bungee", "Impact", sans-serif; --f-body: "Figtree", "Segoe UI", sans-serif; --f-mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #120d1f; --panel: #1b1430; --fg: #efeaff; --muted: #a69cc4; --line: #2e2547;
+  --accent: #a77bff; --gold: #f3c54a; --new: #4fd6a0; --near: #b892ff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #120d1f; --panel: #1b1430; --fg: #efeaff; --muted: #a69cc4; --line: #2e2547;
+  --accent: #a77bff; --gold: #f3c54a; --new: #4fd6a0; --near: #b892ff; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 20px; padding-block: 28px 60px; }
+header { display: grid; gap: 14px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(30px, 6vw, 56px); line-height: 1; margin: 0; letter-spacing: .01em; color: var(--accent); text-wrap: balance; }
+.lead { max-width: 68ch; margin: 0; color: var(--fg); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--f-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.facts b { color: var(--fg); font-weight: 500; }
+.style { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.style div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.style h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); }
+.style p { margin: 0; font-size: 14px; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; background: var(--bg); padding-block: 14px 10px; margin-top: 26px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 1px solid var(--line); }
+.chip { font: 600 13px var(--f-body); border: 1px solid var(--line); background: var(--panel); color: var(--fg); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sep { flex-basis: 100%; height: 0; }
+.count { margin-left: auto; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.grid { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.shot { position: relative; aspect-ratio: 16 / 9; max-width: 100%; background: #000; }
+.shot img, .shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.shot video { cursor: pointer; }
+.tc { position: absolute; left: 8px; top: 8px; font-family: var(--f-mono); font-size: 11px; background: rgba(0,0,0,.72); color: #fff; padding: 2px 6px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+.num { position: absolute; right: 8px; top: 8px; font-family: var(--f-display); font-size: 13px; background: var(--accent); color: #fff; padding: 1px 7px; border-radius: 4px; }
+.body { padding: 12px 14px 14px; display: grid; gap: 6px; }
+.body h2 { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.25; text-wrap: balance; }
+.what, .how { margin: 0; font-size: 14px; }
+.how { color: var(--muted); }
+.how b { color: var(--fg); font-weight: 600; }
+.tag { justify-self: start; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.tag.new { color: var(--new); }
+.tag.near { color: var(--near); }
+.pick { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; cursor: pointer; padding-top: 6px; border-top: 1px solid var(--line); margin-top: 4px; }
+.pick input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+.pick input:disabled { cursor: default; }
+.note { display: grid; gap: 4px; }
+.note label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.note textarea { font: 14px/1.4 var(--f-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; resize: vertical; min-height: 2.6em; width: 100%; box-sizing: border-box; }
+.note textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.note textarea:disabled { opacity: .6; }
+.saved { color: var(--new); }
+.card.has-note .note label > span:first-child { color: var(--accent); font-weight: 600; }
+.card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.status { font-size: 13px; color: var(--muted); margin-top: 10px; min-height: 1.2em; }
+.status b { color: var(--accent); }
+.wait { margin-top: 34px; border: 1px dashed var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 6px; }
+.wait h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 20px; color: var(--accent); }
+.wait p { margin: 0; max-width: 70ch; }
+.wait a { color: var(--accent); }
+footer { margin-top: 40px; color: var(--muted); font-size: 14px; max-width: 70ch; }
+@media (prefers-reduced-motion: no-preference) { .card { transition: transform .15s ease; } .card:hover { transform: translateY(-2px); } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Catalogue 8 · 6 vidéos de Numiss : showreels 2023 et 2025, timelapses After Effects</div>
+    <h1>Catalogue Numiss</h1>
+    <p class="lead">Chaque effet repéré dans ses showreels et ses timelapses, avec la vidéo et le moment où il apparaît, comment le refaire dans After Effects, et ce qui existe déjà dans Violet Cypher.</p>
+    <div class="facts"><span>durée <b>72 s</b></span><span>coupes <b>66</b></span><span>plan moyen <b>1,1 s</b></span><span>vidéos <b>6</b></span><span>effets repérés <b id="tot">65</b></span><span>nouveaux <b id="nnew">0</b></span></div>
+  </header>
+
+  <section class="style" aria-label="Signature du montage">
+    <div><h3>Rythme</h3><p>Un plan toutes les 1,1 s environ. Les titres claquent (zoom avant + flou radial) au lieu d'apparaître en fondu.</p></div>
+    <div><h3>Transitions</h3><p>Flash blanc ou doré sur la coupe, whip flou, papier déchiré, volets en rayures. Presque jamais de coupe sèche entre deux idées.</p></div>
+    <div><h3>Typo</h3><p>Grosses lettres grasses avec contour, biseau et lueur ; souvent un mot en jaune or ou rouge. Petits libellés en capitales blanches.</p></div>
+    <div><h3>Habillage</h3><p>Filigrane « NUMISS » en haut au centre, à faible opacité, sur tout le showreel. Persos chibi en découpe blanche partout.</p></div>
+  </section>
+
+  <nav class="bar" aria-label="Filtres">
+    <button class="chip" data-f="all" aria-pressed="true">Tout</button>
+    <button class="chip" data-f="new" aria-pressed="false">Nouveaux</button>
+    <button class="chip" data-f="near" aria-pressed="false">Proche d'un effet existant</button>
+    <button class="chip" data-f="titre" aria-pressed="false">Titres &amp; cartons</button>
+    <button class="chip" data-f="trans" aria-pressed="false">Transitions</button>
+    <button class="chip" data-f="ui" aria-pressed="false">Interfaces</button>
+    <button class="chip" data-f="perso" aria-pressed="false">Persos &amp; ambiances</button>
+    <button class="chip" data-f="fond" aria-pressed="false">Fonds &amp; cadres</button>
+    <button class="chip" data-f="pick" aria-pressed="false">Cochés</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="chip" data-f="s25" aria-pressed="false">Showreel 2025</button>
+    <button class="chip" data-f="kel" aria-pressed="false">Karaoké Kelyan Delfuego</button>
+    <button class="chip" data-f="sho" aria-pressed="false">Short</button>
+    <button class="chip" data-f="van" aria-pressed="false">Shitpost Vanish</button>
+    <button class="chip" data-f="fire" aria-pressed="false">Fire exit</button>
+    <button class="chip" data-f="s23" aria-pressed="false">Showreel 2023</button>
+    <span class="count" id="count"></span>
+  </nav>
+
+  <p class="status" id="status">Chargement de tes coches et commentaires…</p>
+  <main class="grid" id="grid"></main>
+
+  <section class="wait" aria-label="Vidéos analysées">
+    <div class="eyebrow">Vidéos analysées</div>
+    <h2>Sources</h2>
+    <p>Showreel 2025 (Instagram) · <a href="https://youtu.be/F8ZvkcHY65Q">Showreel 2023</a> · <a href="https://youtu.be/ooGAqe9I2ng">Timelapse sketch karaoké (Kelyan Delfuego)</a> · <a href="https://youtu.be/UWYqMTDtYvs">Timelapse Short Club Pingouin</a> · <a href="https://youtu.be/UsnQDI3BjH0">Timelapse shitpost Vanish</a> · <a href="https://youtu.be/pQNedUbMXzg">Animer un panneau de sortie</a>.</p>
+    <p>Dans les timelapses, Numiss travaille avec Flow (le graphique de courbe en haut à droite) et un panneau d'outils de motion. Les persos bougent avec l'outil Marionnette ; les sons et les zooms sont faits ensuite dans Premiere.</p>
+  </section>
+
+  <footer>Les aperçus sont des extraits de 2 secondes du showreel (clique dessus pour les mettre en pause). Rien n'est encore codé. Coche les effets que tu veux et écris tes remarques sous chacun : tout est enregistré, je les relis quand tu me dis « c'est bon ».</footer>
+</div>
+
+<script>
+var FX = [
+ ["fond","0:01","Intro spatiale","Flash blanc qui s'éteint sur une planète, des anneaux, un cadran HUD et une étoile qui scintille.","Formes vectorielles + <b>lens flare</b> animé, petites étoiles qui clignotent, léger zoom lent.",""],
+ ["ui","0:07","Barre de recherche tapée","Le curseur clique la loupe, la barre s'étire puis « Monteur vidéo » s'écrit avec le caret qui clignote.","Rectangle arrondi qui s'élargit, texte révélé lettre par lettre, curseur souris animé, puis la barre part en 3D.","Commentaire qui se tape"],
+ ["perso","0:09","Badge profil étoilé + NEW","L'avatar pop dans une étoile jaune à pointes, une pastille rouge « NEW » glisse dessous.","Étoile en forme + calque perso masqué, pop élastique, pastille qui s'étire depuis la gauche.",""],
+ ["titre","0:10","Titre néon + barre de chargement","« NUMISS » en contour lumineux, petit sur-titre doré, barre de progression qui se remplit dessous.","Texte contour seul + double lueur, rotation 3D qui se redresse, barre arrondie animée.","Néon"],
+ ["titre","0:11","Titre qui claque (flou radial)","« MODDED COMPANY » arrive d'un zoom avant très flou puis un volet blanc balaie l'écran.","Échelle 160 → 100 % en 4 images + <b>flou radial</b> qui retombe, volet blanc flouté en sortie.","Zoom traversant"],
+ ["perso","0:12","Braises et feu","Le perso est entouré de flammes et de braises qui montent devant lui.","Particules orange (CC Particle World) + vidéo de feu en mode Addition, lueur rouge.",""],
+ ["titre","0:14","Révélation de nom","« NIROZYKA » en gros bleu contour blanc, rayons dorés et pluie d'étincelles derrière le perso.","Fond rayons qui tourne + étincelles, nom qui pop avec contour épais et ombre.","Étincelles, Fond rayons"],
+ ["perso","0:16","Pensée dessinée sur papier","Un perso dessiné au trait sur papier froissé, des clones de lui apparaissent en couronne autour.","Fond papier, dessin noir et blanc, copies qui poppent en cercle (répéteur), bandeau « PENSÉE DE … » en bas.",""],
+ ["trans","0:17","Papier déchiré qui révèle une capture","Une déchirure de papier blanc s'ouvre et dévoile une capture d'article.","Cache en bord déchiré qui glisse, capture en N&B dessous.","Papier déchiré"],
+ ["fond","0:19","Triple écran incliné + icônes","Trois plans N&B séparés par des barres blanches obliques, une icône jaune pop sur chacun avec son libellé.","3 caches inclinés, séparateurs blancs, icônes jaunes en pop décalé.",""],
+ ["trans","0:22","Même plan jour → nuit en feu","« PEAK » et l'avion de jour, flash, puis la même image en version nuit avec l'avion en flammes.","Deux versions du même plan, flash d'exposition sur la coupe, feu ajouté en mode Addition.",""],
+ ["perso","0:24","Sticker papier découpé","Un scorpion découpé avec un contour blanc irrégulier, posé sur le décor comme un collage.","Contour blanc épais déformé (Turbulent Displace) + ombre portée dure, légère image saccadée.","Contour sticker"],
+ ["ui","0:25","Onde audio + citation","Une onde rouge réagit au son au milieu de l'écran, la phrase entre guillemets dessous.","Audio Spectrum / forme d'onde rouge + lueur, texte de citation centré.",""],
+ ["trans","0:25","Flash lumineux chaud","L'image se brûle en blanc-orangé avec un éclat de lumière sur la coupe.","Exposition + lueur qui montent en 3 images puis retombent, teinte chaude.","Flash"],
+ ["titre","0:26","Carte de présentation","« Xpariboy » en gros, une phrase dorée penchée dessous, perso à droite sur fond rouge.","Nom blanc biseauté + sous-titre doré incliné, perso qui glisse, fond coloré.","Arrivée d'un challenger"],
+ ["perso","0:27","Yeux rouges qui s'allument","Le visage du perso s'assombrit et ses yeux deviennent rouges et lumineux.","Calque assombri + deux points rouges avec forte lueur, petit tremblement.",""],
+ ["perso","0:29","Persos qui surgissent sous les projecteurs","Des têtes de persos aux yeux rouges apparaissent une à une derrière un mur, éclairées par des spots.","Persos qui montent en décalé, projecteurs bleus avec halo, ambiance sombre.","Projecteur"],
+ ["ui","0:30","Avis Steam qui s'empilent","Des cartes « Non recommandé » apparaissent en cascade et finissent par remplir l'écran.","Cartes d'avis (pouce rouge, heures de jeu, texte) qui poppent en décalé et se superposent.","Carte de post"],
+ ["perso","0:31","Aura verte + main au premier plan","Le perso ricane dans un halo vert, sa main tendue vers la caméra.","Lueur verte radiale + rayons, main en gros plan floutée par la profondeur.","Aura d'énergie"],
+ ["ui","0:33","Écran « Choose your opponent »","Deux persos derrière un titre de jeu, deux boutons, une main-curseur qui hésite et clique.","Titre jeu vidéo, boutons arrondis, curseur main animé, survol qui fait briller l'option.",""],
+ ["perso","0:34","Ville la nuit, yeux qui s'ouvrent","Paysage de ville en N&B avec la lune, deux grands yeux blancs s'ouvrent dans le ciel.","Fond N&B granuleux, deux ellipses dont la hauteur s'ouvre, petite étoile filante.",""],
+ ["fond","0:36","Fenêtre de jeu + perso découpé","Un gameplay dans une fenêtre arrondie, le perso déborde du cadre avec son nom en gros dessous.","Cadre arrondi blanc, perso découpé qui sort du cadre, nom en capitales contour noir.","Fenêtre OS"],
+ ["titre","0:37","Fiche perso","« DIXIE KONG » tombe lettre par lettre, une ligne se trace et des puces s'écrivent dessous.","Lettres qui tombent en décalé, ligne qui se trace, puces révélées une à une, image découpée qui glisse.",""],
+ ["fond","0:38","Disque d'or encadré","Un disque d'or sous cadre avec sa plaque glisse devant le plan.","Cadre + disque doré qui tourne légèrement, reflet qui passe, plaque de texte.",""],
+ ["fond","0:40","Mur de miniatures","Une grille de miniatures YouTube floues qui se nettoient pendant un zoom arrière.","Grille d'images, flou qui retombe, zoom arrière lent.",""],
+ ["trans","0:41","Face-à-face en éclair","Deux persos face à face, séparés par une diagonale blanche lumineuse.","Deux caches en diagonale, trait blanc avec lueur, persos qui poussent vers le centre.","Écran VS"],
+ ["fond","0:42","Loupe ronde sur un détail","Un cercle cerclé d'or grossit un détail (le marteau du juge).","Cercle masqué avec un zoom sur la zone, bord doré épais, pop d'entrée.","Zoom sur zone"],
+ ["titre","0:43","Titre qui flambe","« DOOM » arrive dans un flash rouge et reste posé sur des flammes.","Flash rouge + flou radial, titre texturé, feu en mode Addition dessous.",""],
+ ["ui","0:44","Profil Discord + statut Spotify","Avatar à casque, barre verte « Écoute Spotify », rangée d'avatars en bas.","Pastille de statut verte avec onde animée, rangée d'avatars ronds qui défile.",""],
+ ["ui","0:45","Curseur qui clique dans une interface","La souris vole vers « Changer d'avatar », clique, et l'interface part en whip flou.","Curseur animé avec léger flou de mouvement, bouton qui s'enfonce, whip de sortie.",""],
+ ["trans","0:46","Split en zigzag + bulles","Deux plans séparés par un zigzag jaune, une bulle « … » au-dessus de chaque personne.","Cache en zigzag, trait jaune épais, bulles qui poppent avec les points qui clignotent.","Écran partagé"],
+ ["titre","0:47","Logo de jeu qui tombe","Le logo « PlateUp! » tombe du haut et rebondit au-dessus du perso.","Logo qui tombe avec rebond (overshoot) et légère rotation.","Pop"],
+ ["ui","0:48","Jaquettes + notes","Des jaquettes de jeu arrivent une à une avec leurs pastilles Metascore et note des joueurs.","Images qui glissent en décalé, pastilles colorées selon la note (vert / jaune / rouge) qui poppent.",""],
+ ["fond","0:50","Carte : zoom sur un pays","La carte zoome sur l'Asie, un pays se remplit en bleu, des icônes et un drapeau poppent.","Carte vectorielle, pays rempli, zoom lent, icônes en pop, cercle qui s'agrandit.","Épingle de lieu"],
+ ["fond","0:51","Fond spirale hypnotique","Une spirale rose qui tourne derrière le perso.","Formes en rayons courbes répétées qui tournent, centre lumineux.","Fond rayons"],
+ ["ui","0:53","Carrousel « Select game »","Une rangée d'écrans défile, celui du milieu s'agrandit et s'allume.","Cartes en rangée qui glissent, carte centrale qui grossit avec halo, titre en haut.",""],
+ ["titre","0:54","VICTORY + points","Flash doré puis « VICTORY » en jaune biseauté, « 188 pts » dessous, pluie d'étoiles.","Flash, titre biseauté avec dégradé, étincelles dorées, score qui pop.","VICTOIRE / DÉFAITE"],
+ ["titre","0:55","Carton « ROUND 2 »","Un cadre néon bleu, « ROUND 2 » en petit et un titre cyan en gros sur fond étoilé.","Cadre arrondi qui se trace, titre en dégradé cyan avec lueur, sous-titre contour.",""],
+ ["ui","0:57","Bandeau info TV","Faux bandeau de chaîne d'info : logo, heure, « DIRECT », titre et « ALERTE INFO » qui défile.","Bandeaux blanc / bleu qui glissent, texte défilant, logo dans le coin.",""],
+ ["titre","1:00","Titre sur flammes + badge","« LE JEU LE PLUS DÉTESTÉ D'UBISOFT » en 3 lignes colorées sur fond de feu, petit badge qui pop.","Titre incliné en 3 couleurs avec contour, fond feu, badge rouge en pop.","Titre 3D (relief)"],
+ ["perso","1:02","Fausse pub","Une canette dans une étoile à pointes, puis un deuxième produit dans un cercle, mention « PUBLICITÉ ».","Étoiles et cercles en pop, produits découpés, petit libellé en coin.",""],
+ ["fond","1:03","Encadré narration BD","Image en N&B façon comic, un encadré blanc à bord noir avec le texte en capitales.","Calque N&B contrasté, encadré blanc avec pointe, texte qui s'écrit.",""],
+ ["titre","1:09","Carte de fin logo","« NUMISS » en bleu biseauté, un trait de lumière passe, rôles et réseaux dessous, crédit musique en haut.","Titre dégradé + biseau, reflet qui balaie, lignes de texte qui montent.","Carte de fin"],
+ ["titre","2:58","Bandeau nom (Kelyan Delfuego)","Deux barres en biais empilées : « KELYAN DELFUEGO » en noir sur blanc, « JUSTE UN DERNIER » en blanc sur noir, qui glissent l'une après l'autre.","Deux rectangles inclinés (bout en pointe), textes masqués dedans, glissement décalé de 4 images, petite bande hachurée qui passe avant.","","kel"],
+ ["perso","2:30","Ambiance karaoké chaude","Bar en orange brûlé, braises qui volent, reflet de lumière optique, vignette marquée.","Étalonnage orange (Courbes + Teinte), particules orange en Addition, lens flare animé, vignette, léger zoom lent.","Look (réglages)","kel"],
+ ["perso","2:55","Chibi qui chante sur le gameplay","Le chibi au micro est posé en grand dans le coin, par-dessus la vidéo de jeu.","Chibi découpé ancré en bas à droite, bouche animée, petit balancement, ombre douce.","Incrustation (coin)","kel"],
+ ["perso","0:40","Chibi animé en marionnette","Le perso du dessin bouge : bras, tête et bouche, sans redessiner.","Outil Marionnette (épingles) sur le PNG découpé, images clés sur les épingles, bouche remplacée par des calques.","","kel"],
+ ["fond","1:10","Sketch vertical en 2.5D","Un décor photo vertical avec les chibis posés devant, la caméra avance dans la scène.","Calques 3D à différentes profondeurs + caméra AE animée (parallaxe), format 9:16.","","sho"],
+ ["perso","2:48","Bibliothèque d'expressions","Une planche de visages du chibi : il change d'expression à chaque réplique.","Un calque par expression, coupés et remplacés au son (ou commutateur via un menu déroulant).","","sho"],
+ ["perso","0:38","Objet lancé","Un couteau traverse l'écran en tournant et se plante à côté du perso.","Trajectoire en arc (position + rotation), flou de mouvement, petit tremblement à l'impact.","","van"],
+ ["perso","2:30","Sang cartoon","Une giclée de sang façon dessin animé sur le perso.","Éclaboussure en formes qui grossit en 3 images, gouttes qui tombent, couleur rouge franche.","","van"],
+ ["trans","1:22","Zoom choc sur le visage","La caméra fonce sur le visage choqué du perso.","Zoom très rapide (Échelle 100 → 250 %) avec flou de mouvement, arrêt sec, petite secousse.","Zoom punch","van"],
+ ["perso","2:35","Panneau qui prend vie","Le bonhomme du panneau « Sortie de secours » s'anime et le panneau apparaît dans le jeu avec le sous-titre.","Panneau redessiné en formes, bonhomme animé en marionnette, puis incrusté et suivi (tracking) dans la vidéo.","","fire"],
+ ["titre","0:04","Gros titre chiffré","« 180 INVOCATIONS / MAXIMUM » en deux couleurs sur un ciel, qui claque.","Deux lignes (jaune puis rouge) avec contour blanc et ombre, pop élastique décalé.","Titre 3D (relief)","s23"],
+ ["titre","0:21","Chiffre qui éclate","« 3 406 » arrive au milieu d'éclats blancs déchirés sur fond N&B.","Formes blanches en éclats qui s'écartent, chiffre qui pop avec lueur.","Compteur 0 → N","s23"],
+ ["titre","0:33","Titre lettre par lettre","« JAPON » : les lettres poppent une à une, une lettre en couleur.","Animateur de texte (échelle + opacité par lettre), une lettre teintée, perso découpé devant.","","s23"],
+ ["ui","0:36","Carte perso gacha","Étoiles en haut, nom en grand, le perso en pied sur un fond coloré à motifs.","Fond à motifs qui défile, nom en grand derrière le perso, étoiles qui poppent une à une.","","s23"],
+ ["titre","0:39","Nom + yeux rouges","« DEVIL KIRBY » sous le perso dont les yeux deviennent rouges.","Yeux rouges avec lueur, nom jaune contour vert qui pop en bas.","Arrêt sur image + nom","s23"],
+ ["fond","0:40","Barreaux de prison","Le perso apparaît derrière des barreaux, lumière froide.","Barreaux en formes devant le perso, étalonnage bleu froid, petit zoom.","","s23"],
+ ["titre","0:31","Date en pixels + trait de lumière","« 1980 » en gros chiffres pixel, un trait lumineux passe dessous.","Police pixel, lueur violette, trait de lumière (CC Light Sweep) qui balaie.","","s23"],
+ ["titre","0:25","Sous-titre japonais","Un sous-titre japonais rouge à contour blanc en bas de l'écran, sur un fond jaune déchiré.","Texte rouge contour blanc épais, bord de papier déchiré, perso découpé.","","s23"],
+ ["trans","0:30","Transition éclats blancs","Des éclats blancs pointus jaillissent du centre et recouvrent l'image.","Formes en étoile blanches qui grossissent depuis le centre, flou de mouvement, sur la coupe.","Flash","s23"],
+ ["titre","1:03","Schéma néon avec flèches","« PUCK → PUKE / FUCK » en néon jaune, des flèches courbes se tracent entre les mots.","Texte contour + lueur jaune, flèches qui se tracent, émojis qui poppent.","Néon","s23"],
+ ["fond","1:07","Texte dans une vieille TV","Le texte apparaît dans l'écran d'une vieille télé avec des parasites.","Écran CRT en formes, texte avec glitch et lignes de balayage, léger zoom.","Vieil écran","s23"],
+ ["titre","1:10","Titre glitch découpé","« PLANNING » se reconstruit à partir de tranches décalées.","Tranches horizontales du texte qui glissent (Décalage + masques), aberration RVB, fond bleu TV.","Glitch","s23"]
+];
+var SRC = { s25: "Showreel 2025", kel: "Karaoké Kelyan Delfuego", sho: "Short Club Pingouin", van: "Shitpost Vanish", fire: "Panneau Fire exit", s23: "Showreel 2023" };
+var grid = document.getElementById("grid"), nNew = 0;
+FX.forEach(function (f, i) {
+  var n = String(i + 1).padStart(2, "0"), near = f[5];
+  if (!near) nNew++;
+  var c = document.createElement("article"); c.className = "card"; c.dataset.cat = f[0]; c.dataset.kind = near ? "near" : "new"; c.dataset.src = f[6] || "s25";
+  var shot = document.createElement("div"); shot.className = "shot";
+  var im = document.createElement("img"); im.src = "img/e" + n + ".jpg"; im.alt = f[2]; im.loading = "lazy"; shot.appendChild(im);
+  var vd = document.createElement("video"); vd.muted = true; vd.loop = true; vd.playsInline = true; vd.preload = "none";
+  vd.setAttribute("muted", ""); vd.setAttribute("playsinline", ""); vd.poster = im.src; vd.dataset.src = "vid/e" + n + ".mp4"; vd.title = "Aperçu : clique pour mettre en pause";
+  shot.appendChild(vd);
+  var tc = document.createElement("span"); tc.className = "tc"; tc.textContent = SRC[f[6] || "s25"] + " · " + f[1]; shot.appendChild(tc);
+  var nu = document.createElement("span"); nu.className = "num"; nu.textContent = n; shot.appendChild(nu);
+  var b = document.createElement("div"); b.className = "body";
+  var h = document.createElement("h2"); h.textContent = f[2];
+  var w = document.createElement("p"); w.className = "what"; w.textContent = f[3];
+  var hw = document.createElement("p"); hw.className = "how"; hw.innerHTML = "<b>Dans AE :</b> " + f[4];
+  var t = document.createElement("span"); t.className = "tag " + (near ? "near" : "new"); t.textContent = near ? "Proche de : " + near : "Nouveau";
+  var lb = document.createElement("label"); lb.className = "pick";
+  var cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "pick-e" + n; cb.dataset.id = "e" + n; cb.disabled = true;
+  lb.append(cb, document.createTextNode("Je le veux dans Violet Cypher"));
+  var nt = document.createElement("div"); nt.className = "note";
+  var nl = document.createElement("label"); nl.htmlFor = "note-e" + n;
+  var nl1 = document.createElement("span"); nl1.textContent = "Ton commentaire";
+  var nl2 = document.createElement("span"); nl2.className = "saved"; nl2.dataset.for = "e" + n;
+  nl.append(nl1, nl2);
+  var ta = document.createElement("textarea"); ta.id = "note-e" + n; ta.dataset.id = "e" + n; ta.rows = 2; ta.disabled = true; ta.maxLength = 2000;
+  ta.placeholder = "Ex. : plus rapide, en violet, sans le flash…";
+  nt.append(nl, ta);
+  b.append(h, w, hw, t, lb, nt); c.append(shot, b); grid.appendChild(c);
+});
+document.getElementById("nnew").textContent = nNew;
+var chips = document.querySelectorAll(".chip"), count = document.getElementById("count");
+function apply(k) {
+  var shown = 0;
+  grid.querySelectorAll(".card").forEach(function (c) {
+    var ok = k === "all" || c.dataset.kind === k || c.dataset.cat === k || c.dataset.src === k || (k === "pick" && c.classList.contains("on"));
+    c.hidden = !ok; if (ok) shown++;
+  });
+  count.textContent = shown + " effet" + (shown > 1 ? "s" : "");
+}
+chips.forEach(function (ch) { ch.addEventListener("click", function () { chips.forEach(function (o) { o.setAttribute("aria-pressed", o === ch ? "true" : "false"); }); apply(ch.dataset.f); }); });
+apply("all");
+
+// apercus video : joues quand la carte est a l'ecran (au survol si le systeme demande moins d'animations)
+var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function load(v) { if (!v.src) { v.src = v.dataset.src; } }
+function play(v) { load(v); var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+grid.querySelectorAll(".shot video").forEach(function (v) {
+  v.addEventListener("click", function () { v.dataset.stop = v.paused ? "" : "1"; if (v.paused) play(v); else v.pause(); });
+  if (calm) { v.parentNode.addEventListener("mouseenter", function () { play(v); }); v.parentNode.addEventListener("mouseleave", function () { v.pause(); }); }
+});
+if (!calm && "IntersectionObserver" in window) {
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { var v = e.target; if (e.isIntersecting && !v.dataset.stop) play(v); else v.pause(); }); }, { threshold: 0.4 });
+  grid.querySelectorAll(".shot video").forEach(function (v) { io.observe(v); });
+}
+
+// coches et commentaires enregistres dans la base de la page : collection "choix", un document par effet { coche, note, maj }
+var picks = {}, notes = {}, statusEl = document.getElementById("status"), current = "all", ready = false, db = null;
+function paint() {
+  var nb = 0, nn = 0;
+  grid.querySelectorAll(".card").forEach(function (c) {
+    var cb = c.querySelector(".pick input"), ta = c.querySelector("textarea"), id = cb.dataset.id, on = !!picks[id], note = notes[id] || "";
+    cb.checked = on; c.classList.toggle("on", on); if (on) nb++;
+    if (document.activeElement !== ta && ta.value !== note) ta.value = note;
+    c.classList.toggle("has-note", !!note.trim()); if (note.trim()) nn++;
+  });
+  statusEl.innerHTML = "";
+  var b = document.createElement("b"); b.textContent = nb + " effet" + (nb > 1 ? "s" : "") + " coché" + (nb > 1 ? "s" : "") + ", " + nn + " commentaire" + (nn > 1 ? "s" : "");
+  statusEl.append(b, document.createTextNode(nb || nn ? " · enregistré, je les relis quand tu me le dis." : " · coche ceux que tu veux et écris tes remarques sous chaque effet."));
+  if (current === "pick") apply("pick");
+}
+chips.forEach(function (ch) { ch.addEventListener("click", function () { current = ch.dataset.f; }); });
+function mark(id, txt) { var el = grid.querySelector('.saved[data-for="' + id + '"]'); if (el) el.textContent = txt; }
+function lock(msg) { grid.querySelectorAll(".pick input, textarea").forEach(function (x) { x.disabled = true; }); statusEl.textContent = msg; }
+var busy = {}, dirty = {};
+async function save(id) {
+  if (!db) return;
+  if (busy[id]) { dirty[id] = true; return; }
+  busy[id] = true; dirty[id] = false; mark(id, "enregistrement…");
+  try { await db.doc("choix/" + id).set({ coche: !!picks[id], note: notes[id] || "", maj: new Date().toISOString() }); mark(id, "enregistré"); }
+  catch (e) {
+    if (e && e.code === "invalid_argument") lock("Tu peux voir les coches et commentaires, mais pas les modifier.");
+    else { mark(id, "non enregistré"); statusEl.textContent = "Une modification n'a pas pu être enregistrée, réessaie."; }
+  }
+  busy[id] = false;
+  if (dirty[id]) save(id);
+}
+var timers = {};
+grid.addEventListener("change", function (ev) {
+  var cb = ev.target; if (!cb.matches || !cb.matches(".pick input")) return;
+  picks[cb.dataset.id] = cb.checked; paint(); save(cb.dataset.id);
+});
+grid.addEventListener("input", function (ev) {
+  var ta = ev.target; if (!ta.matches || !ta.matches("textarea")) return;
+  var id = ta.dataset.id; notes[id] = ta.value; mark(id, "…");
+  clearTimeout(timers[id]); timers[id] = setTimeout(function () { save(id); }, 900);
+});
+grid.addEventListener("focusout", function (ev) {
+  var ta = ev.target; if (!ta.matches || !ta.matches("textarea")) return;
+  var id = ta.dataset.id; if (timers[id]) { clearTimeout(timers[id]); timers[id] = null; if ((notes[id] || "") === ta.value) save(id); }
+  paint();
+});
+(async function () {
+  try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { db = null; }
+  if (!db) { statusEl.textContent = "Les coches et commentaires ne peuvent pas être enregistrés ici : ouvre la page depuis Claude, connecté à ton compte."; return; }
+  var timer = setTimeout(function () { if (!ready) statusEl.textContent = "Tes coches ne répondent pas encore, réessaie dans un instant."; }, 10000);
+  db.collection("choix").onSnapshot(function (snap) {
+    picks = {}; var fresh = {};
+    snap.docs.forEach(function (d) { var v = d.data() || {}; if (v.coche === true) picks[d.id] = true; if (typeof v.note === "string") fresh[d.id] = v.note; });
+    for (var k in notes) if (busy[k] || timers[k]) fresh[k] = notes[k];   // ne pas ecraser ce que tu es en train d'ecrire
+    notes = fresh;
+    if (!ready) { ready = true; grid.querySelectorAll(".pick input, textarea").forEach(function (x) { x.disabled = false; }); }
+    if (!snap.metadata.fromCache) clearTimeout(timer);
+    paint();
+  }, function () { clearTimeout(timer); lock("Les coches et commentaires ne sont plus disponibles sur cette page pour le moment."); });
+})();
+</script>
