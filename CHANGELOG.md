@@ -1,5 +1,10 @@
 # Violet Cypher - historique des versions
 
+## 7.0 - 06/12/2026
+- Meme logique pour TOUS les effets : chaque fenetre d'effet a le bloc "Mouvement & placement" (memorise par effet) : vitesse (%), intensite du mouvement (%), position (9 positions ou comme prevu), taille, decalage X / Y, rotation, opacite, flou de mouvement, ombre, pre-compo. Le moteur l'applique apres n'importe quel effet : vitesse et intensite re-posent les images cles ajoutees (temps et amplitude, aisances conservees), le placement passe par un null "MK Placement". Le bouton rond (appliquer tout de suite) utilise aussi ces reglages.
+- Controle du motion par rapport a la charte des references (pop : 3 images, ~5 % de depassement, stable a 5 ; flash : pic sur la coupe, retombe vite) : pops des effets motion recales, brique Flash blanc raccourcie (24 -> 8 images).
+- Fiche perso : fenetre complete (nom, points, police, couleurs, bande de couleur sous le perso, fond).
+
 ## 6.9 - 05/12/2026
 - Bibliotheque de l'extension rangee par usage (et non plus par origine) : Titres, noms & cartons ; Sous-titres & textes animes ; Apparitions & animations ; Zooms, secousses & camera ; Transitions ; Looks, lumieres & ambiances ; Fonds & decors ; Cadres, inserts & mises en page ; Persos & chibis ; Reactions, manga & annotations ; Infos, chat & reseaux ; Jeux video ; Documentaire & cartes. L'origine se retrouve dans la recherche (numiss, brique, motion, trash, sk, preset).
 
