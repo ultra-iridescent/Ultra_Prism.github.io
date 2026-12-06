@@ -25,12 +25,12 @@ On a Mac, `installer.ps1` does not run. Do these steps instead:
 - Copy `extension/VioletCypher` to `~/Library/Application Support/Adobe/CEP/extensions/`.
 - Run `defaults write com.adobe.CSXS.<n> PlayerDebugMode 1` for each n from 9 to 14.
 - Copy `panneau/*` into `~/Library/Preferences/Adobe/After Effects/<version>/Scripts/ScriptUI Panels/` when that folder exists.
-- Copy `assets/` to `~/Desktop/Violet Cypher/2 - Bibliotheque/Assets effets/`.
+- Copy `assets/` to `~/Desktop/Violet Cypher 7.0/2 - Bibliotheque/Assets effets/`.
 - Tell the user this path has not been tested.
 
 ## Publish a new version (dev PC only)
 
-Do this only when the user asks to publish or share their changes. The working copies live in `Desktop\Violet Cypher\` (engine: `1 - Plugin After Effects\VioletCypher.jsx`; extension: `5 - Installer\1 - Extension\VioletCypher`; panel: `5 - Installer\2 - Panneau`; assets: `2 - Bibliotheque\Assets effets`).
+Do this only when the user asks to publish or share their changes. The working copies live in `Desktop\Violet Cypher 7.0\` (engine: `1 - Plugin After Effects\VioletCypher.jsx`; extension: `3 - Installer\1 - Extension\VioletCypher`; panel: `3 - Installer\2 - Panneau`; assets: `2 - Bibliotheque\Assets effets`).
 
 1. Mirror them into the clone. Never copy the `img\thumbs` folder, which is generated locally.
    - `1 - Plugin After Effects\VioletCypher.jsx` goes to `extension/VioletCypher/host/` and to `panneau/Violet Cypher.jsx`.

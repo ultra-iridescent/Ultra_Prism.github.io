@@ -66,7 +66,7 @@ if ($n -eq 0) { Write-Host " - panneau   : aucun dossier After Effects (lance AE
 Write-Host " - extensions non signees : autorisees"
 
 # 4) assets (ajout / mise a jour ; ne supprime jamais tes propres fichiers)
-$lib = Join-Path ([Environment]::GetFolderPath("Desktop")) "Violet Cypher\2 - Bibliotheque"
+$lib = Join-Path ([Environment]::GetFolderPath("Desktop")) "Violet Cypher 7.0\2 - Bibliotheque"
 $assets = Join-Path $lib "Assets effets"
 New-Item -ItemType Directory -Force $assets | Out-Null
 robocopy (Join-Path $src "assets") $assets /E /NFL /NDL /NJH /NJS /NP | Out-Null

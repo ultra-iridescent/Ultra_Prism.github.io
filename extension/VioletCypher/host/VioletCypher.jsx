@@ -39,6 +39,12 @@
     function saveStr(k, v) { try { app.settings.saveSetting(SET, k, String(v)); } catch (e) {} }
 
     var WH = [1, 1, 1], BK = [0, 0, 0];
+    // v7.0 : dossier du projet sur le Bureau ("Violet Cypher 7.0", ancien nom "Violet Cypher" accepte)
+    function VC_ROOT() {
+        var d = Folder.desktop.fsName, n = ["Violet Cypher 7.0", "Violet Cypher"];
+        for (var i = 0; i < n.length; i++) if (new Folder(d + "/" + n[i] + "/2 - Bibliotheque").exists) return d + "/" + n[i];
+        return d + "/" + n[0];
+    }
 
     // ================================================================ utilitaires
     function comp() {
@@ -1031,9 +1037,9 @@
     var IMG_RX = /\.(png|jpe?g|psd|tiff?|gif|bmp)$/i;
     function libRoot() {
         var p = loadStr("lib", ""), f = p ? new Folder(p) : null;
-        if (!f || !f.exists) f = new Folder(Folder.desktop.fsName + "/Violet Cypher/2 - Bibliotheque/Persos et decors");
-        if (!f.exists) f = new Folder(Folder.desktop.fsName + "/Violet Cypher/2 - Bibliotheque/MK_Bibliotheque");   // ancien nom
-        if (!f.exists) f = new Folder(Folder.myDocuments.fsName + "/Violet Cypher/MK_Bibliotheque");
+        if (!f || !f.exists) f = new Folder(VC_ROOT() + "/2 - Bibliotheque/Persos et decors");
+        if (!f.exists) f = new Folder(VC_ROOT() + "/2 - Bibliotheque/MK_Bibliotheque");   // ancien nom
+        if (!f.exists) f = new Folder(Folder.myDocuments.fsName + "/Violet Cypher 7.0/MK_Bibliotheque");
         if (!f.exists) f = new Folder(Folder.userData.parent.parent.fsName + "/Downloads/Violet_Signal/MK_Bibliotheque");   // userData = ...\AppData\Roaming -> dossier perso
         return f;
     }
@@ -2612,9 +2618,9 @@
     var PK = null;
     function pkRoot() {
         var p = loadStr("pklib", ""), f = p ? new Folder(p) : null;
-        if (!f || !f.exists) f = new Folder(Folder.desktop.fsName + "/Violet Cypher/2 - Bibliotheque/Pokemon 3D HD");
-        if (!f.exists) f = new Folder(Folder.desktop.fsName + "/Violet Cypher/2 - Bibliotheque/MK_Pokemon");   // ancien nom
-        if (!f.exists) f = new Folder(Folder.myDocuments.fsName + "/Violet Cypher/MK_Pokemon");
+        if (!f || !f.exists) f = new Folder(VC_ROOT() + "/2 - Bibliotheque/Pokemon 3D HD");
+        if (!f.exists) f = new Folder(VC_ROOT() + "/2 - Bibliotheque/MK_Pokemon");   // ancien nom
+        if (!f.exists) f = new Folder(Folder.myDocuments.fsName + "/Violet Cypher 7.0/MK_Pokemon");
         if (!f.exists) f = new Folder(Folder.userData.parent.parent.fsName + "/Downloads/Violet_Signal/MK_Pokemon");
         // style "Pixel art" : pack jumeau "Pokemon Pixel art" (ancien nom MK_Pokemon_PixelArt) a cote du pack choisi
         // style "Modeles 3D (jeux)" : "Pokemon Modeles 3D" a cote du pack choisi (SWSH + modeles 3DS du Drive), sinon Documents\Pokemon Models
@@ -2641,7 +2647,7 @@
     function pkLoad(force) {
         if (PK && !force) return PK;
         var cf = new File(pkRoot().fsName + "/catalogue.js");
-        if (!cf.exists) throw "Catalogue introuvable : " + cf.fsName + "\nVerifie le dossier Bureau\\Violet Cypher\\2 - Bibliotheque (ou choisis-le avec le bouton Dossier...).";
+        if (!cf.exists) throw "Catalogue introuvable : " + cf.fsName + "\nVerifie le dossier Bureau\\Violet Cypher 7.0\\2 - Bibliotheque (ou choisis-le avec le bouton Dossier...).";
         cf.encoding = "UTF-8"; cf.open("r"); var src = cf.read(); cf.close();
         $.global.MK_PK_META = undefined;
         eval(src.replace(/^var (MK_PK\w*) =/gm, "$.global.$1 ="));
@@ -4334,7 +4340,7 @@
             var cc = app.project.items.addComp(name, w, h, 1, dur, fps); cc.parentFolder = F["05 MONTAGE"]; cc.bgColor = [0.07, 0.07, 0.09]; return cc;
         };
         var cm = getC("MONTAGE 16x9", 1920, 1080, 600), cs = getC("SHORTS 9x16", 1080, 1920, 60), ct = getC("MINIATURE", 1280, 720, 1 / fps * 2);
-        var lib = Folder.desktop.fsName + "/Violet Cypher/2 - Bibliotheque/Assets trash", n = 0;
+        var lib = VC_ROOT() + "/2 - Bibliotheque/Assets trash", n = 0;
         var imp = function (folder, re, dest) {
             var d = new Folder(folder); if (!d.exists) return [];
             var fs = d.getFiles(), got = [];
@@ -4360,7 +4366,7 @@
             }
         }
         try { cm.openInViewer(); } catch (e) {}
-        return "Plan de travail cree : 6 dossiers, compos MONTAGE 16x9 / SHORTS 9x16 / MINIATURE (" + fps + " i/s), " + n + " nouveaux assets importes" + (new Folder(lib).exists ? "" : " (Assets trash introuvables : Bureau\Violet Cypher\2 - Bibliotheque\Assets trash)") + ".";
+        return "Plan de travail cree : 6 dossiers, compos MONTAGE 16x9 / SHORTS 9x16 / MINIATURE (" + fps + " i/s), " + n + " nouveaux assets importes" + (new Folder(lib).exists ? "" : " (Assets trash introuvables : Bureau\\Violet Cypher 7.0\\2 - Bibliotheque\\Assets trash)") + ".";
     }
 
     // ---- v5.7 : EFFETS SK (recrees d'apres le projet PROJET SK DISCORD PRESET, valeurs relevees image par image a 29,97 i/s)
@@ -4465,7 +4471,7 @@
     // A = pack trash (valeurs relevees dans tes presets TrashEssentiel / CHIBIE / Petite secousse)
     // B = transitions (familles Hadwin, reecrites avec les effets natifs d'AE) ; C = documentaire (videos Mario)
     // D = bruitage auto (Assets trash)
-    var VC_LIB = function () { return Folder.desktop.fsName + "/Violet Cypher/2 - Bibliotheque"; };
+    var VC_LIB = function () { return VC_ROOT() + "/2 - Bibliotheque"; };
     function c6Sel(o, msg) { return v2Sel(o, 1, msg); }
     function c6Lay(o) { var s = o.sel || [], r = []; for (var i = 0; i < s.length; i++) if (!(s[i] instanceof CameraLayer || s[i] instanceof LightLayer)) r.push(s[i]); return r; }
     function c6Need(o, msg) { var r = c6Lay(o); if (!r.length) throw msg; return r; }
