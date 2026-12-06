@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "6.9";
+    var VERSION = "7.0";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -6555,8 +6555,8 @@
     // flash blanc + exposition (a la tete de lecture)
     function bFlash(c, P, o) {
         var u = v2u(c), t = c.time, fl = v2Solid(c, WH, "MK Flash blanc", Math.max(0, t - 0.1), 0.7); fl.moveToBeginning();
-        c7Keys(c, T(fl).property("ADBE Opacity"), Math.max(0, t - 0.1), [[0, 0], [3, 100], [18, 0]], "doux");
-        var a = bAdj(c, "MK Flash expo", Math.max(0, t - 0.1), 0.9); a.moveAfter(fl); var ep = bExpo(fx(a, "ADBE Exposure2")); if (ep) c7Keys(c, ep, Math.max(0, t - 0.1), [[0, 0], [3, 2.5], [24, 0]], "doux");
+        c7Keys(c, T(fl).property("ADBE Opacity"), Math.max(0, t - 0.1), [[0, 0], [3, 100], [8, 0]], "doux");
+        var a = bAdj(c, "MK Flash expo", Math.max(0, t - 0.1), 0.9); a.moveAfter(fl); var ep = bExpo(fx(a, "ADBE Exposure2")); if (ep) c7Keys(c, ep, Math.max(0, t - 0.1), [[0, 0], [3, 2.5], [8, 0]], "doux");
         return fl;
     }
     // texte qui se tape (calques de texte selectionnes), curseur | qui clignote
@@ -6868,10 +6868,10 @@
             var cx = x0 + (i % cols) * (cw + gap), cy = y0 + Math.floor(i / cols) * (ch + gap) + (ch - nameH) / 2, R = rows[i], L = null, dl = r.f.pop ? i * 2 : 0;
             if (R.src.kind == "file") { L = c.layers.add(importImg(R.src.file)); L.name = uniq(c, "MK Trombi " + (i + 1)); timeRange(L, c, t0, D); }
             else if (R.src.kind == "layer") L = R.src.layer;
-            if (L) { used.push(L); vcFit(c, L, cx, cy, av, av, false, false); var v = T(L).property("ADBE Scale").value; c7Keys(c, T(L).property("ADBE Scale"), t0, [[dl, [0, 0]], [dl + 4, [v[0] * 1.08, v[1] * 1.08]], [dl + 7, v]], "doux"); if (!top) top = L; }
+            if (L) { used.push(L); vcFit(c, L, cx, cy, av, av, false, false); var v = T(L).property("ADBE Scale").value; c7Keys(c, T(L).property("ADBE Scale"), t0, [[dl, [0, 0]], [dl + 3, [v[0] * 1.05, v[1] * 1.05]], [dl + 5, v]], "doux"); if (!top) top = L; }
             if (trim(R.name)) {
                 var t = v2Text(c, trim(R.name).toUpperCase(), { size: 26 * u, fill: r.f.cNom, font: pickFont(["Bangers-Regular", "Montserrat-Black", "Arial-BoldMT"]), name: "MK Trombi nom " + (i + 1), pos: [cx, cy + av / 2 + nameH / 2] });
-                timeRange(t, c, t0, D); var ts = T(t).property("ADBE Scale").value; c7Keys(c, T(t).property("ADBE Scale"), t0, [[dl + 2, [0, 0]], [dl + 6, ts]], "doux"); top = t;
+                timeRange(t, c, t0, D); var ts = T(t).property("ADBE Scale").value; c7Keys(c, T(t).property("ADBE Scale"), t0, [[dl + 2, [0, 0]], [dl + 5, [ts[0] * 1.05, ts[1] * 1.05]], [dl + 7, ts]], "doux"); top = t;
             }
         }
         if (bg && used.length) bg.moveAfter(v2Lowest(used));
@@ -6889,7 +6889,7 @@
             { k: "pos", l: "Position", t: "pos", d: 0 }, { k: "note", l: "Note a cote (vide = aucune)", t: "text", d: v2L(o, 0, "") }, { k: "rond", l: "Coins arrondis", t: "check", d: true }, { k: "ombre", l: "Ombre", t: "check", d: true }]);
         var L = m9Src(c, o, Q.img, "MK Capture", t0, D), k = Math.max(5, Q.taille) / 100, xy = vcPosXY(c, Q.pos, W * 0.3, H * 0.3);
         vcFit(c, L, xy[0], xy[1], W * k, H * k, false, false); if (Q.rond) numRoundMask(c, L, 18 * u); if (Q.ombre) shadow(L, 55, 0, 30 * u, BK);
-        var v = T(L).property("ADBE Scale").value; c7Keys(c, T(L).property("ADBE Scale"), t0, [[0, [0, 0]], [5, [v[0] * 1.06, v[1] * 1.06]], [8, v]], "doux");
+        var v = T(L).property("ADBE Scale").value; c7Keys(c, T(L).property("ADBE Scale"), t0, [[0, [0, 0]], [3, [v[0] * 1.05, v[1] * 1.05]], [5, v]], "doux");
         if (trim(Q.note)) {
             var nt = trim(Q.note); if (!/^\(/.test(nt)) nt = "(" + nt + ")";
             var rc = L.sourceRectAtTime(t0, false), wd = rc.width * v[0] / 100, right = xy[0] + wd / 2 + 24 * u < W * 0.8;
@@ -6938,7 +6938,7 @@
         T(nm).property("ADBE Position").expression = E + '[-w/2+p,-h/2+p+a.height/2]';
         T(rl).property("ADBE Position").expression = E + '[-w/2+p+' + ind + ',h/2-p-b.height/2]';
         nm.moveBefore(card); rl.moveBefore(card);
-        c7Keys(c, T(card).property("ADBE Scale"), t0, [[0, [0, 0]], [3, [115 * k, 115 * k]], [6, [100 * k, 100 * k]]], "doux");
+        c7Keys(c, T(card).property("ADBE Scale"), t0, [[0, [0, 0]], [3, [108 * k, 108 * k]], [5, [100 * k, 100 * k]]], "doux");
         c7Keys(c, T(card).property("ADBE Rotate Z"), t0, [[0, Q.incl - 18], [6, Q.incl]], "doux");
         m9Blink(card); m9Blink(nm); m9Blink(rl); mb(c, card);
         return card;
@@ -7020,7 +7020,7 @@
         c7Keys(c, T(t).property("ADBE Scale"), t0, [[0, [110, 110]], [4, [100, 100]]], "doux");
         T(t).property("ADBE Scale").expression = 'var r=sourceRectAtTime(time,false); var k=Math.min(1,' + Math.round(W * 0.8) + '/Math.max(1,r.width),' + Math.round(H * 0.6) + '/Math.max(1,r.height)); value*k';
         var im = [[Q.imgG, W * 0.12, -4], [Q.imgD, W * 0.88, 4]];
-        for (var i = 0; i < 2; i++) { var L = m9Img(c, im[i][0], "MK Anecdote photo " + (i + 1), t0, D); if (!L) continue; vcFit(c, L, im[i][1], H * 0.18, W * 0.17, H * 0.27, false, false); T(L).property("ADBE Rotate Z").setValue(im[i][2]); var v = T(L).property("ADBE Scale").value; c7Keys(c, T(L).property("ADBE Scale"), t0, [[1 + i * 2, [0, 0]], [5 + i * 2, [v[0] * 1.08, v[1] * 1.08]], [8 + i * 2, v]], "doux"); }
+        for (var i = 0; i < 2; i++) { var L = m9Img(c, im[i][0], "MK Anecdote photo " + (i + 1), t0, D); if (!L) continue; vcFit(c, L, im[i][1], H * 0.18, W * 0.17, H * 0.27, false, false); T(L).property("ADBE Rotate Z").setValue(im[i][2]); var v = T(L).property("ADBE Scale").value; c7Keys(c, T(L).property("ADBE Scale"), t0, [[1 + i * 2, [0, 0]], [4 + i * 2, [v[0] * 1.05, v[1] * 1.05]], [6 + i * 2, v]], "doux"); }
         if (trim(Q.emoji)) { var e = v2Text(c, trim(Q.emoji), { size: 80 * u, fill: Q.cTexte, name: "MK Anecdote emoji", pos: [W / 2, H * 0.84] }); timeRange(e, c, t0 + 0.1, D - 0.1); T(e).property("ADBE Scale").expression = POP(); }
         return t;
     }
@@ -7082,6 +7082,100 @@
         if (av) av.moveBefore(ring);
         if (Q.zoom) c7Keys(c, T(nl).property("ADBE Scale"), t0, [[0, [100, 100]], [Math.round(D * 30), [106, 106]]], "lin");
         return nl;
+    }
+
+    // ================================================================ v7.0 : REGLAGES COMMUNS A TOUS LES EFFETS ("Mouvement & placement")
+    // Applique apres n'importe quel effet : vitesse et intensite des images cles ajoutees, placement / taille / rotation / opacite
+    // des calques crees, ombre, flou de mouvement, pre-compo. g = { vit, int, pos, dx, dy, taille, rot, opa, ombre, mb, precomp }
+    function vcGenWalk(grp, cb, pth) {
+        pth = pth || "";
+        for (var i = 1; i <= grp.numProperties; i++) {
+            var q = null; try { q = grp.property(i); } catch (e) { q = null; }
+            if (!q) continue;
+            try {
+                if (q.propertyType == PropertyType.PROPERTY) { if (q.matchName != "ADBE Marker" && q.numKeys > 0) cb(q, pth + "/" + i); }
+                else vcGenWalk(q, cb, pth + "/" + i);
+            } catch (e2) {}
+        }
+    }
+    function vcGenSnap(c) {
+        var s = { ids: {}, keys: {}, n: c.numLayers }, i;
+        for (i = 1; i <= c.numLayers; i++) s.ids[c.layer(i).id] = 1;
+        var sel = c.selectedLayers;
+        for (i = 0; i < sel.length; i++) (function (L) {
+            vcGenWalk(L, function (q, pth) { var t = []; for (var k = 1; k <= q.numKeys; k++) t.push(q.keyTime(k)); s.keys[L.id + pth] = t; });
+        })(sel[i]);
+        s.sel = []; for (i = 0; i < sel.length; i++) s.sel.push(sel[i]);
+        return s;
+    }
+    function vcGenNum(v) { if (typeof v == "number") return true; if (v instanceof Array) { for (var i = 0; i < v.length; i++) if (typeof v[i] != "number") return false; return v.length > 0; } return false; }
+    function vcGenMix(b, v, k) { if (typeof v == "number") return b + (v - b) * k; var o = []; for (var i = 0; i < v.length; i++) o.push(b[i] + (v[i] - b[i]) * k); return o; }
+    // re-pose les cles "nouvelles" d'une propriete : temps etire autour de t0 (vitesse), ecart au repos multiplie (intensite)
+    function vcGenRetime(c, q, isNew, t0, sp, ik) {
+        var d = [], k, fd = c.frameDuration;
+        for (k = 1; k <= q.numKeys; k++) {
+            var t = q.keyTime(k); if (!isNew(t)) continue;
+            var e = { t: t, v: q.keyValue(k), ii: q.keyInInterpolationType(k), oi: q.keyOutInterpolationType(k), ie: null, oe: null };
+            try { e.ie = q.keyInTemporalEase(k); e.oe = q.keyOutTemporalEase(k); } catch (er) {}
+            d.push(e);
+        }
+        if (!d.length) return;
+        var num = vcGenNum(d[0].v), base = d[d.length - 1].v;
+        if (!num && sp == 1) return;
+        for (k = q.numKeys; k >= 1; k--) if (isNew(q.keyTime(k))) q.removeKey(k);
+        var ez = function (a, f) { if (!a) return null; var o = []; for (var j = 0; j < a.length; j++) o.push(new KeyframeEase(a[j].speed * f, a[j].influence)); return o; };
+        for (k = 0; k < d.length; k++) {
+            var nt = Math.round((t0 + (d[k].t - t0) / sp) / fd) * fd, nv = (num && ik != 1) ? vcGenMix(base, d[k].v, ik) : d[k].v;
+            q.setValueAtTime(nt, nv); var ix = q.nearestKeyIndex(nt);
+            try { q.setInterpolationTypeAtKey(ix, d[k].ii, d[k].oi); } catch (e3) {}
+            try { if (d[k].ie) q.setTemporalEaseAtKey(ix, ez(d[k].ie, sp * (num ? ik : 1)), ez(d[k].oe, sp * (num ? ik : 1))); } catch (e4) {}
+        }
+    }
+    function vcGenBox(L, t) {   // rectangle approximatif du calque dans la compo (sans rotation)
+        var r; try { r = L.sourceRectAtTime(t, false); } catch (e) { return null; }
+        if (!r || !r.width || !r.height) return null;
+        var tr = L.property("ADBE Transform Group"), p = tr.property("ADBE Position").valueAtTime(t, false), a = tr.property("ADBE Anchor Point").valueAtTime(t, false), s = tr.property("ADBE Scale").valueAtTime(t, false);
+        var x0 = p[0] + (r.left - a[0]) * s[0] / 100, y0 = p[1] + (r.top - a[1]) * s[1] / 100, x1 = x0 + r.width * s[0] / 100, y1 = y0 + r.height * s[1] / 100;
+        return [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)];
+    }
+    function vcGenApply(c, S, g, t0) {
+        if (!g) return;
+        var i, L, nl = [], sp = Math.max(10, Number(g.vit) || 100) / 100, ik = (g.int === undefined ? 100 : Number(g.int)) / 100;
+        for (i = 1; i <= c.numLayers; i++) if (!S.ids[c.layer(i).id]) nl.push(c.layer(i));
+        // 1) vitesse / intensite : cles ajoutees aux calques selectionnes + toutes les cles des calques crees
+        if (sp != 1 || ik != 1) {
+            for (i = 0; i < S.sel.length; i++) (function (Ls) {   // calques selectionnes : seulement les cles qui n'existaient pas avant
+                if (S.ids[Ls.id] !== 1) return;
+                vcGenWalk(Ls, function (q, pth) { var old = S.keys[Ls.id + pth] || []; vcGenRetime(c, q, function (t) { for (var j = 0; j < old.length; j++) if (Math.abs(old[j] - t) < c.frameDuration / 2) return false; return true; }, t0, sp, ik); });
+            })(S.sel[i]);
+            for (i = 0; i < nl.length; i++) vcGenWalk(nl[i], function (q) { vcGenRetime(c, q, function () { return true; }, t0, sp, ik); });
+        }
+        // 2) flou de mouvement
+        if (g.mb !== undefined && g.mb !== null) { var all = nl.concat(S.sel); for (i = 0; i < all.length; i++) try { all[i].motionBlur = !!g.mb; } catch (e) {} if (g.mb) try { c.motionBlur = true; } catch (e2) {} }
+        if (!nl.length) return;
+        // 3) ombre
+        if (g.ombre) for (i = 0; i < nl.length; i++) { L = nl[i]; if (L.nullLayer || L.adjustmentLayer || L instanceof CameraLayer || L instanceof LightLayer) continue; try { if (L.source && L.source.mainSource instanceof SolidSource && L.source.width >= c.width) continue; } catch (e5) {} shadow(L, 55, 8 * v2u(c), 18 * v2u(c), BK); }
+        // 4) opacite (valeur fixe ou images cles ; les opacites par expression restent telles quelles)
+        var ok = (g.opa === undefined ? 100 : Number(g.opa)) / 100;
+        if (ok != 1) for (i = 0; i < nl.length; i++) { var op = nl[i].property("ADBE Transform Group").property("ADBE Opacity"); try { if (op.expressionEnabled && op.expression) continue; } catch (e6) {} if (op.numKeys) { for (var kk = 1; kk <= op.numKeys; kk++) op.setValueAtKey(kk, op.keyValue(kk) * ok); } else op.setValue(op.value * ok); }
+        // 5) placement : un null parent de tous les calques crees de premier niveau
+        var pos = Math.round(Number(g.pos) || 0), dx = Number(g.dx) || 0, dy = Number(g.dy) || 0, sc = (g.taille === undefined ? 100 : Number(g.taille)), rot = Number(g.rot) || 0;
+        if (pos > 0 || dx || dy || sc != 100 || rot) {
+            var tops = [], inn = 1e9, outt = -1e9, box = null, set = {};
+            for (i = 0; i < nl.length; i++) set[nl[i].id] = 1;
+            for (i = 0; i < nl.length; i++) { L = nl[i]; inn = Math.min(inn, L.inPoint); outt = Math.max(outt, L.outPoint); if (!L.parent || !set[L.parent.id]) { if (L.adjustmentLayer) continue; tops.push(L); } }
+            var tb = Math.min(outt - c.frameDuration, t0 + 0.5);
+            for (i = 0; i < tops.length; i++) { if (tops[i].nullLayer) continue; try { if (tops[i].source && tops[i].source.mainSource instanceof SolidSource && tops[i].source.width >= c.width) continue; } catch (e7) {} var b = vcGenBox(tops[i], tb); if (b) box = box ? [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])] : b; }
+            var cx = box ? (box[0] + box[2]) / 2 : c.width / 2, cy = box ? (box[1] + box[3]) / 2 : c.height / 2;
+            var n = c.layers.addNull(); n.name = uniq(c, "MK Placement"); n.label = 2; timeRange(n, c, inn, outt - inn);
+            var tn = n.property("ADBE Transform Group"); tn.property("ADBE Anchor Point").setValue([0, 0]); tn.property("ADBE Position").setValue([cx, cy]);
+            for (i = 0; i < tops.length; i++) tops[i].parent = n;
+            var tg = pos > 0 ? vcPosXY(c, pos - 1, (box ? (box[2] - box[0]) / 2 : 0) * sc / 100 + c.width * 0.04, (box ? (box[3] - box[1]) / 2 : 0) * sc / 100 + c.height * 0.05) : [cx, cy];
+            tn.property("ADBE Position").setValue([tg[0] + dx, tg[1] + dy]); tn.property("ADBE Scale").setValue([sc, sc]); tn.property("ADBE Rotate Z").setValue(rot);
+        }
+        // 6) pre-compo
+        if (g.precomp) { var idx = []; for (i = 0; i < nl.length; i++) idx.push(nl[i].index); for (i = 1; i <= c.numLayers; i++) if (c.layer(i).name.indexOf("MK Placement") === 0 && !S.ids[c.layer(i).id]) { var f2 = false; for (var q2 = 0; q2 < idx.length; q2++) if (idx[q2] == i) f2 = true; if (!f2) idx.push(i); }
+            idx.sort(function (a, b) { return a - b; }); try { c.layers.precompose(idx, uniq(c, "MK Effet"), true); } catch (e8) {} }
     }
 
     // ---- REGISTRE : [cle, nom affiche, section (0 Jeux & manga, 1 Stream & reactions, 2 Recit & finitions, 3 Effets SK), fonction, aide, rangee]
@@ -7735,7 +7829,9 @@
             var undo = name.indexOf("lib") !== 0 && !p.probe;   // v6.6 : lecture des reglages (aucune creation) hors annulation
             if (undo) app.beginUndoGroup(APPNAME + " - " + name);
             try { var cS = (p.sfxauto && app.project && app.project.activeItem instanceof CompItem) ? app.project.activeItem : null, tS = cS ? cS.time : 0;
+                var cG = (p.gen && !p.probe && app.project && app.project.activeItem instanceof CompItem) ? app.project.activeItem : null, sG = cG ? vcGenSnap(cG) : null, tG = cG ? cG.time : 0;
                 var r = A[name](p); if (r) res = r;
+                if (cG && res.indexOf('"ok":false') < 0) vcGenApply(cG, sG, p.gen, tG);   // v7.0 : reglages communs (Mouvement & placement)
                 if (cS && res.indexOf('"ok":false') < 0) { var sk = sfxKey(name); if (sk) sfxAuto(cS, sk, tS); } }
             catch (err) { res = (err && err.ask) ? json({ ok: false, ask: err.ask }) : json({ ok: false, err: String(err.message || err) + (err.line ? " (ligne " + err.line + ")" : "") }); }
             VC_OPTS = null;

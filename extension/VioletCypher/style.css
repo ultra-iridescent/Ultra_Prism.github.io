@@ -335,3 +335,15 @@ fieldset.pktexte .row label.full { flex: 1 1 0; min-width: 0; }
 @keyframes scroll { to { background-position: 40px 40px; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 1ms !important; animation: none !important; } }
+
+/* v7.0 : Mouvement & placement (reglages communs) */
+.fgroup.gen { padding: 0; gap: 0; overflow: hidden; }
+.genhead { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 12px; border: 0; border-radius: 0; background: transparent; text-align: left; flex: 1 1 100%; }
+.genhead:hover { background: rgba(184, 166, 230, .06); transform: none; }
+.genhead .label { flex: 1; margin: 0; }
+.gentag { font-size: 10px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line2); color: var(--muted); }
+.fgroup.gen.mod .gentag { background: var(--c10); color: var(--on-accent); border-color: transparent; }
+.chev { color: var(--muted); transition: transform .3s var(--ease); }
+.fgroup.gen.open .chev { transform: rotate(180deg); }
+.genbody { display: none; flex-wrap: wrap; gap: 10px; padding: 0 12px 12px; flex: 1 1 100%; }
+.fgroup.gen.open .genbody { display: flex; animation: rise .3s var(--ease) both; }
