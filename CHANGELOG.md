@@ -1,5 +1,9 @@
 # Violet Cypher - historique des versions
 
+## 7.8 - 11/12/2026 (refonte Ultra Prism, phase P3 : gestionnaire)
+- Ultra Prism Manager.exe (dans Violet Cypher 7.0 et 3 - Installer) : active / desactive chacune des 6 extensions. Rien n'est supprime : une extension desactivee est rangee dans %APPDATA%\Adobe\CEP\extensions_desactivees (Ultra Prism). Avertit si After Effects ou Premiere est ouvert. Ne contient aucun effet (les effets restent dans les panneaux Adobe). Source : outils/gestionnaire.
+- Versions des 6 extensions alignees sur la suite (7.7.0 dans les manifestes).
+
 ## 7.7 - 11/12/2026 (refonte Ultra Prism, phase P2 : cadres SLOT)
 - Cadres vides SLOT_n : quand un effet a besoin d'une image ou d'une video et qu'il n'y en a pas (rien de selectionne, aucune image choisie), il cree un cadre vide pret a remplir au lieu d'afficher une erreur. Chaque SLOT est une pre-compo de la taille du cadre (dossier projet "Ultra Prism - SLOTS"), calque jamais verrouille.
 - Effets concernes : Face-a-face, Split zigzag, Bandes manga, Ecran d'ordinateur, Capture encadree, Comparaison, Image N&B + fond, Triple ecran, Fenetre de jeu, Fiche perso, Chibi sur le gameplay, Carte gacha, Capture qui pop, Image flash, Carton ANECDOTE (photos), Ecran de fin profil (photo).
