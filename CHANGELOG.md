@@ -1,5 +1,8 @@
 # Violet Cypher - historique des versions
 
+## 7.3 - 11/12/2026
+- Face-a-face et Split zigzag : ondulation du trait, puissance (px, 0 = aucune), vitesse et nombre de vagues reglables dans la fenetre et apres coup (MK Ondulation, MK Ondulation vitesse, MK Ondulation vagues). Les decoupes des deux videos suivent la meme vague (2 px de recouvrement, aucune zone vide).
+
 ## 7.2 - 11/12/2026 (retours des tests P0)
 - Face-a-face : par defaut, barre de lumiere droite et inclinee comme la reference Numiss (coeur blanc + halo doux flou, sans contour noir). Lueur reglable en % (0 = aucune), contour sombre reglable en epaisseur (0 = aucun, par defaut), aussi apres coup (MK Lueur %, MK Contour).
 - Split zigzag : plus de contour noir par defaut (MK Contour pour le remettre).

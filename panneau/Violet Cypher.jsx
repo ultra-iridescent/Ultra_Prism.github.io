@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "7.2";
+    var VERSION = "7.3";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -7169,6 +7169,16 @@
         }
         pts.push([x1, y1]); return pts;
     }
+    function jsonPts(p) { var a = []; for (var i = 0; i < p.length; i++) a.push("[" + (Math.round(p[i][0] * 10) / 10) + "," + (Math.round(p[i][1] * 10) / 10) + "]"); return "[" + a.join(",") + "]"; }
+    function m10Dense(pts, n) {
+        var seg = [], tot = 0, i, o = [];
+        for (i = 1; i < pts.length; i++) { var l = Math.sqrt(Math.pow(pts[i][0] - pts[i - 1][0], 2) + Math.pow(pts[i][1] - pts[i - 1][1], 2)); seg.push(l); tot += l; }
+        for (var k = 0; k < n; k++) {
+            var d = tot * k / (n - 1), j = 0; while (j < seg.length - 1 && d > seg[j]) { d -= seg[j]; j++; }
+            var f = seg[j] ? Math.min(1, d / seg[j]) : 0; o.push([Math.round((pts[j][0] + (pts[j + 1][0] - pts[j][0]) * f) * 10) / 10, Math.round((pts[j][1] + (pts[j + 1][1] - pts[j][1]) * f) * 10) / 10]);
+        }
+        return o;
+    }
     function m10Shift(pts, dx) { var o = []; for (var i = 0; i < pts.length; i++) o.push([pts[i][0] + dx, pts[i][1]]); return o; }
     // ecran coupe en deux : 2 videos qui remplissent leur moitie, masques jointifs sous le trait, trait reglable
     function m10Split(c, P, o, mode) {
@@ -7181,35 +7191,43 @@
             { k: "incl", l: "Inclinaison de la coupe (% largeur)", t: "num", d: zig ? 0 : 7 },
             { k: "cTrait", l: "Couleur du trait", t: "color", d: zig ? [1, 0.8, 0.05] : WH }, { k: "ep", l: "Epaisseur du trait", t: "num", d: zig ? 22 : 16 },
             { k: "contourEp", l: "Epaisseur du contour sombre (0 = aucun)", t: "num", d: 0 }, { k: "lueur", l: "Lueur douce (%, 0 = aucune)", t: "num", d: zig ? 0 : 100 },
+            { k: "ondul", l: "Ondulation : puissance (px, 0 = aucune)", t: "num", d: 0 }, { k: "ondulV", l: "Ondulation : vitesse (vagues par seconde)", t: "num", d: 1 },
+            { k: "ondulW", l: "Ondulation : nombre de vagues sur la hauteur", t: "num", d: 2 },
             { k: "trace", l: "Duree du trace (images)", t: "num", d: 6 }, { k: "glisse", l: "Les videos arrivent en glissant", t: "check", d: !zig },
             { k: "inverse", l: "Inverser gauche / droite", t: "check", d: false }, { k: "bulles", l: "Bulles \"...\" au-dessus", t: "check", d: zig },
             { k: "duree", l: "Duree (s)", t: "num", d: o.dur + 2 }]);
         var D = Math.max(0.2, Q.duree), A = s[Q.inverse ? 1 : 0], B = s[Q.inverse ? 0 : 1], vids = [A, B];
         var sl = W * Q.incl / 100, top = [W / 2 + sl, -H * 0.05], bot = [W / 2 - sl, H * 1.05];
-        var bolt = m10Bolt(top[0], top[1], bot[0], bot[1], Q.dents, W * Math.max(0, Q.amp) / 100, Q.style, 11), ov = 2;
-        var Lp = [[-W * 0.1, -H * 0.1]].concat(m10Shift(bolt, ov)).concat([[-W * 0.1, H * 1.1]]);
-        var Rp = [[W * 1.1, -H * 0.1]].concat(m10Shift(bolt, -ov)).concat([[W * 1.1, H * 1.1]]);
+        var bolt = m10Bolt(top[0], top[1], bot[0], bot[1], Q.dents, W * Math.max(0, Q.amp) / 100, Q.style, 11), ov = 2, dense = m10Dense(bolt, 64);
+        var Mx = Math.max(W * 0.06, Math.max(0, Q.ondul) * u * 1.6), ldx = bot[0] - top[0], ldy = bot[1] - top[1], ll = Math.sqrt(ldx * ldx + ldy * ldy) || 1, NX = -ldy / ll, NY = ldx / ll;
         var minX = W, maxX = 0; for (i = 0; i < bolt.length; i++) { minX = Math.min(minX, bolt[i][0]); maxX = Math.max(maxX, bolt[i][0]); }
-        var boxes = [[0, maxX + ov + 4], [minX - ov - 4, W]];
+        var boxes = [[0, maxX + ov + 4 + Mx], [minX - ov - 4 - Mx, W]];
+        // calque du trait + ses reglages (crees avant les masques, qui les lisent)
+        var ln = v2Shape(c, zig ? "MK Split trait" : "MK Face-a-face eclair"), REF = LREF(ln);
+        ctrl(ln, "color", "MK Couleur", Q.cTrait); ctrl(ln, "slider", "MK Epaisseur", Math.max(1, Q.ep) * u);
+        ctrl(ln, "slider", "MK Contour", Math.max(0, Q.contourEp) * u); ctrl(ln, "slider", "MK Lueur %", Math.max(0, Q.lueur));
+        ctrl(ln, "slider", "MK Ondulation", Math.max(0, Q.ondul) * u); ctrl(ln, "slider", "MK Ondulation vitesse", Q.ondulV); ctrl(ln, "slider", "MK Ondulation vagues", Q.ondulW);
+        var WAVE = 'var L=' + REF + ',a=Math.min(' + Math.round(Mx) + ',Math.max(0,L.effect("MK Ondulation")(1))),v=L.effect("MK Ondulation vitesse")(1),w=L.effect("MK Ondulation vagues")(1),P=' + jsonPts(dense) +
+            ',o=[];for(var i=0;i<P.length;i++){var t=i/(P.length-1),d=a*Math.sin(2*Math.PI*(w*t-v*time));o.push([P[i][0]+' + NX.toFixed(5) + '*d,P[i][1]+' + NY.toFixed(5) + '*d]);}';
+        var corners = [[[-W * 0.1, -H * 0.1], [-W * 0.1, H * 1.1]], [[W * 1.1, -H * 0.1], [W * 1.1, H * 1.1]]];
         for (k = 0; k < 2; k++) {
             var L = vids[k]; coverRect(c, L, boxes[k][0], 0, boxes[k][1] - boxes[k][0], H);
-            m10Mask(L, k ? Rp : Lp, "MK Coupe " + (k ? "droite" : "gauche"));
+            var cc = corners[k], dxo = k ? -ov : ov;
+            var mk = m10Mask(L, [cc[0]].concat(m10Shift(dense, dxo)).concat([cc[1]]), "MK Coupe " + (k ? "droite" : "gauche"));
+            try { mk.property("ADBE Mask Shape").expression = WAVE + 'var q=[' + jsonPts([cc[0]]).slice(1, -1) + '];for(var j=0;j<o.length;j++)q.push([o[j][0]+(' + dxo + '),o[j][1]]);q.push(' + jsonPts([cc[1]]).slice(1, -1) + ');for(var j=0;j<q.length;j++)q[j]=fromComp(q[j]);createPath(q,[],[],true)'; } catch (e) {}
             if (Q.glisse) { var p0 = m10Pos(L), q0 = [p0[0] + (k ? 1 : -1) * W * 0.6, p0[1]], PP = T(L).property("ADBE Position");
                 if (PP.dimensionsSeparated) c7Keys(c, T(L).property("ADBE Position_0"), t0, [[0, q0[0]], [9, p0[0]]], "sk"); else c7Keys(c, PP, t0, [[0, q0], [9, p0]], "sk"); mb(c, L); }
         }
-        var ln = v2Shape(c, zig ? "MK Split trait" : "MK Face-a-face eclair");
-        ctrl(ln, "color", "MK Couleur", Q.cTrait); ctrl(ln, "slider", "MK Epaisseur", Math.max(1, Q.ep) * u);
-        ctrl(ln, "slider", "MK Contour", Math.max(0, Q.contourEp) * u); ctrl(ln, "slider", "MK Lueur %", Math.max(0, Q.lueur));
-        var gt = grp(ln, "trait"); path(gt, bolt, false); var st = stroke(gt, Q.cTrait, Q.ep * u, E("MK Couleur"), E("MK Epaisseur"));
+        var wavePath = function (g) { var pp = path(g, dense, false); try { pp.property("ADBE Vector Shape").expression = WAVE + 'createPath(o,[],[],false)'; } catch (e) {} return pp; };
+        var gt = grp(ln, "trait"); wavePath(gt); var st = stroke(gt, Q.cTrait, Q.ep * u, E("MK Couleur"), E("MK Epaisseur"));
         try { st.property("ADBE Vector Stroke Line Join").setValue(Q.style == 2 ? 2 : 1); st.property("ADBE Vector Stroke Line Cap").setValue(2); } catch (e) {}
-        var gc = grp(ln, "contour"); path(gc, bolt, false); var sc2 = stroke(gc, [0.05, 0.05, 0.07], Q.ep * u, null, 'var c=effect("MK Contour")(1); c>0 ? effect("MK Epaisseur")(1)+2*c : 0');
+        var gc = grp(ln, "contour"); wavePath(gc); var sc2 = stroke(gc, [0.05, 0.05, 0.07], Q.ep * u, null, 'var c=effect("MK Contour")(1); c>0 ? effect("MK Epaisseur")(1)+2*c : 0');
         try { sc2.property("ADBE Vector Stroke Line Join").setValue(1); } catch (e) {}
         GT(gc).property("ADBE Vector Group Opacity").expression = 'effect("MK Contour")(1)>0 ? 100 : 0';
         var tr = ln.property("ADBE Root Vectors Group").addProperty("ADBE Vector Filter - Trim"), dl = Q.glisse ? 7 : 0, tl = Math.max(1, Math.round(Q.trace));
         c7Keys(c, tr.property("ADBE Vector Trim End"), t0, [[dl, 0], [dl + tl, 100]], "doux");
         // lueur : copie du trait, plus large et floutee, sous le trait (plus propre qu'une lueur d'effet)
-        var gl = v2Shape(c, (zig ? "MK Split" : "MK Face-a-face") + " lueur"), gg = grp(gl, "halo"); path(gg, bolt, false);
-        var REF = LREF(ln);
+        var gl = v2Shape(c, (zig ? "MK Split" : "MK Face-a-face") + " lueur"), gg = grp(gl, "halo"); wavePath(gg);
         stroke(gg, Q.cTrait, Q.ep * u * 3, REF + '.effect("MK Couleur")(1)', REF + '.effect("MK Epaisseur")(1)*3');
         var tr2 = gl.property("ADBE Root Vectors Group").addProperty("ADBE Vector Filter - Trim"); c7Keys(c, tr2.property("ADBE Vector Trim End"), t0, [[dl, 0], [dl + tl, 100]], "doux");
         var gb = fx(gl, "ADBE Gaussian Blur 2"); setP(gb, "ADBE Gaussian Blur 2-0001", 28 * u); setP(gb, "ADBE Gaussian Blur 2-0003", 1);
