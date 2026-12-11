@@ -3482,12 +3482,31 @@
         return out;
     }
     var V2_EMOTES = [["colere", "Colere"], ["sueur", "Sueur"], ["etoiles", "Yeux etoiles"], ["exclamation", "!"], ["question", "?"], ["rougir", "Rougir"], ["choc", "Choc"]];
+    // v7.9 : style "Anime" = image de 2 - Bibliotheque\Assets Numiss\04 Emotes anime\<kind>.png (memes animations que le dessin)
+    var V2_EMN = { colere: "Colere", sueur: "Sueur", etoiles: "Etoiles", rougir: "Rougir", exclamation: "!", question: "?", choc: "Choc", degoute: "Degoute" };
+    function v2EmoteAnime(c, o, kind, pos, R, k) {
+        var t0 = o.start, D = o.dur + 1, L = numLayer(c, "04 Emotes anime", kind, "MK Emote " + kind + " (anime)", t0, D, false); if (!L) return null;
+        vcFit(c, L, pos[0], pos[1], R * 2.8, R * 2.8, false, false);
+        ctrl(L, "slider", "MK Taille %", k);
+        var sc = '/100' + (kind == "colere" ? '*(1+0.1*Math.abs(Math.sin((time-inPoint)*9)))' : '');
+        T(L).property("ADBE Scale").expression = POP("0", E("MK Taille %") + sc);
+        if (kind == "sueur") T(L).property("ADBE Position").expression = 'add(value,[0,(time-inPoint)*' + Math.round(45 * R / 60) + '])';
+        else if (kind == "degoute") { try { var lw = fx(L, "ADBE Linear Wipe"); c6P(lw, /angle/i, 0, PropertyValueType.OneD); c6P(lw, /feather|contour progressif/i, Math.round(R * 0.4), PropertyValueType.OneD); var cp = c6P(lw, /completion|achèvement|achevement|progression/i); if (cp) cp.expression = 'linear(time-inPoint,0,0.35,100,0)'; } catch (e) {} }
+        else if (kind != "rougir") T(L).property("ADBE Rotate Z").expression = 'var t=time-inPoint; ' + (kind == "exclamation" || kind == "question" ? '6*Math.sin(t*5)+' : '') + '14*Math.exp(-5*t)*Math.cos(t*16)';
+        if (kind == "rougir") T(L).property("ADBE Opacity").expression = 'var o=outPoint-time; (80+20*Math.sin((time-inPoint)*5))*Math.max(0,Math.min(1,o/0.15))';
+        else T(L).property("ADBE Opacity").expression = FADE_OUT;
+        return L;
+    }
     function v2Emote(c, P, o, kind) {
         var u = v2u(c), base = selPos(c), t0 = o.start, D = o.dur + 1;
         var pos = v2Clamp([base[0] + 120 * u, base[1] - 180 * u], c, 90 * u), R = 60 * u, RED = [0.95, 0.15, 0.15];
+        var Q = vcAsk("emote_" + kind, "Emote " + (V2_EMN[kind] || kind), [{ k: "style", l: "Style", t: "select", o: ["Dessine (net, recolorable)", "Anime (image de la bibliotheque)"], d: 0 }, { k: "taille", l: "Taille (%)", t: "num", d: 100 }],
+            "Style Anime : l'image vient de 2 - Bibliotheque\\Assets Numiss\\04 Emotes anime (" + kind + ".png). Si elle manque, le dessin est utilise.");
+        if (kind == "degoute") pos = [base[0], base[1] - 150 * u];
+        if (Q.style == 1) { var A = v2EmoteAnime(c, o, kind, pos, R, Math.max(5, Q.taille)); if (A) { timeRange(A, c, t0, D); return A; } }
         if (kind == "exclamation" || kind == "question") {   // v6.2 : ! et ? dessines pareil (meme rouge, meme contour, meme animation)
             var ex = v2ShapeAt(c, "MK Emote " + kind, pos);
-            ctrl(ex, "color", "MK Couleur", RED); ctrl(ex, "slider", "MK Taille %", 100);
+            ctrl(ex, "color", "MK Couleur", RED); ctrl(ex, "slider", "MK Taille %", Math.max(5, Q.taille));
             if (kind == "exclamation") {
                 var hl = grp(ex, "reflet"); path(hl, [[-R * 0.16, -R * 1.32], [R * 0.02, -R * 1.3], [-R * 0.06, -R * 0.55]], true); fill(hl, WH); GT(hl).property("ADBE Vector Group Opacity").setValue(70);
                 var gb = grp(ex, "barre"); path(gb, [[-R * 0.34, -R * 1.55], [R * 0.4, -R * 1.5], [R * 0.13, R * 0.38], [-R * 0.13, R * 0.38]], true);
@@ -3511,7 +3530,7 @@
         }
         if (kind == "rougir") pos = [base[0], base[1] - 60 * u];
         var l = v2ShapeAt(c, "MK Emote " + kind, pos);
-        ctrl(l, "slider", "MK Taille %", 100);
+        ctrl(l, "slider", "MK Taille %", Math.max(5, Q.taille));
         var extra = '';
         if (kind == "colere") {
             ctrl(l, "color", "MK Couleur", [0.92, 0.12, 0.15]);
@@ -3550,6 +3569,29 @@
                 var gc = grp(l, s2 < 0 ? "joue gauche" : "joue droite"); ellipse(gc, [R * 1.4, R * 0.7], [s2 * R * 1.1, 0]); fill(gc, [1, 0.45, 0.6], E("MK Couleur"));
                 GT(gc).property("ADBE Vector Group Opacity").setValue(70);
             }
+        } else if (kind == "degoute") {   // v7.9 : rayures de malaise qui descendent + vagues de nausee + petite goutte (contour noir manga)
+            ctrl(l, "color", "MK Couleur", [0.54, 0.36, 0.84]);
+            var xs = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5], ln = [1.0, 1.25, 1.4, 1.35, 1.2, 1.0, 0.8], q;
+            for (var pass = 0; pass < 2; pass++) {   // 1er passage = couleur (au-dessus), 2e = contour noir (dessous)
+                var gr = grp(l, pass ? "rayures contour" : "rayures");
+                for (q = 0; q < xs.length; q++) path(gr, [[xs[q] * R, -R * 1.2], [xs[q] * R, -R * 1.2 + ln[q] * R * 1.6]], false);
+                drawOn2(gr, '0', '0.35');
+                roundCap(pass ? stroke(gr, BK, R * 0.2) : stroke(gr, [0.54, 0.36, 0.84], R * 0.1, E("MK Couleur")));
+            }
+            for (var pw = 0; pw < 2; pw++) {
+                var gw = grp(l, pw ? "vagues contour" : "vagues");
+                for (q = -1; q <= 1; q += 2) {
+                    var y0 = R * (q < 0 ? 1.0 : 1.2), x0 = q < 0 ? -R * 1.5 : R * 0.2;
+                    pathT(gw, [[x0, y0], [x0 + R * 0.4, y0], [x0 + R * 0.8, y0], [x0 + R * 1.2, y0]], [[0, 0], [-R * 0.1, -R * 0.25], [-R * 0.1, R * 0.25], [-R * 0.1, -R * 0.25]], [[R * 0.1, -R * 0.25], [R * 0.1, R * 0.25], [R * 0.1, -R * 0.25], [0, 0]], false);
+                }
+                roundCap(pw ? stroke(gw, BK, R * 0.2) : stroke(gw, [0.55, 0.89, 0.42], R * 0.1));
+                GT(gw).property("ADBE Vector Position").expression = 'add(value,[0,' + Math.round(R * 0.08) + '*Math.sin((time-inPoint)*7)])';
+            }
+            var gdr = grp(l, "goutte");
+            pathT(gdr, [[R * 1.9, -R * 0.2], [R * 2.15, R * 0.25], [R * 1.9, R * 0.45], [R * 1.65, R * 0.25]], [[0, 0], [0, -R * 0.15], [R * 0.14, 0], [0, R * 0.13]], [[0, 0], [0, R * 0.13], [-R * 0.14, 0], [0, -R * 0.15]], true);
+            stroke(gdr, BK, R * 0.07); fill(gdr, [0.45, 0.75, 1]);
+            GT(gdr).property("ADBE Vector Position").expression = 'posterizeTime(16); seedRandom(3,false); add(value,[random(-2,2),0])';
+            extra = '';
         } else {   // choc
             ctrl(l, "color", "MK Couleur", BK);
             var gx = grp(l, "traits");
@@ -3558,7 +3600,7 @@
             roundCap(stroke(gx, BK, R * 0.14, E("MK Couleur")));
         }
         T(l).property("ADBE Scale").expression = POP("0", E("MK Taille %") + '/100' + extra);
-        if (kind != "rougir") T(l).property("ADBE Rotate Z").expression = 'var t=time-inPoint; 14*Math.exp(-5*t)*Math.cos(t*16)';
+        if (kind != "rougir" && kind != "degoute") T(l).property("ADBE Rotate Z").expression = 'var t=time-inPoint; 14*Math.exp(-5*t)*Math.cos(t*16)';
         T(l).property("ADBE Opacity").expression = FADE_OUT;
         timeRange(l, c, t0, D);
         return l;
@@ -7455,6 +7497,8 @@
         ["emote_rougir", "Rougir", 0, function (c, P, o) { return v2Emote(c, P, o, "rougir"); }, "Joues roses (deplace-les sur le visage).", "Emote :"],
         ["emote_exclamation", "!", 0, function (c, P, o) { return v2Emote(c, P, o, "exclamation"); }, "Point d'exclamation.", "Emote 2 :"],
         ["emote_question", "?", 0, function (c, P, o) { return v2Emote(c, P, o, "question"); }, "Point d'interrogation.", "Emote 2 :"],
+        ["emote_choc", "Choc", 0, function (c, P, o) { return v2Emote(c, P, o, "choc"); }, "Traits de surprise qui jaillissent.", "Emote 2 :"],
+        ["emote_degoute", "Degoute", 0, function (c, P, o) { return v2Emote(c, P, o, "degoute"); }, "Rayures de malaise qui descendent sur le visage, vagues de nausee.", "Emote 2 :"],
         ["emote_png", "Ton PNG", 0, v2EmotePng, "Choisis une ou plusieurs images (emotes trouvees sur internet) : meme pop que les emotes dessinees.", "Emote 2 :"],
         ["menace", "Menace (ゴゴゴ)", 0, function (c, P, o) { return v2Onomato(c, P, o, true); }, "Symboles menacants sur les cotes."],
         ["cases", "Bandes manga (calques sel.)", 0, m11C("cases", "Bandes manga", [["Couleur des cases", [WH]], ["Couleur des bordures", [[0.03, 0.03, 0.04]]]], v2MangaPanels), "1 calque selectionne = 1 bande verticale ; les bandes glissent en alternance haut / bas."],
@@ -7891,7 +7935,21 @@
             remplir: function (p) { eachH(function (c, L) { fitLayer(c, L, "fill"); }); },
             largeur: function (p) { eachH(function (c, L) { fitLayer(c, L, "width"); }); },
             // 10 effets +
-            lignes: function (p) { var c = compH(); speedLines(c, WH, c.time, p.dur); },
+            lignes: function (p) {
+                var c = compH(), Q = vcAsk("lignes", "Lignes de vitesse", [{ k: "style", l: "Style", t: "select", o: ["Generees (reglables)", "Image anime 1", "Image anime 2", "Image anime 3"], d: 0 }, { k: "col", l: "Couleur", t: "color", d: WH }],
+                    "Images anime : 2 - Bibliotheque\\Assets Numiss\\04 Emotes anime (lignes.png, lignes 2.png, lignes 3.png).");
+                if (Q.style > 0) {
+                    var L = numLayer(c, "04 Emotes anime", ["lignes", "lignes 2", "lignes 3"][Q.style - 1], "MK Lignes de vitesse (anime)", c.time, p.dur);
+                    if (L) {
+                        var fl = fx(L, "ADBE Fill"), fc = c6P(fl, /^(color|couleur)$/i, c4(Q.col));
+                        T(L).property("ADBE Scale").expression = 'posterizeTime(12); seedRandom(5,false); mul(value,random(1,1.04))';
+                        T(L).property("ADBE Rotate Z").expression = 'posterizeTime(12); seedRandom(7,false); random(-0.8,0.8)';
+                        T(L).property("ADBE Opacity").expression = 'var a=Math.min(1,(time-inPoint)/0.1,(outPoint-time)/0.1); value*Math.max(0,a)';
+                        return;
+                    }
+                }
+                speedLines(c, Q.col, c.time, p.dur);
+            },
             cercle: function (p) { var c = compH(); circleMark(c, p.acc, c.time, p.dur + 1); },
             fleche: function (p) { var c = compH(); if (p.arrowstyle == "etiquette") v2ArrowLabel(c, PALp(p), { L: L1(p), sel: v2Arr(c.selectedLayers), dur: p.dur, start: c.time }); else arrowMark(c, p.acc, c.time, p.dur + 1); },
             censurepixel: function (p) { var c = compH(); censorShape(c, "pixel", c.time, p.dur); },
