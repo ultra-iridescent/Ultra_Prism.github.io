@@ -4,7 +4,7 @@
 - Braises : fenetre de reglages avec 3 videos au choix (etincelles nettes, fines etincelles + fumee, bokeh flou) ou les particules generees. Opacite, vitesse et couleur reglables ; la video boucle toute seule si l'effet dure plus longtemps qu'elle.
 - Volet blanc (Titre qui claque, Volet blanc) : utilise la video volet blanc.mp4 si presente, en mode Ecran (elle ne masque plus l'image au debut).
 - Flash : reste genere dans After Effects (aucune video retenue).
-- Les videos (Mixkit / Pixabay, gratuites) vont dans 2 - Bibliotheque\Assets Numiss VFX (videos) ; elles ne sont pas dans ce depot (licence : pas de redistribution telles quelles).
+- Les videos (Mixkit / Pixabay, gratuites) vont dans 2 - Bibliotheque\Assets Numiss\02 VFX (videos) ; elles ne sont pas dans ce depot (licence : pas de redistribution telles quelles).
 
 ## 7.8 - 11/12/2026 (refonte Ultra Prism, phase P3 : gestionnaire)
 - Ultra Prism Manager.exe (dans Violet Cypher 7.0 et 3 - Installer) : active / desactive chacune des 6 extensions. Rien n'est supprime : une extension desactivee est rangee dans %APPDATA%\Adobe\CEP\extensions_desactivees (Ultra Prism). Avertit si After Effects ou Premiere est ouvert. Ne contient aucun effet (les effets restent dans les panneaux Adobe). Source : outils/gestionnaire.
