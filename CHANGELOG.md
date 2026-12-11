@@ -1,5 +1,10 @@
 # Violet Cypher - historique des versions
 
+## 7.7 - 11/12/2026 (refonte Ultra Prism, phase P2 : cadres SLOT)
+- Cadres vides SLOT_n : quand un effet a besoin d'une image ou d'une video et qu'il n'y en a pas (rien de selectionne, aucune image choisie), il cree un cadre vide pret a remplir au lieu d'afficher une erreur. Chaque SLOT est une pre-compo de la taille du cadre (dossier projet "Ultra Prism - SLOTS"), calque jamais verrouille.
+- Effets concernes : Face-a-face, Split zigzag, Bandes manga, Ecran d'ordinateur, Capture encadree, Comparaison, Image N&B + fond, Triple ecran, Fenetre de jeu, Fiche perso, Chibi sur le gameplay, Carte gacha, Capture qui pop, Image flash, Carton ANECDOTE (photos), Ecran de fin profil (photo).
+- Bouton "Remplacer le slot" (carre en haut du panneau) : selectionne un calque SLOT_ dans la timeline, choisis l'image ou la video, elle remplit le cadre (toutes les animations de l'effet sont gardees). A la main : ouvre la pre-compo SLOT_ et glisse ton fichier dedans.
+
 ## 7.6 - 11/12/2026 (refonte Ultra Prism, phase P2 : empilement)
 - Pile d'effets : une case a cocher sur chaque carte ajoute l'effet a la pile. Barre "Pile" en bas : ordre (monter / descendre), activer / desactiver, retirer, "Regler" (ouvre la fenetre de l'effet et garde ses reglages pour la pile), vider.
 - "Appliquer la pile" : les effets actifs s'appliquent dans l'ordre, sur la meme selection, a la tete de lecture ; un seul Ctrl+Z annule toute la pile. Les effets non appliques sont signales.

@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "7.6";
+    var VERSION = "7.7";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -3656,7 +3656,7 @@
     }
     function v2MangaPanels(c, P, o) {
         // v6.2 : refait : seulement des bandes verticales (1 calque selectionne = 1 bande) qui glissent en alternance haut / bas, sans case
-        var s = c6Need(o, "Bandes manga : selectionne 2 calques ou plus (images, videos) : 1 calque = 1 bande."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 3, 2), n = s.length, i;
+        var s = c6NeedSlot(c, o, 2, c.width, c.height, "image ou video (1 bande)"), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 3, 2), n = s.length, i;
         var gap = Math.round(10 * u), bw = (W - gap * (n - 1)) / n;
         var bg = v2Solid(c, [0.03, 0.03, 0.04], "MK Bandes fond", t0, D); bg.moveAfter(v2Lowest(s));
         for (i = 0; i < n; i++) {
@@ -4487,6 +4487,27 @@
     function c6Sel(o, msg) { return v2Sel(o, 1, msg); }
     function c6Lay(o) { var s = o.sel || [], r = []; for (var i = 0; i < s.length; i++) if (!(s[i] instanceof CameraLayer || s[i] instanceof LightLayer)) r.push(s[i]); return r; }
     function c6Need(o, msg) { var r = c6Lay(o); if (!r.length) throw msg; return r; }
+    // v7.7 : cadre vide "SLOT_n" (pre-compo de la taille de la boite) a remplir avec "Remplacer le slot" ou en glissant une image dedans
+    function vcSlotFolder() {
+        for (var i = 1; i <= app.project.numItems; i++) { var it = app.project.item(i); if (it instanceof FolderItem && it.name == "Ultra Prism - SLOTS") return it; }
+        return app.project.items.addFolder("Ultra Prism - SLOTS");
+    }
+    function vcSlot(c, w, h, t0, D, hint) {
+        var k = 1, i; for (i = 1; i <= app.project.numItems; i++) { var m = /^SLOT_(\d+)$/.exec(app.project.item(i).name); if (m) k = Math.max(k, parseInt(m[1], 10) + 1); }
+        w = Math.max(16, Math.round(w)); h = Math.max(16, Math.round(h));
+        var sc = app.project.items.addComp("SLOT_" + k, w, h, c.pixelAspect, Math.max(1, D, c.duration), c.frameRate); sc.parentFolder = vcSlotFolder();
+        var bg = sc.layers.addSolid([0.16, 0.15, 0.21], "SLOT fond", w, h, c.pixelAspect);
+        var u = Math.min(w, h) / 600, t = mkText(sc, "SLOT_" + k + "\r" + (hint || "image ou video"), { size: Math.max(10, Math.round(46 * u)), font: pickFont(["Montserrat-Bold", "Arial-BoldMT"]), fill: [0.75, 0.72, 0.85] });
+        t.name = "SLOT texte"; T(t).property("ADBE Position").setValue([w / 2, h / 2]);
+        var L = c.layers.add(sc); L.name = "SLOT_" + k; L.comment = "UP_SLOT"; L.label = 14; timeRange(L, c, t0, D);
+        return L;
+    }
+    // calques selectionnes, completes par des SLOT si il en manque (n = nombre voulu ; w, h = taille de chaque cadre)
+    function c6NeedSlot(c, o, n, w, h, hint) {
+        var r = c6Lay(o).slice(0), D = Math.max(1, (o.dur || 1.5) + 3);
+        while (r.length < n) r.push(vcSlot(c, w || c.width, h || c.height, o.start, D, hint));
+        return r;
+    }
     // reglage d'un effet par NOM (anglais ou francais) : jamais un mauvais parametre vise par son numero
     function c6P(ef, re, val, ty) {
         for (var k = 1; k <= ef.numProperties; k++) { var q = ef.property(k); try { if ((!ty || q.propertyValueType == ty) && re.test(q.name)) { if (val !== undefined) q.setValue(val); return q; } } catch (e) {} }
@@ -4691,7 +4712,7 @@
             return nl;
         }
         if (kind == "ordi") {   // C2 : la video joue dans un ecran de bureau
-            var s = c6Need(o, "Ecran d'ordinateur : selectionne la video a mettre dans l'ecran.");
+            var s = c6NeedSlot(c, o, 1, c.width, c.height, "video dans l'ecran");
             var sw = Math.round(W * 0.62), shh = Math.round(sw * 9 / 16), cx = W / 2, cy = H * 0.44, bz = Math.round(18 * u);
             var mon = v2ShapeAt(c, "MK Ecran", [cx, cy]);
             var gs = grp(mon, "pied"); path(gs, [[-sw * 0.12, shh / 2 + bz + sw * 0.13], [sw * 0.12, shh / 2 + bz + sw * 0.13], [sw * 0.05, shh / 2 + bz], [-sw * 0.05, shh / 2 + bz]], true); fill(gs, [0.75, 0.76, 0.8]);
@@ -4707,7 +4728,7 @@
             return mon;
         }
         if (kind == "encadre") {   // C3 : image couleur encadree, fond noir et blanc floute derriere
-            var s3 = c6Need(o, "Capture encadree : selectionne la video ou l'image.");
+            var s3 = c6NeedSlot(c, o, 1, c.width, c.height, "capture ou video");
             for (i = 0; i < s3.length; i++) {
                 var L3 = s3[i], bg = L3.duplicate(); bg.name = uniq(c, L3.name + " (fond N&B)"); bg.moveAfter(L3);
                 var rb = L3.sourceRectAtTime(t0, false), kb = Math.max(W / rb.width, H / rb.height) * 108;
@@ -4750,7 +4771,7 @@
             return q;
         }
         if (kind == "comparaison") {   // C6 : 2 plans coupes en diagonale par un bord dechire, chiffres 1 et 2
-            var s6 = c6Need(o, "Comparaison : selectionne 2 calques.");
+            var s6 = c6NeedSlot(c, o, 2, c.width, c.height, "plan a comparer");
             if (s6.length < 2) throw "Comparaison : selectionne 2 calques (le 1er a gauche, le 2e a droite).";
             var pts = [], nseg = 40, jag = W * 0.012;
             for (k = 0; k <= nseg; k++) { var yy = H * k / nseg, xx = W * 0.56 - (W * 0.12) * k / nseg + (Math.random() - 0.5) * jag * 2; pts.push([xx, yy]); }
@@ -5916,7 +5937,7 @@
     }
     // 08 image en noir et blanc + fond blanc qui pop derriere
     function n8ThoughtBW(c, P, o) {
-        var s = c6Need(o, "Selectionne l'image a passer en noir et blanc."), u = v2u(c), t0 = o.start, D = o.dur + 2, out = null;
+        var s = c6NeedSlot(c, o, 1, c.width * 0.6, c.height * 0.8, "image (passe en N&B)"), u = v2u(c), t0 = o.start, D = o.dur + 2, out = null;
         for (var i = 0; i < s.length; i++) {
             var L = s[i], bw = fx(L, "ADBE Black&White"); bw.name = c7Name(L, "MK Noir et blanc");
             var lv = fx(L, "ADBE Brightness & Contrast 2"); lv.name = c7Name(L, "MK Contraste"); setP(lv, "ADBE Brightness & Contrast 2-0002", 25);
@@ -5931,7 +5952,7 @@
     }
     // 10 triple ecran incline : les lignes coupent l'ecran, puis les plans glissent (2 a 4 calques)
     function n8Triple(c, P, o) {
-        var s = c6Need(o, "Selectionne 3 calques (2 a 4)."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 3, 3), n = Math.min(4, s.length), i;
+        var s = c6NeedSlot(c, o, 3, c.width, c.height, "plan"), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 3, 3), n = Math.min(4, s.length), i;
         if (n < 2) throw "Triple ecran : selectionne au moins 2 calques.";
         var sl = W * 0.05, cw = W / n, xs = [];
         for (i = 0; i <= n; i++) xs.push(i * cw);
@@ -6097,7 +6118,7 @@
     }
     // 22 fenetre de jeu : la video dans un cadre blanc arrondi, sans texte
     function n8GameWindow(c, P, o) {
-        var s = c6Need(o, "Selectionne la video de jeu."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2, L = s[0];
+        var s = c6NeedSlot(c, o, 1, c.width, c.height, "video de jeu"), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 2, L = s[0];
         var w = W * 0.7, h = w * 9 / 16, cx = W * 0.42, cy = H * 0.47;
         vcFit(c, L, cx, cy, w, h, true, false);
         var m = v2ShapeAt(c, "MK Fenetre cache", [cx, cy]), gm = grp(m, "cache"); rect(gm, [w, h], [0, 0], 24 * u); fill(gm, WH); timeRange(m, c, t0, D); setMatte(L, m);
@@ -6110,7 +6131,7 @@
     // 23 fiche perso facon Smash : image qui glisse avec contour blanc, titre qui se revele, ligne blanche, puces qui s'ecrivent
     function n8CharSheet(c, P, o) {
         // v6.9 : fenetre (nom, puces, police, couleurs) + bande de couleur sous le perso
-        var s = c6Need(o, "Selectionne l'image du perso."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3, L = s[0], L0 = o.L || [], i;
+        var s = c6NeedSlot(c, o, 1, c.height * 0.75, c.height, "perso detoure (PNG)"), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3, L = s[0], L0 = o.L || [], i;
         var fonts = vcFonts(["Montserrat-Black", "Montserrat-BlackItalic", "BebasNeue-Regular", "Bangers-Regular", "Impact", "Arial-BoldMT"]);
         var pz = []; for (i = 1; i < L0.length; i++) if (trim(L0[i])) pz.push(trim(L0[i]));
         var Q = vcAsk("fiche", "Fiche perso", [{ k: "nom", l: "Nom", t: "text", d: v2L(o, 0, "NOM DU PERSO") },
@@ -6375,7 +6396,7 @@
     }
     // 46 chibi sur le gameplay : ancre en bas a droite, grand, se balance
     function n8ChibiCorner(c, P, o) {
-        var s = c6Need(o, "Selectionne le chibi (PNG detoure)."), u = v2u(c), W = c.width, H = c.height, L = s[0];
+        var s = c6NeedSlot(c, o, 1, c.height * 0.75, c.height, "chibi detoure (PNG)"), u = v2u(c), W = c.width, H = c.height, L = s[0];
         vcFit(c, L, W * 0.8, H * 0.6, W * 0.42, H * 0.8, false, false);
         c7AnchorBottom(c, L, c.time); var p = T(L).property("ADBE Position").value; p[1] = H + 10 * u; T(L).property("ADBE Position").setValue(p);
         c7Anim(c, L, o.start, { k: { y: [[0, 40], [8, -2], [12, 0]] }, e: "sk" });
@@ -6450,7 +6471,7 @@
     }
     // 57 carte gacha : etoiles, nom en grand derriere le perso, fond colore au bord dechire ; le perso glisse (tu fais la marionnette)
     function n8Gacha(c, P, o) {
-        var s = c6Need(o, "Selectionne le perso (PNG detoure)."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3, L = s[0], i;
+        var s = c6NeedSlot(c, o, 1, c.height * 0.75, c.height, "perso detoure (PNG)"), u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = o.dur + 3, L = s[0], i;
         var bg = v2Solid(c, [0.72, 0.18, 0.16], "MK Gacha fond", t0, D); ctrl(bg, "color", "MK Couleur", [0.72, 0.18, 0.16]);
         var fl = fx(bg, "ADBE Fill"); try { fl.property("ADBE Fill-0002").expression = E("MK Couleur"); } catch (e) {}
         var rp = fx(bg, "ADBE Ramp"); setP(rp, "ADBE Ramp-0001", [W / 2, H / 2]); setP(rp, "ADBE Ramp-0002", c4(WH)); setP(rp, "ADBE Ramp-0003", [W, H]); setP(rp, "ADBE Ramp-0004", c4(BK)); setP(rp, "ADBE Ramp-0005", 2); setP(rp, "ADBE Ramp-0007", 75);
@@ -6811,7 +6832,7 @@
     }
     function m9Src(c, o, path, name, t0, D) {   // calque selectionne, sinon image choisie
         var s = c6Lay(o); if (s.length) return s[0];
-        var L = m9Img(c, path, name, t0, D); if (!L) throw "Selectionne un calque ou choisis une image dans la fenetre."; return L;
+        var L = m9Img(c, path, name, t0, D); if (!L) L = vcSlot(c, c.width, c.height, t0, D, "image"); return L;
     }
     function m9Blink(L) { T(L).property("ADBE Opacity").expression = 'var o=outPoint-time; o<0.27 ? (Math.floor(o*30)%2 ? 100 : 15) : value'; }
 
@@ -6983,7 +7004,7 @@
         c7Keys(c, T(t).property("ADBE Scale"), t0, [[0, [110, 110]], [4, [100, 100]]], "doux");
         T(t).property("ADBE Scale").expression = 'var r=sourceRectAtTime(time,false); var k=Math.min(1,' + Math.round(W * 0.8) + '/Math.max(1,r.width),' + Math.round(H * 0.6) + '/Math.max(1,r.height)); value*k';
         var im = [[Q.imgG, W * 0.12, -4], [Q.imgD, W * 0.88, 4]];
-        for (var i = 0; i < 2; i++) { var L = m9Img(c, im[i][0], "MK Anecdote photo " + (i + 1), t0, D); if (!L) continue; vcFit(c, L, im[i][1], H * 0.18, W * 0.17, H * 0.27, false, false); T(L).property("ADBE Rotate Z").setValue(im[i][2]); var v = T(L).property("ADBE Scale").value; c7Keys(c, T(L).property("ADBE Scale"), t0, [[1 + i * 2, [0, 0]], [4 + i * 2, [v[0] * 1.05, v[1] * 1.05]], [6 + i * 2, v]], "doux"); }
+        for (var i = 0; i < 2; i++) { var L = m9Img(c, im[i][0], "MK Anecdote photo " + (i + 1), t0, D); if (!L) L = vcSlot(c, W * 0.17, H * 0.27, t0, D, "photo"); vcFit(c, L, im[i][1], H * 0.18, W * 0.17, H * 0.27, false, false); T(L).property("ADBE Rotate Z").setValue(im[i][2]); var v = T(L).property("ADBE Scale").value; c7Keys(c, T(L).property("ADBE Scale"), t0, [[1 + i * 2, [0, 0]], [4 + i * 2, [v[0] * 1.05, v[1] * 1.05]], [6 + i * 2, v]], "doux"); }
         if (trim(Q.emoji)) { var e = v2Text(c, trim(Q.emoji), { size: 80 * u, fill: Q.cTexte, name: "MK Anecdote emoji", pos: [W / 2, H * 0.84] }); timeRange(e, c, t0 + 0.1, D - 0.1); T(e).property("ADBE Scale").expression = POP(); }
         return t;
     }
@@ -7028,7 +7049,7 @@
         var ring = c.layers.addShape(); ring.name = uniq(c, "MK Profil anneau"); T(ring).property("ADBE Position").setValue([X(110), Y(140)]);
         var gr = grp(ring, "anneau"); ellipse(gr, [150 * z, 150 * z], [0, 0]); stroke(gr, [0.88, 0.19, 0.42], 5 * z);
         var gi = grp(ring, "interieur"); ellipse(gi, [138 * z, 138 * z], [0, 0]); fill(gi, [0.2, 0.2, 0.22]); timeRange(ring, c, t0, D); made.push(ring);
-        var av = m9Img(c, Q.avatar, "MK Profil photo", t0, D); if (av) { vcFit(c, av, X(110), Y(140), 136 * z, 136 * z, true, false); m9Circle(av); made.push(av); }
+        var av = m9Img(c, Q.avatar, "MK Profil photo", t0, D); if (!av) av = vcSlot(c, 136 * z, 136 * z, t0, D, "photo de profil"); if (av) { vcFit(c, av, X(110), Y(140), 136 * z, 136 * z, true, false); m9Circle(av); made.push(av); }
         var st = [[Q.pub, "Publications", 360], [Q.abo, "Abonnes", 560], [Q.abt, "Abonnements", 760]];
         for (i = 0; i < 3; i++) { tx(trim(st[i][0]), st[i][2], 120, 28, WH, true); tx(st[i][1], st[i][2], 160, 18, WH, false); }
         tx(trim(Q.pseudo), 30, 250, 20, WH, true, ParagraphJustification.LEFT_JUSTIFY, "left-center");
@@ -7204,8 +7225,7 @@
     function m10Shift(pts, dx) { var o = []; for (var i = 0; i < pts.length; i++) o.push([pts[i][0] + dx, pts[i][1]]); return o; }
     // ecran coupe en deux : 2 videos qui remplissent leur moitie, masques jointifs sous le trait, trait reglable
     function m10Split(c, P, o, mode) {
-        var s = c6Need(o, "Selectionne les 2 calques video (gauche puis droite)."), u = v2u(c), W = c.width, H = c.height, t0 = o.start, k, i;
-        if (s.length < 2) throw "Ecran coupe : selectionne 2 calques.";
+        var s = c6NeedSlot(c, o, 2, c.width, c.height, "video"), u = v2u(c), W = c.width, H = c.height, t0 = o.start, k, i;
         var zig = mode == "zigzag";
         var Q = vcAsk(zig ? "split_zigzag" : "split_eclair", zig ? "Split zigzag + bulles" : "Face-a-face eclair", [
             { k: "style", l: "Forme du trait", t: "select", o: ["Eclair BD", "Zigzag regulier", "Trait droit (comme la reference)"], d: zig ? 1 : 2 },
@@ -7937,6 +7957,18 @@
         A.v2_trame = function (p) { p.type = "Damier etoiles"; return A.fond(p); };
         A.v2_fleche = function (p) { p.arrowstyle = "etiquette"; return A.fleche(p); };
         A.v2_grilleappel = function (p) { p.gridstyle = "appel"; return A.grille(p); };
+        // v7.7 : remplace le contenu du SLOT selectionne par une image / video, mise a la taille du cadre
+        A.slotReplace = function (p) {
+            var c = compH(), s = c.selectedLayers, L = null, i;
+            for (i = 0; i < s.length; i++) if (s[i].source instanceof CompItem && /^SLOT_\d+$/.test(s[i].source.name)) { L = s[i]; break; }
+            if (!L) throw "Selectionne d'abord un calque SLOT_ dans la timeline (cadre vide cree par un effet).";
+            var f = new File(p.path || ""); if (!f.exists) throw "Fichier introuvable.";
+            var sc = L.source, it = importImg(f), N = sc.layers.add(it); N.name = decodeURI(f.name);
+            if ($.global.UP) $.global.UP.fit(sc, N, 0, 0, sc.width, sc.height, p.mode != "entier"); else vcFit(sc, N, sc.width / 2, sc.height / 2, sc.width, sc.height, p.mode != "entier", false);
+            for (i = 1; i <= sc.numLayers; i++) { var q = sc.layer(i); if (q.name == "SLOT fond" || q.name == "SLOT texte") q.enabled = false; }
+            try { if (it.duration && it.duration > sc.duration) sc.duration = it.duration; } catch (e) {}
+            return json({ ok: true, msg: L.name + " rempli avec " + decodeURI(f.name) + " (Ctrl+Z pour annuler)" });
+        };
         // v7.6 : un effet = une execution (police, reglages de la fenetre, Mouvement & placement, bruitage) ; partage par MKX_run et la pile
         var runOne = function (name, p) {
             FONT_OVERRIDE = p.font ? trim(p.font) : "";

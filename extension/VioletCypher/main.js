@@ -142,7 +142,7 @@
     { a: "blurfill", n: "Fond flou 16:9 > 9:16", c: "cadres", k: "vertical shorts", sel: 1 },
     { a: "remplir", n: "Remplir l'écran", c: "cadres", k: "fit fill", sel: 1 },
     { a: "largeur", n: "Ajuster en largeur", c: "cadres", k: "fit width", sel: 1 },
-    { a: "v2_cases", n: "Bandes manga", c: "cadres", k: "panels bd cases bandes", img: "12", sel: 1 },
+    { a: "v2_cases", n: "Bandes manga", c: "cadres", k: "panels bd cases bandes", img: "12" },
     { a: "v2_parole", n: "Celui qui parle", c: "cadres", k: "speaker cadre vert", img: "14", sel: 1 },
     // reactions, manga & annotations
     { a: "v2_emote_colere", n: "Emote colère", c: "react", k: "veine anger", img: "07" },
@@ -208,11 +208,11 @@
     { a: "v2_tx_glitchvideo", n: "Glitch vidéo (tes .mov)", c: "trans", k: "glitch assets" },
     { a: "v2_tx_encre", n: "Encre (INK HARD)", c: "trans", k: "ink encre assets" },
     { a: "v2_doc_frise", n: "Frise chronologique", c: "doc", k: "timeline dates" },
-    { a: "v2_doc_ordi", n: "Écran d'ordinateur", c: "doc", k: "imac mockup moniteur", sel: 1 },
-    { a: "v2_doc_encadre", n: "Capture encadrée N&B", c: "doc", k: "cadre noir et blanc", sel: 1 },
+    { a: "v2_doc_ordi", n: "Écran d'ordinateur", c: "doc", k: "imac mockup moniteur" },
+    { a: "v2_doc_encadre", n: "Capture encadrée N&B", c: "doc", k: "cadre noir et blanc" },
     { a: "v2_doc_tweet", n: "Carte de post", c: "doc", k: "tweet reddit wiki" },
     { a: "v2_doc_citation", n: "Citation plein écran", c: "doc", k: "quote guillemets" },
-    { a: "v2_doc_comparaison", n: "Comparaison 1 | 2", c: "doc", k: "split dechire", sel: 1 },
+    { a: "v2_doc_comparaison", n: "Comparaison 1 | 2", c: "doc", k: "split dechire" },
     { a: "v2_doc_speedrun", n: "HUD de speedrun", c: "doc", k: "chrono timer etoiles" },
     { a: "v2_doc_silhouette", n: "Silhouette ?", c: "doc", k: "mystere revelation", sel: 1 },
     { a: "v2_doc_commentaire", n: "Commentaire qui se tape", c: "doc", k: "youtube comment" },
@@ -395,8 +395,8 @@
     { a: "v2_n8_braises", n: "Braises", c: "numiss", k: "numiss feu embers particules", img: "n06" },
     { a: "v2_n8_karaoke", n: "Ambiance karaoke", c: "numiss", k: "numiss chaud orange bar karaoke flare", img: "n45" },
     { a: "v2_n8_nom", n: "Révélation de nom", c: "numiss", k: "numiss nom rayons paillettes presentation", img: "n07" },
-    { a: "v2_n8_nb", n: "Image N&B + fond blanc", c: "numiss", k: "numiss noir blanc pensee", img: "n08", sel: 1 },
-    { a: "v2_n8_triple", n: "Triple écran incliné", c: "numiss", k: "numiss split 3 ecrans lignes", img: "n10", sel: 1 },
+    { a: "v2_n8_nb", n: "Image N&B + fond blanc", c: "numiss", k: "numiss noir blanc pensee", img: "n08" },
+    { a: "v2_n8_triple", n: "Triple écran incliné", c: "numiss", k: "numiss split 3 ecrans lignes", img: "n10" },
     { a: "v2_n8_jour", n: "Jour", c: "numiss", k: "numiss jour fond ciel", img: "n11" },
     { a: "v2_n8_nuit", n: "Nuit", c: "numiss", k: "numiss nuit fond ciel", img: "n11" },
     { a: "v2_n8_journuit", n: "Passage jour -> nuit", c: "numiss", k: "numiss transition jour nuit", img: "n11" },
@@ -406,11 +406,11 @@
     { a: "v2_n8_yeux", n: "Yeux rouges", c: "numiss", k: "numiss yeux rouges deep glow demon", img: "n16", sel: 1 },
     { a: "v2_n8_projecteurs", n: "Projecteurs", c: "numiss", k: "numiss spot lumiere scene", img: "n17" },
     { a: "v2_n8_choisis", n: "Choose your opponent", c: "numiss", k: "numiss choix boutons curseur wii", img: "n20" },
-    { a: "v2_n8_fenetre", n: "Fenêtre de jeu", c: "numiss", k: "numiss cadre gameplay fenetre", img: "n22", sel: 1 },
-    { a: "v2_n8_fiche", n: "Fiche perso", c: "numiss", k: "numiss smash fiche personnage", img: "n23", sel: 1 },
+    { a: "v2_n8_fenetre", n: "Fenêtre de jeu", c: "numiss", k: "numiss cadre gameplay fenetre", img: "n22" },
+    { a: "v2_n8_fiche", n: "Fiche perso", c: "numiss", k: "numiss smash fiche personnage", img: "n23" },
     { a: "v2_n8_miniatures", n: "Mur de miniatures", c: "numiss", k: "numiss youtube miniatures grille", img: "n25" },
-    { a: "v2_n8_faceaface", n: "Face-à-face eclair", c: "numiss", k: "numiss duel split diagonale", img: "n26", sel: 1 },
-    { a: "v2_n8_zigzag", n: "Split zigzag + bulles", c: "numiss", k: "numiss split zigzag bulle discussion", img: "n31", sel: 1 },
+    { a: "v2_n8_faceaface", n: "Face-à-face eclair", c: "numiss", k: "numiss duel split diagonale", img: "n26" },
+    { a: "v2_n8_zigzag", n: "Split zigzag + bulles", c: "numiss", k: "numiss split zigzag bulle discussion", img: "n31" },
     { a: "v2_n8_logo", n: "Logo qui tombe", c: "numiss", k: "numiss logo chute rebond", img: "n32", sel: 1 },
     { a: "v2_n8_carte", n: "Carte du monde", c: "numiss", k: "numiss map monde pays zoom", img: "n34" },
     { a: "v2_n8_spirale", n: "Fond spirale", c: "numiss", k: "numiss hypnose spirale fond", img: "n35" },
@@ -421,13 +421,13 @@
     { a: "v2_n8_pub", n: "Fausse pub", c: "numiss", k: "numiss publicite etoile pop", img: "n41" },
     { a: "v2_n8_fin", n: "Carte de fin logo", c: "numiss", k: "numiss outro fin logo monteur", img: "n43" },
     { a: "v2_n8_bandeau", n: "Bandeau nom (Kelyan)", c: "numiss", k: "numiss lower third nom delfuego", img: "n44" },
-    { a: "v2_n8_chibi", n: "Chibi sur le gameplay", c: "numiss", k: "numiss chibi coin gameplay", img: "n46", sel: 1 },
+    { a: "v2_n8_chibi", n: "Chibi sur le gameplay", c: "numiss", k: "numiss chibi coin gameplay", img: "n46" },
     { a: "v2_n8_expressions", n: "Bibliothèque d'expressions", c: "numiss", k: "numiss visages expressions chibi", img: "n49" },
     { a: "v2_n8_lance", n: "Objet lancé", c: "numiss", k: "numiss couteau objet jete", img: "n50", sel: 1 },
     { a: "v2_n8_panneau", n: "Panneau qui prend vie", c: "numiss", k: "numiss fire exit sortie secours", img: "n53" },
     { a: "v2_n8_titrechiffre", n: "Gros titre chiffré", c: "numiss", k: "numiss titre chiffre invocations", img: "n54" },
     { a: "v2_n8_lettres", n: "Titre lettre par lettre", c: "numiss", k: "numiss lettres pop titre", img: "n56" },
-    { a: "v2_n8_gacha", n: "Carte gacha", c: "numiss", k: "numiss gacha genshin carte etoiles", img: "n57", sel: 1 },
+    { a: "v2_n8_gacha", n: "Carte gacha", c: "numiss", k: "numiss gacha genshin carte etoiles", img: "n57" },
     { a: "v2_n8_japonais", n: "Sous-titre simple", c: "numiss", k: "numiss sous-titre japonais rouge texte", img: "n61" },
     { a: "v2_n8_neonschema", n: "Schéma néon + fleches", c: "numiss", k: "numiss neon fleches schema", img: "n63" },
     { a: "v2_n8_glitch", n: "Titre glitch", c: "numiss", k: "numiss glitch planning tv", img: "n65" },
@@ -1173,6 +1173,10 @@
     setupSheet();
     setupPile();
     mountFontField();
+    var bS = $("#bSlot"); if (bS) bS.addEventListener("click", function (e) {
+      e.stopPropagation(); var fs = askFiles(false, "Image ou video pour le SLOT selectionne"); if (!fs.length) return;
+      runAct("slotReplace", { path: fs[0], mode: "remplir" }, "Remplacer le slot", bS);
+    });
     var bA = $("#bAdv"); if (bA) bA.addEventListener("click", function (e) { e.stopPropagation(); store("advmode", advMode() ? "0" : "1"); syncAdv(); if (S.f) renderSheet(); toast(advMode() ? "Mode avancé : réglages précis visibles" : "Mode simple"); });
     syncAdv();
     setupPalette();
