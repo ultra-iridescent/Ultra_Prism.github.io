@@ -3,7 +3,11 @@
 ## 7.9 - 11/12/2026 (refonte Ultra Prism, phase P3 : videos VFX)
 - Braises : fenetre de reglages avec 3 videos au choix (etincelles nettes, fines etincelles + fumee, bokeh flou) ou les particules generees. Opacite, vitesse et couleur reglables ; la video boucle toute seule si l'effet dure plus longtemps qu'elle.
 - Volet blanc (Titre qui claque, Volet blanc) : utilise la video volet blanc.mp4 si presente, en mode Ecran (elle ne masque plus l'image au debut).
-- Flash : reste genere dans After Effects (aucune video retenue).
+- Braises : 3 videos YouTube en plus (6 au choix + particules).
+- Confettis : fenetre de reglages, 2 videos (confettis dores, rafales dorees) ou confettis generes aux couleurs du style.
+- Pluie de code : fenetre de reglages, 2 videos ou la version generee ; opacite, vitesse, couleur.
+- Flash : flash.mp4 (blanc) et flash chaud.mp4 (orange, utilise par Flash chaud) tires d'un pack gratuit.
+- Les videos sont lues en boucle, en mode Ecran, avec MK Vitesse % et MK Opacite % (fonction commune vcVfx).
 - Les videos (Mixkit / Pixabay, gratuites) vont dans 2 - Bibliotheque\Assets Numiss\02 VFX (videos) ; elles ne sont pas dans ce depot (licence : pas de redistribution telles quelles).
 
 ## 7.8 - 11/12/2026 (refonte Ultra Prism, phase P3 : gestionnaire)

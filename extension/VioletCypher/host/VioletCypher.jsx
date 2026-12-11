@@ -4176,6 +4176,11 @@
         return l;
     }
     function v2CodeRain(c, P, o) {
+        var Q = vcAsk("code", "Pluie de code", [
+            { k: "src", l: "Rendu", t: "select", o: ["Video 1 : code classique", "Video 2 : code dense", "Generee (caracteres japonais)"], d: 0 },
+            { k: "op", l: "Opacite (%)", t: "num", d: 100 }, { k: "sp", l: "Vitesse (%)", t: "num", d: 100 },
+            { k: "tint", l: "Changer la couleur", t: "check", d: false }, { k: "col", l: "Couleur", t: "color", d: [0.25, 1, 0.45] }]);
+        if (Q.src < 2) { var V = vcVfx(c, ["pluie de code", "pluie de code 2"], Q.src, "MK Pluie de code", o.start, Math.max(o.dur + 3, 4), Q); if (V) { if (o.sel && o.sel.length) try { V.moveAfter(v2Lowest(o.sel)); } catch (e) {} return V; } }
         var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(o.dur + 3, 4), N = 22;
         var chars = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄ0123456789";
         var f = pickFont(["MS-Gothic", "MSGothic", "YuGothic-Regular", "Consolas"]), sz = Math.round(H / 26);
@@ -5904,23 +5909,28 @@
         return t;
     }
     // 06 braises (VFX braises.mp4 si present, sinon particules) / 45 ambiance karaoke
-    var N8_BR = ["braises", "braises 2", "braises 3"];
+    // v7.9 : video VFX de la bibliotheque (02 VFX) en mode Ecran : boucle, MK Vitesse %, MK Opacite %, couleur au choix
+    // list = noms de fichiers sans extension ; k = celui choisi (sinon le premier trouve) ; null si aucune video
+    function vcVfx(c, list, k, name, t0, D, Q) {
+        var v = list[k] ? numLayer(c, "02 VFX (videos)", list[k], name, t0, D) : null, i;
+        for (i = 0; !v && i < list.length; i++) v = numLayer(c, "02 VFX (videos)", list[i], name, t0, D);
+        if (!v) return null;
+        v.blendingMode = BlendingMode.SCREEN; v.moveToBeginning();
+        ctrl(v, "slider", "MK Vitesse %", Math.max(1, Q.sp)); ctrl(v, "slider", "MK Opacite %", Math.max(0, Math.min(100, Q.op)));
+        try { v.timeRemapEnabled = true; v.property("ADBE Time Remapping").expression = 'var d=source.duration, k=Math.max(0.01,' + E("MK Vitesse %") + '/100); var t=(time-inPoint)*k; t-Math.floor(t/d)*d'; v.outPoint = t0 + D; } catch (e) {}
+        T(v).property("ADBE Opacity").expression = 'var f=Math.min(1,(time-inPoint)/0.4,(outPoint-time)/0.4); Math.max(0,f)*' + E("MK Opacite %");
+        if (Q.tint) { var tn = fx(v, "ADBE Tint"); setP(tn, "ADBE Tint-0001", c4([0, 0, 0])); setP(tn, "ADBE Tint-0002", c4(Q.col)); setP(tn, "ADBE Tint-0003", 100); }
+        return v;
+    }
+    var N8_BR = ["braises", "braises 2", "braises 3", "braises 4", "braises 5", "braises 6"];
     function n8Embers(c, P, o) {
-        var t0 = o.start, D = Math.max(o.dur + 2, 3), Q = { src: 0, op: 100, sp: 100, tint: false, col: [1, 0.55, 0.15] }, v = null;
+        var t0 = o.start, D = Math.max(o.dur + 2, 3), Q = { src: 0, op: 100, sp: 100, tint: false, col: [1, 0.55, 0.15] };
         if (!o.noAsk) Q = vcAsk("braises", "Braises", [
-            { k: "src", l: "Rendu", t: "select", o: ["Video 1 : etincelles nettes", "Video 2 : fines etincelles + fumee", "Video 3 : bokeh flou", "Particules (generees)"], d: 0 },
+            { k: "src", l: "Rendu", t: "select", o: ["Video 1 : etincelles nettes", "Video 2 : fines etincelles + fumee", "Video 3 : bokeh flou", "Video 4 : braises + lueur orange", "Video 5 : etincelles qui filent", "Video 6 : braises discretes", "Particules (generees)"], d: 0 },
             { k: "op", l: "Opacite (%)", t: "num", d: 100 }, { k: "sp", l: "Vitesse (%)", t: "num", d: 100 },
             { k: "tint", l: "Changer la couleur", t: "check", d: false }, { k: "col", l: "Couleur", t: "color", d: [1, 0.55, 0.15] }],
-            "Les videos sont dans 2 - Bibliotheque\\Assets Numiss\\02 VFX (videos). Si la video choisie manque, la premiere trouvee est prise, sinon les particules.");
-        if (Q.src < 3) { v = numLayer(c, "02 VFX (videos)", N8_BR[Q.src], "MK Braises", t0, D); for (var i = 0; !v && i < N8_BR.length; i++) v = numLayer(c, "02 VFX (videos)", N8_BR[i], "MK Braises", t0, D); }
-        if (v) {
-            v.blendingMode = BlendingMode.SCREEN; v.moveToBeginning();
-            ctrl(v, "slider", "MK Vitesse %", Math.max(1, Q.sp)); ctrl(v, "slider", "MK Opacite %", Math.max(0, Math.min(100, Q.op)));
-            try { v.timeRemapEnabled = true; v.property("ADBE Time Remapping").expression = 'var d=source.duration, k=Math.max(0.01,' + E("MK Vitesse %") + '/100); var t=(time-inPoint)*k; t-Math.floor(t/d)*d'; v.outPoint = t0 + D; } catch (e) {}
-            T(v).property("ADBE Opacity").expression = 'var f=Math.min(1,(time-inPoint)/0.4,(outPoint-time)/0.4); Math.max(0,f)*' + E("MK Opacite %");
-            if (Q.tint) { var tn = fx(v, "ADBE Tint"); setP(tn, "ADBE Tint-0001", c4([0, 0, 0])); setP(tn, "ADBE Tint-0002", c4(Q.col)); setP(tn, "ADBE Tint-0003", 100); }
-            return v;
-        }
+            "Videos : 2 - Bibliotheque\\Assets Numiss\\02 VFX (videos). Si la video choisie manque, la premiere trouvee est prise, sinon les particules.");
+        if (Q.src < N8_BR.length) { var v = vcVfx(c, N8_BR, Q.src, "MK Braises", t0, D, Q); if (v) return v; }
         var l = numParticles(c, "MK Braises", t0, D, "braises", [[1, 0.55, 0.1], [1, 0.75, 0.25], [1, 0.35, 0.05]], 70); l.moveToBeginning(); return l;
     }
     function n8Karaoke(c, P, o) {
@@ -6071,7 +6081,7 @@
         var tn = fx(a, "ADBE Tint"); setP(tn, "ADBE Tint-0001", c4([0.4, 0.1, 0.02])); setP(tn, "ADBE Tint-0002", c4([1, 0.85, 0.55]));
         c7Keys(c, tn.property("ADBE Tint-0003"), t, [[-3, 0], [0, 60], [8, 0]], "doux");
         var gw = fx(a, "ADBE Glo2"); setP(gw, "ADBE Glo2-0003", Math.round(90 * u)); c7Keys(c, gw.property("ADBE Glo2-0004"), t, [[-3, 0], [0, 2.5], [8, 0]], "doux");
-        var v = numLayer(c, "02 VFX (videos)", "flash", "MK Flash chaud video", Math.max(0, t - 0.2), 1); if (v) { v.blendingMode = BlendingMode.SCREEN; v.moveToBeginning(); }
+        var v = numLayer(c, "02 VFX (videos)", "flash chaud", "MK Flash chaud video", Math.max(0, t - 0.2), 1) || numLayer(c, "02 VFX (videos)", "flash", "MK Flash chaud video", Math.max(0, t - 0.2), 1); if (v) { v.blendingMode = BlendingMode.SCREEN; v.moveToBeginning(); }
         return a;
     }
     // 16 yeux rouges (Deep Glow si installe) : 2 yeux colles au perso, a placer sur ses yeux ; le perso s'assombrit
@@ -7367,7 +7377,7 @@
         ["spoil", "Badge d'avertissement", 2, v2SpoilBadge, "Ligne 1 : RISQUE DE SPOIL..."],
         ["titrederriere", "Titre derriere le personnage", 2, v2TitleBehind, "Selectionne le perso : le titre (ligne 1) se place sous lui."],
         ["eclat", "Eclat d'etoile", 2, v2Glint, "Scintillement sur le calque selectionne."],
-        ["code", "Pluie de code", 2, v2CodeRain, "Caracteres verts qui tombent (pre-compo)."],
+        ["code", "Pluie de code", 2, v2CodeRain, "2 videos de code au choix, ou caracteres generes (pre-compo). Opacite, vitesse, couleur."],
         ["papier", "Cadre de papier dechire", 2, v2TornPaper, "Calque sel. : seuls ses bords sont dechires. Sinon fine bordure dechiree sur toute l'image (look archive : case MK Archive N&B)."],
         ["vieilecran", "Vieil ecran qui s'allume", 2, v2OldScreen, "Ecran noir qui s'allume ; il s'eteint a la fin du calque MK Vieil ecran (deplace sa fin pour choisir le moment)."],
         ["carres", "Transition carres de pixels", 2, v2BlockTransition, "Centree sur la tete de lecture. Couleur 1."],
@@ -7478,7 +7488,7 @@
         ["n8_recherche", "Barre de recherche", 13, m11C("n8_recherche", "Barre de recherche", [["Couleur claire (barre, texte)", [WH]]], n8Search), "Ligne 1 = texte tape. Curseur = 03 Elements PNG\\curseur souris.png."],
         ["n8_neon", "Titre neon + chargement", 13, n8NeonTitle, "Ligne 1 = titre (contour lumineux), ligne 2 = sur-titre pixel. MK Chargement %."],
         ["n8_claque", "Titre qui claque", 13, n8Slam, "Ligne 1 = titre. Zoom 160 -> 100 %, flou radial, volet blanc a la fin."],
-        ["n8_braises", "Braises", 13, n8Embers, "3 videos de braises au choix (ou particules) : opacite, vitesse et couleur reglables (MK Vitesse %, MK Opacite %).", "Ambiance :"],
+        ["n8_braises", "Braises", 13, n8Embers, "6 videos de braises au choix (ou particules) : opacite, vitesse et couleur reglables (MK Vitesse %, MK Opacite %).", "Ambiance :"],
         ["n8_karaoke", "Ambiance karaoke", 13, n8Karaoke, "Etalonnage orange, braises, reflet de lumiere, vignette (03 Elements PNG\\vignette.png), zoom lent.", "Ambiance :"],
         ["n8_nom", "Revelation de nom", 13, n8NameReveal, "Ligne 1 = nom. Rayons dores (01 Fonds\\rayons dores.png) + paillettes derriere le perso selectionne."],
         ["n8_nb", "Image N&B + fond blanc", 13, m11C("n8_nb", "Image N&B + fond", [["Couleur du fond", [WH]], ["Couleur sombre", [BK]]], n8ThoughtBW), "L'image selectionnee passe en noir et blanc, un fond blanc pop derriere."],
@@ -7800,7 +7810,14 @@
             projecteur: function (p) { var c = compH(); spotlight(c, c.time, p.dur + 1); },
             arret: function (p) { var L = L1(p); eachH(function (c, Ly) { freezeFrame(c, Ly, L[0] || "", p.acc, p.dur, !!p.shift); }); },
             progression: function (p) { progressBar(compH(), p.acc); },
-            confettis: function (p) { var c = compH(); burst(c, PALp(p), c.time, p.dur + 1, "confettis"); },
+            confettis: function (p) {
+                var c = compH(), Q = vcAsk("confettis", "Confettis", [
+                    { k: "src", l: "Rendu", t: "select", o: ["Video 1 : confettis dores qui tombent", "Video 2 : rafales dorees", "Generes (couleurs du style)"], d: 0 },
+                    { k: "op", l: "Opacite (%)", t: "num", d: 100 }, { k: "sp", l: "Vitesse (%)", t: "num", d: 100 },
+                    { k: "tint", l: "Changer la couleur", t: "check", d: false }, { k: "col", l: "Couleur", t: "color", d: [1, 0.8, 0.3] }]);
+                if (Q.src < 2 && vcVfx(c, ["confettis", "confettis 2"], Q.src, "MK Confettis", c.time, p.dur + 1, Q)) return;
+                burst(c, PALp(p), c.time, p.dur + 1, "confettis");
+            },
             etincelles: function (p) { var c = compH(); burst(c, PALp(p), c.time, p.dur, "etincelles"); },
             neon: function (p) { eachH(function (c, L) { neonGlow(c, L, p.acc); }); },
             // 11 chat & rpg
