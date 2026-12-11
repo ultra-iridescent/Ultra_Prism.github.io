@@ -123,5 +123,5 @@
   $("#dirLr").addEventListener("click", function () { evalScript("IV_open(" + JSON.stringify(appData + "/Adobe/CameraRaw/Settings/Infra-Vert") + ")", function (r) { var res = parse(r); status(res.ok ? "Presets Lightroom / Camera Raw (groupe « Infra-Vert »)." : res.err, !res.ok); }); });
 
   renderCats(); render(); loadBase("img/sample.png", "image d'essai");
-  if (cep) evalScript("typeof IV_apply", function (t) { if (t !== "function") evalScript("$.evalFile(new File(" + JSON.stringify(extPath + "/host/vert.jsx") + "))"); });
+  if (cep) evalScript("typeof IV_apply", function (t) { if (t !== "function") evalScript("try{$.evalFile(new File(" + JSON.stringify(extPath + "/host/up_core.jsx") + "));}catch(e0){} $.evalFile(new File(" + JSON.stringify(extPath + "/host/vert.jsx") + "))"); });
 })();

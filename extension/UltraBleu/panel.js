@@ -197,7 +197,7 @@
   // ---------- moteur (Premiere : vcpr.jsx ; After Effects : vcae.jsx)
   if (cep) evalScript("typeof VCP_run", function (t) {
     if (t === "function") return;
-    evalScript("try{$.evalFile(new File(" + JSON.stringify(extPath + HOSTFILE) + "));'OK'}catch(e){'ERR '+e}", function (r) {
+    evalScript("try{try{$.evalFile(new File(" + JSON.stringify(extPath + "/host/up_core.jsx") + "));}catch(e0){} $.evalFile(new File(" + JSON.stringify(extPath + HOSTFILE) + "));'OK'}catch(e){'ERR '+e}", function (r) {
       if (r !== "OK") status("Impossible de charger le moteur (" + r + ")", true);
     });
   });

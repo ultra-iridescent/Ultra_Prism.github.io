@@ -11,7 +11,7 @@ function IO_name(L, base) { var fp = L.property("ADBE Effect Parade"), n = base,
 function IO_uniq(c, base) { var n = base, k = 1, f = true; while (f) { f = false; for (var i = 1; i <= c.numLayers; i++) if (c.layer(i).name == n) { f = true; k++; n = base + " " + k; break; } } return n; }
 function IO_slider(L, base, v) { var e = IO_fx(L, "ADBE Slider Control"); e.name = IO_name(L, base); e.property(1).setValue(v); return 'effect("' + e.name.replace(/"/g, '\\"') + '")(1)'; }
 function IO_byName(fx, re, v) { for (var i = 1; i <= fx.numProperties; i++) { var p = fx.property(i); try { if (re.test(p.name)) { if (v !== undefined) p.setValue(v); return p; } } catch (e) {} } return null; }
-function IO_u(c) { return Math.min(c.width, c.height) / 1080; }
+function IO_u(c) { return $.global.UP ? $.global.UP.u(c) : Math.min(c.width, c.height) / 1080; }
 function IO_box(L, t) {   // boite du contenu dans l'espace du calque
     var r = L.sourceRectAtTime(t, false); return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
 }

@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "7.4";
+    var VERSION = "7.5";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -39,6 +39,10 @@
     function saveStr(k, v) { try { app.settings.saveSetting(SET, k, String(v)); } catch (e) {} }
 
     var WH = [1, 1, 1], BK = [0, 0, 0];
+    // v7.5 : couleurs reglables pour les effets qui avaient des couleurs figees (VC_COLMAP : couleur d'origine -> couleur choisie)
+    var VC_COLMAP = null;
+    function vcColKey(c) { return Math.round(c[0] * 100) + "," + Math.round(c[1] * 100) + "," + Math.round(c[2] * 100); }
+    function vcCol(c) { if (!VC_COLMAP || !c || !(c instanceof Array)) return c; var r = VC_COLMAP[vcColKey(c)]; return r ? [r[0], r[1], r[2]] : c; }
     // v7.0 : dossier du projet sur le Bureau ("Violet Cypher 7.0", ancien nom "Violet Cypher" accepte)
     function VC_ROOT() {
         var d = Folder.desktop.fsName, n = ["Violet Cypher 7.0", "Violet Cypher"];
@@ -68,7 +72,7 @@
         var e = fx(l, CTRL[type]);
         e.name = name;
         if (val !== undefined) {
-            if (type == "color") setP(e, CTRL[type] + "-0001", c4(val));
+            if (type == "color") setP(e, CTRL[type] + "-0001", c4(vcCol(val)));
             else if (type == "check") setP(e, CTRL[type] + "-0001", val ? 1 : 0);
             else setP(e, CTRL[type] + "-0001", val);
         }
@@ -140,13 +144,13 @@
     function fill(g, col, expr) {
         var f = C(g).addProperty("ADBE Vector Graphic - Fill");
         var p = f.property("ADBE Vector Fill Color");
-        p.setValue(c4(col || WH));
+        p.setValue(c4(vcCol(col || WH)));
         if (expr) p.expression = expr;
         return f;
     }
     function stroke(g, col, w, colExpr, wExpr) {
         var s = C(g).addProperty("ADBE Vector Graphic - Stroke");
-        s.property("ADBE Vector Stroke Color").setValue(c4(col || WH));
+        s.property("ADBE Vector Stroke Color").setValue(c4(vcCol(col || WH)));
         s.property("ADBE Vector Stroke Width").setValue(w);
         if (colExpr) s.property("ADBE Vector Stroke Color").expression = colExpr;
         if (wExpr) s.property("ADBE Vector Stroke Width").expression = wExpr;
@@ -192,8 +196,8 @@
         d.resetCharStyle();
         d.fontSize = o.size;
         try { d.font = o.font; } catch (err) {}
-        d.applyFill = true; d.fillColor = o.fill || WH;
-        if (o.stroke) { d.applyStroke = true; d.strokeColor = o.stroke; d.strokeWidth = o.sw; d.strokeOverFill = false; }
+        d.applyFill = true; d.fillColor = vcCol(o.fill || WH);
+        if (o.stroke) { d.applyStroke = true; d.strokeColor = vcCol(o.stroke); d.strokeWidth = o.sw; d.strokeOverFill = false; }
         else d.applyStroke = false;
         if (o.tracking) d.tracking = o.tracking;
         d.justification = o.just || ParagraphJustification.CENTER_JUSTIFY;
@@ -1810,6 +1814,7 @@
 
     // ================================================================ v5 : LAYOUTS GENERAUX (sur les calques selectionnes)
     function coverRect(c, L, x, y, w, h) {   // v7.1 : gere aussi les positions a dimensions separees et les calques parentes
+        if ($.global.UP) { $.global.UP.fit(c, L, x, y, w, h, true); return; }   // v7.5 : noyau commun up_core.jsx
         try { if (L.parent) L.parent = null; } catch (e0) {}
         var r = L.sourceRectAtTime(c.time, false);
         if (!r.width || !r.height) return;
@@ -7064,6 +7069,9 @@
             vcGenWalk(L, function (q, pth) { var t = []; for (var k = 1; k <= q.numKeys; k++) t.push(q.keyTime(k)); s.keys[L.id + pth] = t; });
         })(sel[i]);
         s.sel = []; for (i = 0; i < sel.length; i++) s.sel.push(sel[i]);
+        s.expr = {};
+        var walkE = function (L, grp, pth) { for (var j = 1; j <= grp.numProperties; j++) { var q = null; try { q = grp.property(j); } catch (e) { q = null; } if (!q) continue; try { if (q.propertyType == PropertyType.PROPERTY) { if (q.canSetExpression && q.expression) s.expr[L.id + pth + "/" + j] = q.expression; } else walkE(L, q, pth + "/" + j); } catch (e2) {} } };
+        for (i = 0; i < sel.length; i++) walkE(sel[i], sel[i], "");
         return s;
     }
     function vcGenNum(v) { if (typeof v == "number") return true; if (v instanceof Array) { for (var i = 0; i < v.length; i++) if (typeof v[i] != "number") return false; return v.length > 0; } return false; }
@@ -7108,6 +7116,19 @@
             })(S.sel[i]);
             for (i = 0; i < nl.length; i++) vcGenWalk(nl[i], function (q) { vcGenRetime(c, q, function () { return true; }, t0, sp, ik); });
         }
+        // 1 bis) expressions animees par "time" (rayons, shakes, emotes, Finzar...) : le temps passe Vitesse fois plus vite depuis le debut du calque
+        if (sp != 1) {
+            var retimeExpr = function (q, pth, old) {
+                try {
+                    if (!q.canSetExpression || !q.expressionEnabled) return; var ex = q.expression; if (!ex || !/\btime\b/.test(ex) || ex.indexOf("__vcT") >= 0) return;
+                    if (old !== undefined && old === ex) return;   // expression deja la avant l'effet : on n'y touche pas
+                    q.expression = "var __vcT=inPoint+(time-inPoint)*" + sp + ";\n" + ex.replace(/\btime\b/g, "__vcT");
+                } catch (e) {}
+            };
+            var walkAll = function (grp, cb, pth) { for (var j = 1; j <= grp.numProperties; j++) { var q = null; try { q = grp.property(j); } catch (e) { q = null; } if (!q) continue; try { if (q.propertyType == PropertyType.PROPERTY) cb(q, pth + "/" + j); else walkAll(q, cb, pth + "/" + j); } catch (e2) {} } };
+            for (i = 0; i < nl.length; i++) walkAll(nl[i], function (q, pth) { retimeExpr(q, pth); }, "");
+            for (i = 0; i < S.sel.length; i++) (function (Ls) { if (S.ids[Ls.id] !== 1) return; walkAll(Ls, function (q, pth) { retimeExpr(q, pth, S.expr[Ls.id + pth] === undefined ? "" : S.expr[Ls.id + pth]); }, ""); })(S.sel[i]);
+        }
         // 2) flou de mouvement
         if (g.mb !== undefined && g.mb !== null) { var all = nl.concat(S.sel); for (i = 0; i < all.length; i++) try { all[i].motionBlur = !!g.mb; } catch (e) {} if (g.mb) try { c.motionBlur = true; } catch (e2) {} }
         if (!nl.length) return;
@@ -7140,9 +7161,10 @@
 
     // ================================================================ v7.1 (P0) : decoupes d'ecran robustes (masques sur les videos, pas de caches blancs)
     // position d'un calque, dimensions separees ou non
-    function m10Pos(L) { var tr = T(L), P = tr.property("ADBE Position"); if (P.dimensionsSeparated) return [tr.property("ADBE Position_0").value, tr.property("ADBE Position_1").value]; return P.value; }
+    function m10Pos(L) { if ($.global.UP) return $.global.UP.getPos(L); var tr = T(L), P = tr.property("ADBE Position"); if (P.dimensionsSeparated) return [tr.property("ADBE Position_0").value, tr.property("ADBE Position_1").value]; return P.value; }
     // point de la compo -> point dans le calque (rotation, echelle et ancre comprises ; calque non parente)
     function m10ToLayer(L, pt) {
+        if ($.global.UP) return $.global.UP.toLayer(L, pt);
         var tr = T(L), p = m10Pos(L), a = tr.property("ADBE Anchor Point").value, s = tr.property("ADBE Scale").value, r = 0;
         try { r = tr.property("ADBE Rotate Z").value * Math.PI / 180; } catch (e) {}
         var dx = pt[0] - p[0], dy = pt[1] - p[1], ca = Math.cos(-r), sa = Math.sin(-r), x = dx * ca - dy * sa, y = dx * sa + dy * ca;
@@ -7272,6 +7294,14 @@
         return sp;
     }
 
+    function m11C(id, title, specs, fn) {
+        return function (c, P, o) {
+            var f = [], i; for (i = 0; i < specs.length; i++) f.push({ k: "c" + i, l: specs[i][0], t: "color", d: specs[i][1][0] });
+            var Q = vcAsk("couleurs_" + id, title, f, "Les couleurs de l'effet (les valeurs par defaut sont celles d'origine).");
+            VC_COLMAP = {}; for (i = 0; i < specs.length; i++) for (var j = 0; j < specs[i][1].length; j++) VC_COLMAP[vcColKey(specs[i][1][j])] = Q["c" + i];
+            try { return fn(c, P, o); } finally { VC_COLMAP = null; }
+        };
+    }
     // ---- REGISTRE : [cle, nom affiche, section (0 Jeux & manga, 1 Stream & reactions, 2 Recit & finitions, 3 Effets SK), fonction, aide, rangee]
     // v6.0 : familles du catalogue 7 regroupees en un bouton personnalisable (rangee -> nom du bouton)
     var V2_VARIANTS = { "Woggle :": "Woggle", "Basic :": "Apparition", "Pop in :": "Pop in", "Pop out :": "Pop out", "Squish :": "Squish", "Rotation :": "Rotation boucle",
@@ -7285,7 +7315,6 @@
         ["challenger", "Arrivee d'un challenger", 0, v2Challenger, "Lignes : nom (blanc metal) / phrase doree (ex. Affronte les Maths)."],
         ["combo", "Compteur de combo", 0, v2Combo, "Fenetre : texte + nombre (1 a 9), entree 3D. Reglage : MK Combo."],
         ["victoire", "VICTOIRE / DEFAITE", 0, v2Victoire, "Ligne 1 : le mot (VICTOIRE, DEFAITE...)."],
-        ["aura", "Aura d'energie (calque sel.)", 0, v2Aura, "Selectionne le personnage. Couleur = Accent. Reglages : MK Flammes, MK Vitesse, MK Intensite %."],
         ["emote_colere", "Colere", 0, function (c, P, o) { return v2Emote(c, P, o, "colere"); }, "Veine de colere a cote du calque selectionne.", "Emote :"],
         ["emote_sueur", "Sueur", 0, function (c, P, o) { return v2Emote(c, P, o, "sueur"); }, "Goutte de sueur.", "Emote :"],
         ["emote_etoiles", "Etoiles", 0, function (c, P, o) { return v2Emote(c, P, o, "etoiles"); }, "Etoiles qui scintillent.", "Emote :"],
@@ -7294,7 +7323,7 @@
         ["emote_question", "?", 0, function (c, P, o) { return v2Emote(c, P, o, "question"); }, "Point d'interrogation.", "Emote 2 :"],
         ["emote_png", "Ton PNG", 0, v2EmotePng, "Choisis une ou plusieurs images (emotes trouvees sur internet) : meme pop que les emotes dessinees.", "Emote 2 :"],
         ["menace", "Menace (ゴゴゴ)", 0, function (c, P, o) { return v2Onomato(c, P, o, true); }, "Symboles menacants sur les cotes."],
-        ["cases", "Bandes manga (calques sel.)", 0, v2MangaPanels, "1 calque selectionne = 1 bande verticale ; les bandes glissent en alternance haut / bas."],
+        ["cases", "Bandes manga (calques sel.)", 0, m11C("cases", "Bandes manga", [["Couleur des cases", [WH]], ["Couleur des bordures", [[0.03, 0.03, 0.04]]]], v2MangaPanels), "1 calque selectionne = 1 bande verticale ; les bandes glissent en alternance haut / bas."],
         ["parole", "Mise en avant de celui qui parle", 1, v2Speaker, "Selectionne la webcam : bordure verte style Discord. MK Parle (case animable) pour l'allumer / l'eteindre."],
         ["motpause", "Mot de transition", 1, v2WordCard, "Ligne 1 : le mot."],
         ["recap", "Recapitulatif de fin", 1, v2Recap, "Fenetre : autant d'objets que tu veux (image + nom), titre et phrase."],
@@ -7304,7 +7333,6 @@
         ["spoil", "Badge d'avertissement", 2, v2SpoilBadge, "Ligne 1 : RISQUE DE SPOIL..."],
         ["titrederriere", "Titre derriere le personnage", 2, v2TitleBehind, "Selectionne le perso : le titre (ligne 1) se place sous lui."],
         ["eclat", "Eclat d'etoile", 2, v2Glint, "Scintillement sur le calque selectionne."],
-        ["fumee", "Nuage de fumee", 2, v2Smoke, "Pouf sur le calque selectionne."],
         ["code", "Pluie de code", 2, v2CodeRain, "Caracteres verts qui tombent (pre-compo)."],
         ["papier", "Cadre de papier dechire", 2, v2TornPaper, "Calque sel. : seuls ses bords sont dechires. Sinon fine bordure dechiree sur toute l'image (look archive : case MK Archive N&B)."],
         ["vieilecran", "Vieil ecran qui s'allume", 2, v2OldScreen, "Ecran noir qui s'allume ; il s'eteint a la fin du calque MK Vieil ecran (deplace sa fin pour choisir le moment)."],
@@ -7387,19 +7415,19 @@
         ["b_rayons", "Rayons dores", 14, bRayons, "Rayons qui tournent, derriere la selection. (morceau de : Revelation de nom / VICTORY)"],
         ["b_paillettes", "Paillettes", 14, bPaillettes, "Paillettes dorees qui scintillent. (morceau de : Revelation de nom / VICTORY)"],
         ["b_nb", "Noir et blanc", 14, bNB, "Image selectionnee en noir et blanc. (morceau de : Image N&B + fond blanc)"],
-        ["b_fondpop", "Fond blanc qui pop", 14, bFondPop, "Fond blanc arrondi qui pop derriere le calque selectionne. (morceau de : Image N&B + fond blanc)"],
+        ["b_fondpop", "Fond blanc qui pop", 14, m11C("b_fondpop", "Fond blanc qui pop", [["Couleur du fond", [WH]], ["Couleur sombre", [BK]]], bFondPop), "Fond blanc arrondi qui pop derriere le calque selectionne. (morceau de : Image N&B + fond blanc)"],
         ["b_contour", "Contour blanc (sticker)", 14, bContour, "PNG detoure : contour blanc + ombre dure. (morceau de : Sticker / Fiche perso)"],
         ["b_saccade", "Image saccadee", 14, bSaccade, "Petite rotation a 8 images/s, facon decoupage. (morceau de : Sticker papier decoupe)"],
         ["b_onde", "Onde audio", 14, bOnde, "Onde rouge du son (calque son selectionne ou le 1er). (morceau de : Onde audio + citation)"],
         ["b_assombrir", "Assombrir", 14, bAssombrir, "Le calque selectionne s'assombrit (0 -> -45). (morceau de : Yeux rouges)"],
-        ["b_yeux", "Yeux lumineux", 14, bYeux, "2 points rouges lumineux colles au perso (place-les sur ses yeux). (morceau de : Yeux rouges)"],
+        ["b_yeux", "Yeux lumineux", 14, m11C("b_yeux", "Yeux lumineux", [["Couleur des yeux", [[1, 0.1, 0.08]]]], bYeux), "2 points rouges lumineux colles au perso (place-les sur ses yeux). (morceau de : Yeux rouges)"],
         ["b_lettres", "Lettres qui tombent", 14, bLettres, "Texte selectionne : les lettres tombent une a une. (morceau de : Fiche perso)"],
-        ["b_ligne", "Ligne qui se trace", 14, bLigne, "Ligne blanche sous le calque selectionne. (morceau de : Fiche perso)"],
-        ["b_eclair", "Trait electrique", 14, bEclair, "Diagonale lumineuse qui tremble. (morceau de : Face-a-face eclair)"],
-        ["b_bulle", "Bulle \"...\"", 14, bBulle, "Bulle de discussion avec 3 points qui sautent. (morceau de : Split zigzag + bulles)"],
-        ["b_traitlum", "Trait de lumiere", 14, bTraitLum, "Trait lumineux qui passe toutes les 3 s. (morceau de : Carte de fin logo)"],
+        ["b_ligne", "Ligne qui se trace", 14, m11C("b_ligne", "Ligne qui se trace", [["Couleur de la ligne", [WH]]], bLigne), "Ligne blanche sous le calque selectionne. (morceau de : Fiche perso)"],
+        ["b_eclair", "Trait electrique", 14, m11C("b_eclair", "Trait electrique", [["Couleur du trait", [WH]]], bEclair), "Diagonale lumineuse qui tremble. (morceau de : Face-a-face eclair)"],
+        ["b_bulle", "Bulle \"...\"", 14, m11C("b_bulle", "Bulle", [["Couleur de la bulle", [WH]], ["Couleur du contour", [BK]], ["Couleur des points", [[0.45, 0.45, 0.48]]]], bBulle), "Bulle de discussion avec 3 points qui sautent. (morceau de : Split zigzag + bulles)"],
+        ["b_traitlum", "Trait de lumiere", 14, m11C("b_traitlum", "Trait de lumiere", [["Couleur du trait", [WH]]], bTraitLum), "Trait lumineux qui passe toutes les 3 s. (morceau de : Carte de fin logo)"],
         ["b_etoiles", "Etoiles qui poppent", 14, bEtoiles, "Ligne 1 = nombre d'etoiles (4 par defaut). (morceau de : Carte gacha)"],
-        ["b_hachures", "Hachures qui balaient", 14, bHachures, "Bande de hachures qui traverse (avant un bandeau). (morceau de : Bandeau nom (Kelyan))"],
+        ["b_hachures", "Hachures qui balaient", 14, m11C("b_hachures", "Hachures", [["Couleur des hachures", [WH]]], bHachures), "Bande de hachures qui traverse (avant un bandeau). (morceau de : Bandeau nom (Kelyan))"],
         // v6.8 : catalogue 9 (motion)
         ["m9_trombi", "Trombinoscope dessine", 15, m9Trombi, "Fenetre : un dessin + un pseudo par membre ; les dessins tremblent (boiling)."],
         ["m9_capture", "Capture qui pop", 15, m9ScreenPop, "Calque selectionne (ou image choisie) qui pop par-dessus la video, petite note entre parentheses a cote."],
@@ -7413,13 +7441,13 @@
         ["m9_insta", "Ecran de fin profil", 15, m9InstaEnd, "Profil (photo ronde, abonnes, bio, bouton S'abonner) recree en formes pour finir la video."],
         // v6.3 : catalogue 8 (Numiss)
         ["n8_intro", "Intro ecran noir + flash", 13, n8Intro, "Ecran noir pendant la Duree, puis s'ouvre sur un flash (02 VFX\\flash.mp4 si present)."],
-        ["n8_recherche", "Barre de recherche", 13, n8Search, "Ligne 1 = texte tape. Curseur = 03 Elements PNG\\curseur souris.png."],
+        ["n8_recherche", "Barre de recherche", 13, m11C("n8_recherche", "Barre de recherche", [["Couleur claire (barre, texte)", [WH]]], n8Search), "Ligne 1 = texte tape. Curseur = 03 Elements PNG\\curseur souris.png."],
         ["n8_neon", "Titre neon + chargement", 13, n8NeonTitle, "Ligne 1 = titre (contour lumineux), ligne 2 = sur-titre pixel. MK Chargement %."],
         ["n8_claque", "Titre qui claque", 13, n8Slam, "Ligne 1 = titre. Zoom 160 -> 100 %, flou radial, volet blanc a la fin."],
         ["n8_braises", "Braises", 13, n8Embers, "02 VFX\\braises.mp4 si present, sinon braises en particules (MK Vitesse %, MK Taille %).", "Ambiance :"],
         ["n8_karaoke", "Ambiance karaoke", 13, n8Karaoke, "Etalonnage orange, braises, reflet de lumiere, vignette (03 Elements PNG\\vignette.png), zoom lent.", "Ambiance :"],
         ["n8_nom", "Revelation de nom", 13, n8NameReveal, "Ligne 1 = nom. Rayons dores (01 Fonds\\rayons dores.png) + paillettes derriere le perso selectionne."],
-        ["n8_nb", "Image N&B + fond blanc", 13, n8ThoughtBW, "L'image selectionnee passe en noir et blanc, un fond blanc pop derriere."],
+        ["n8_nb", "Image N&B + fond blanc", 13, m11C("n8_nb", "Image N&B + fond", [["Couleur du fond", [WH]], ["Couleur sombre", [BK]]], n8ThoughtBW), "L'image selectionnee passe en noir et blanc, un fond blanc pop derriere."],
         ["n8_triple", "Triple ecran incline", 13, n8Triple, "Selectionne 3 calques (2 a 4) : les lignes coupent l'ecran, puis les plans glissent."],
         ["n8_jour", "Jour", 13, function (c, P, o) { return n8DayNight(c, P, o, "jour"); }, "Fond de jour (01 Fonds) sous la selection.", "Jour / nuit :"],
         ["n8_nuit", "Nuit", 13, function (c, P, o) { return n8DayNight(c, P, o, "nuit"); }, "Fond de nuit + lumiere de nuit sur l'image.", "Jour / nuit :"],
@@ -7427,10 +7455,10 @@
         ["n8_sticker", "Sticker papier decoupe", 13, n8Sticker, "PNG selectionne : contour blanc irregulier, ombre dure, image qui saute."],
         ["n8_onde", "Onde audio + citation", 13, n8AudioQuote, "Onde rouge du son (calque son selectionne ou le 1er), ligne 1 = citation."],
         ["n8_flash", "Flash chaud", 13, n8WarmFlash, "Sur la coupe (tete de lecture)."],
-        ["n8_yeux", "Yeux rouges", 13, n8RedEyes, "Perso selectionne : il s'assombrit, 2 yeux rouges lumineux (deplace-les sur ses yeux)."],
+        ["n8_yeux", "Yeux rouges", 13, m11C("n8_yeux", "Yeux rouges", [["Couleur des yeux", [[1, 0.1, 0.08]]]], n8RedEyes), "Perso selectionne : il s'assombrit, 2 yeux rouges lumineux (deplace-les sur ses yeux)."],
         ["n8_projecteurs", "Projecteurs", 13, n8Spotlights, "3 faisceaux qui balaient, derriere les calques selectionnes."],
         ["n8_choisis", "Choose your opponent", 13, n8Choose, "Ligne 1 = titre, lignes 2 et 3 = boutons. La main = 03 Elements PNG\\main wii.png."],
-        ["n8_fenetre", "Fenetre de jeu", 13, n8GameWindow, "Video selectionnee dans un cadre blanc arrondi."],
+        ["n8_fenetre", "Fenetre de jeu", 13, m11C("n8_fenetre", "Fenetre de jeu", [["Couleur du cadre et du nom", [WH]], ["Couleur du contour", [BK]]], n8GameWindow), "Video selectionnee dans un cadre blanc arrondi."],
         ["n8_fiche", "Fiche perso", 13, n8CharSheet, "Image du perso selectionnee. Fenetre : nom, points sous la ligne, police, couleurs, bande sous le perso, fond."],
         ["n8_miniatures", "Mur de miniatures", 13, n8ThumbWall, "Fenetre : images et titres au choix."],
         ["n8_faceaface", "Face-a-face eclair", 13, n8FaceOff, "2 videos selectionnees (gauche puis droite) separees par un eclair BD reglable ; chaque video remplit sa moitie."],
@@ -7440,10 +7468,10 @@
         ["n8_spirale", "Fond spirale", 13, n8Spiral, "Spirale qui tourne sur son propre centre ; couleur des rayons, du fond et vitesse reglables (MK Couleur rayons, MK Vitesse)."],
         ["n8_carrousel", "Carrousel Select game", 13, n8Carousel, "Fenetre : images + titre ; MK Selection avance d'un ecran a l'autre."],
         ["n8_victoire", "VICTORY", 13, n8Victory, "Ligne 1 = mot, ligne 2 = points. Rayons dores + paillettes derriere le perso selectionne."],
-        ["n8_round", "Carton ROUND 2", 13, n8Round, "Lignes : sur-titre / titre / sous-titre."],
-        ["n8_info", "Bandeau info TV", 13, n8NewsTicker, "Lignes : titre / texte qui defile / heure / chaine. Image selectionnee = vignette a droite."],
+        ["n8_round", "Carton ROUND 2", 13, m11C("n8_round", "Carton ROUND", [["Couleur neon", [[0.15, 0.85, 1]]], ["Couleur secondaire", [[0.3, 0.45, 1]]], ["Couleur claire", [[0.6, 0.85, 1]]], ["Couleur du fond", [[0.02, 0.04, 0.15], [0.02, 0.05, 0.15]]]], n8Round), "Lignes : sur-titre / titre / sous-titre."],
+        ["n8_info", "Bandeau info TV", 13, m11C("n8_info", "Bandeau info TV", [["Couleur rouge (DIRECT, ALERTE)", [[0.85, 0.05, 0.1], [1, 0.15, 0.15]]], ["Couleur des bandeaux clairs", [WH]], ["Couleur sombre", [[0.1, 0.1, 0.12], BK]]], n8NewsTicker), "Lignes : titre / texte qui defile / heure / chaine. Image selectionnee = vignette a droite."],
         ["n8_pub", "Fausse pub", 13, n8AdBurst, "Etoile qui pop (MK Couleur) : mets ton objet devant. Mention PUBLICITE."],
-        ["n8_fin", "Carte de fin logo", 13, n8EndCard, "Lignes : nom / role 1 / role 2 / reseau / mail / musique. Logos Pr / Ae de ta bibliotheque."],
+        ["n8_fin", "Carte de fin logo", 13, m11C("n8_fin", "Carte de fin logo", [["Couleur du titre", [[0.18, 0.32, 0.95]]], ["Couleur du fond", [[0.03, 0.05, 0.2], [0.05, 0.08, 0.3]]], ["Couleur claire", [WH]]], n8EndCard), "Lignes : nom / role 1 / role 2 / reseau / mail / musique. Logos Pr / Ae de ta bibliotheque."],
         ["n8_bandeau", "Bandeau nom (Kelyan)", 13, n8NameBars, "Ligne 1 = nom, ligne 2 = sous-titre. Hachures puis 2 barres en biais."],
         ["n8_chibi", "Chibi sur le gameplay", 13, n8ChibiCorner, "Chibi selectionne : grand, en bas a droite, se balance."],
         ["n8_expressions", "Bibliotheque d'expressions", 13, n8Faces, "Fenetre : tes visages (vide possible). MK Expression = visage affiche."],
@@ -7601,7 +7629,7 @@
         ["te_ch_counter", "Compteur 0 -> N", 10, c8Counter, "Compte de 0 jusqu'au nombre de la ligne 1 (sinon 1000) sur la Duree, arrondi, arrivee freinee. Texte sel. ou nouveau.", "Creators Home :"],
         ["te_ch_rise", "Texte qui monte (cadre)", 10, c8Rise, "Texte sel. : monte de 250 px dans un cadre masque, en 12 images (depart franc, arrivee tres freinee).", "Creators Home :"],
         ["te_ch_slide", "Texte glisse", 10, c8Slide, "Texte sel. : les lettres glissent de 150 px une par une (decalage -100 -> 100, rampe, lissage bas 100 %).", "Creators Home :"],
-        ["te_ch_highlight", "Surligneur", 10, c8Highlight, "Texte sel. : rectangle jaune 55 % qui se deroule sous le texte en 10 images.", "Creators Home :"],
+        ["te_ch_highlight", "Surligneur", 10, m11C("te_ch_highlight", "Surligneur", [["Couleur du surligneur", [[1, 0.86, 0.1]]]], c8Highlight), "Texte sel. : rectangle jaune 55 % qui se deroule sous le texte en 10 images.", "Creators Home :"],
         ["vi_ch_echo", "Fantome (echo)", 12, c8Echo, "Calque sel. qui bouge : effet Echo, 3 echos, attenuation 0,3, intervalle -0,02 s.", "Creators Home :"],
         ["vi_ch_focus", "Mettre en valeur", 12, c8Focus, "Calque sel. : tout autour s'assombrit (exposition -2,5, masque inverse adouci 60) en 12 images.", "Creators Home :"]
     ];
@@ -8936,7 +8964,6 @@
         for (var i = 0; i < s.length; i++) Ls.push(s[i]);
         vsScreen(c, PAL(), L[0] || "", L[1] || "", c.time, DUR() + 1.5, Ls);
     }), "Lignes 1 / 2 = noms. Avec 2 calques selectionnes, chacun remplit sa moitie.");
-    btn(s14, "Vitre brisee", run("vitre", function () { var c = comp(); if (c) glassShatter(c, c.time, DUR() + 1); }));
     btn(s14, "Reflet lumineux (calque sel.)", run("reflet", eachSel(function (c, L) { shineSweep(c, L); })));
     btn(s14, "Separation RVB (calque sel.)", run("rvb", eachSel(function (c, L) { rgbSplit(c, L); })));
     btn(s14, "Epingle localisation (ligne 1)", run("epingle", function () { var c = comp(); if (!c) return; prep(); var L = lines(et.text); locationPin(c, L[0] || "", swA.col, c.time, DUR() + 1.5); }));

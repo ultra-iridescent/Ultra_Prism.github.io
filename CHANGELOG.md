@@ -1,5 +1,13 @@
 # Violet Cypher - historique des versions
 
+## 7.5 - 11/12/2026 (refonte Ultra Prism, phase P1)
+- Mode simple / mode avance (bouton engrenage en haut) : "Mouvement & placement" n'apparait et ne s'applique qu'en mode avance.
+- Vitesse : le reglage Vitesse accelere ou ralentit aussi les animations par expression (rayons, shakes, emotes, effets Finzar, spirale...), pas seulement les images cles.
+- Couleurs reglables sur 16 effets qui avaient des couleurs figees (Bandes manga, briques Fond blanc / Yeux / Ligne / Trait electrique / Bulle / Trait de lumiere / Hachures, Barre de recherche, Image N&B, Yeux rouges, Fenetre de jeu, Carton ROUND, Bandeau info TV, Carte de fin logo, Surligneur).
+- Doublons regroupes en un seul effet avec un menu "Variante" dans sa fenetre : Pop, Secousse, Flash, Contour sticker, Projecteurs (les variantes existantes passent aussi en menu).
+- Retires du catalogue (decision) : Aura d'energie, Nuage de fumee, Vitre brisee.
+- Noyau commun up_core.jsx (remplissage 16:9 / 9:16, position a dimensions separees, conversion compo -> calque, lueur Deep Glow ou native, proprietes FR/EN) charge par les 6 extensions ; Violet Cypher et Infra-Orange l'utilisent deja.
+
 ## 7.4 - 11/12/2026
 - Fond spirale : rotation sur le vrai point de convergence des rayons (1005 x 524 px dans spirale.png, avant 549 : 25 px d'ecart qui faisaient tourner autour d'un point decale).
 - Face-a-face / split : plus leger pour le PC. L'ondulation (expressions recalculees a chaque image) n'est creee que si sa puissance est > 0 ; halo un peu moins flou.
