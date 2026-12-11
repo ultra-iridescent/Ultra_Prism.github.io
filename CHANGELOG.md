@@ -10,6 +10,7 @@
 - Mire TV refaite : 3 styles (barres de couleur, neige, ecran bleu VHS avec compteur), bandeau de texte (PAS DE SIGNAL par defaut), effet vieux televiseur (lignes de balayage, bord bombe, halo) et glitch.
 - Ecran de fin profil refait : theme sombre ou clair, entree en cascade, compteur d'abonnes qui monte, curseur qui clique sur S'abonner (le bouton passe a Abonne, +1 abonne), publications en bas (cases grises ou cadres SLOT).
 - Emotes : choix du style dans la fenetre (Dessine, net et recolorable, ou Anime, image de 04 Emotes anime), taille reglable. Nouvelles emotes Choc et Degoute (rayures de malaise qui descendent, vagues de nausee, petite goutte).
+- Emotes anime triees : Je realise et Agace (nouvelles, style anime), 2e image pour Sueur (gicle), Etoiles (lot 2) et Degoute (rayures crayon) ; bandes de Degoute en violet (MK Couleur).
 - Lignes de vitesse : generees (comme avant) ou image anime (3 au choix), couleur reglable.
 - Les videos sont lues en boucle, en mode Ecran, avec MK Vitesse % et MK Opacite % (fonction commune vcVfx).
 - Les videos (Mixkit / Pixabay, gratuites) vont dans 2 - Bibliotheque\Assets Numiss\02 VFX (videos) ; elles ne sont pas dans ce depot (licence : pas de redistribution telles quelles).

@@ -3483,11 +3483,19 @@
     }
     var V2_EMOTES = [["colere", "Colere"], ["sueur", "Sueur"], ["etoiles", "Yeux etoiles"], ["exclamation", "!"], ["question", "?"], ["rougir", "Rougir"], ["choc", "Choc"]];
     // v7.9 : style "Anime" = image de 2 - Bibliotheque\Assets Numiss\04 Emotes anime\<kind>.png (memes animations que le dessin)
-    var V2_EMN = { colere: "Colere", sueur: "Sueur", etoiles: "Etoiles", rougir: "Rougir", exclamation: "!", question: "?", choc: "Choc", degoute: "Degoute" };
-    function v2EmoteAnime(c, o, kind, pos, R, k) {
-        var t0 = o.start, D = o.dur + 1, L = numLayer(c, "04 Emotes anime", kind, "MK Emote " + kind + " (anime)", t0, D, false); if (!L) return null;
+    var V2_EMN = { colere: "Colere", sueur: "Sueur", etoiles: "Etoiles", rougir: "Rougir", exclamation: "!", question: "?", choc: "Choc", degoute: "Degoute", realise: "Je realise", agace: "Agace" };
+    var V2_EM2 = { sueur: "gicle", etoiles: "lot 2", degoute: "rayures crayon" };   // emotes qui ont une 2e image (<kind> 2.png)
+    var V2_EMONLY = { realise: 1, agace: 1 };   // emotes sans version dessinee
+    function v2EmoteAnime(c, o, kind, pos, R, k, v) {
+        var t0 = o.start, D = o.dur + 1, L = numLayer(c, "04 Emotes anime", kind + (v ? " 2" : ""), "MK Emote " + kind + " (anime)", t0, D, false);
+        if (!L && v) L = numLayer(c, "04 Emotes anime", kind, "MK Emote " + kind + " (anime)", t0, D, false);
+        if (!L) return null;
         vcFit(c, L, pos[0], pos[1], R * 2.8, R * 2.8, false, false);
         ctrl(L, "slider", "MK Taille %", k);
+        if (kind == "degoute") {   // bandes de gene en violet (couleur reglable : MK Couleur)
+            ctrl(L, "color", "MK Couleur", [0.54, 0.36, 0.84]);
+            try { var fl = fx(L, "ADBE Fill"), fc = c6P(fl, /^(color|couleur)$/i); if (fc) fc.expression = E("MK Couleur"); } catch (e) {}
+        }
         var sc = '/100' + (kind == "colere" ? '*(1+0.1*Math.abs(Math.sin((time-inPoint)*9)))' : '');
         T(L).property("ADBE Scale").expression = POP("0", E("MK Taille %") + sc);
         if (kind == "sueur") T(L).property("ADBE Position").expression = 'add(value,[0,(time-inPoint)*' + Math.round(45 * R / 60) + '])';
@@ -3500,10 +3508,15 @@
     function v2Emote(c, P, o, kind) {
         var u = v2u(c), base = selPos(c), t0 = o.start, D = o.dur + 1;
         var pos = v2Clamp([base[0] + 120 * u, base[1] - 180 * u], c, 90 * u), R = 60 * u, RED = [0.95, 0.15, 0.15];
-        var Q = vcAsk("emote_" + kind, "Emote " + (V2_EMN[kind] || kind), [{ k: "style", l: "Style", t: "select", o: ["Dessine (net, recolorable)", "Anime (image de la bibliotheque)"], d: 0 }, { k: "taille", l: "Taille (%)", t: "num", d: 100 }],
+        var sty = V2_EMONLY[kind] ? ["Anime (image de la bibliotheque)"] : ["Dessine (net, recolorable)", "Anime (image de la bibliotheque)"];
+        if (V2_EM2[kind]) sty.push("Anime 2 (" + V2_EM2[kind] + ")");
+        var Q = vcAsk("emote_" + kind, "Emote " + (V2_EMN[kind] || kind), [{ k: "style", l: "Style", t: "select", o: sty, d: 0 }, { k: "taille", l: "Taille (%)", t: "num", d: 100 }],
             "Style Anime : l'image vient de 2 - Bibliotheque\\Assets Numiss\\04 Emotes anime (" + kind + ".png). Si elle manque, le dessin est utilise.");
         if (kind == "degoute") pos = [base[0], base[1] - 150 * u];
-        if (Q.style == 1) { var A = v2EmoteAnime(c, o, kind, pos, R, Math.max(5, Q.taille)); if (A) { timeRange(A, c, t0, D); return A; } }
+        if (kind == "realise") pos = [base[0], base[1] - 200 * u];
+        var st = V2_EMONLY[kind] ? Q.style + 1 : Q.style;   // 0 dessine, 1 anime, 2 anime 2
+        if (st >= 1) { var A = v2EmoteAnime(c, o, kind, pos, R, Math.max(5, Q.taille), st == 2); if (A) { timeRange(A, c, t0, D); return A; } }
+        if (V2_EMONLY[kind]) throw "Emote " + V2_EMN[kind] + " : image introuvable (2 - Bibliotheque\\Assets Numiss\\04 Emotes anime\\" + kind + ".png).";
         if (kind == "exclamation" || kind == "question") {   // v6.2 : ! et ? dessines pareil (meme rouge, meme contour, meme animation)
             var ex = v2ShapeAt(c, "MK Emote " + kind, pos);
             ctrl(ex, "color", "MK Couleur", RED); ctrl(ex, "slider", "MK Taille %", Math.max(5, Q.taille));
@@ -7499,6 +7512,8 @@
         ["emote_question", "?", 0, function (c, P, o) { return v2Emote(c, P, o, "question"); }, "Point d'interrogation.", "Emote 2 :"],
         ["emote_choc", "Choc", 0, function (c, P, o) { return v2Emote(c, P, o, "choc"); }, "Traits de surprise qui jaillissent.", "Emote 2 :"],
         ["emote_degoute", "Degoute", 0, function (c, P, o) { return v2Emote(c, P, o, "degoute"); }, "Rayures de malaise qui descendent sur le visage, vagues de nausee.", "Emote 2 :"],
+        ["emote_realise", "Je realise", 0, function (c, P, o) { return v2Emote(c, P, o, "realise"); }, "Traits au-dessus de la tete (style anime).", "Emote 2 :"],
+        ["emote_agace", "Agace", 0, function (c, P, o) { return v2Emote(c, P, o, "agace"); }, "Gribouillis d'agacement (style anime).", "Emote 2 :"],
         ["emote_png", "Ton PNG", 0, v2EmotePng, "Choisis une ou plusieurs images (emotes trouvees sur internet) : meme pop que les emotes dessinees.", "Emote 2 :"],
         ["menace", "Menace (ゴゴゴ)", 0, function (c, P, o) { return v2Onomato(c, P, o, true); }, "Symboles menacants sur les cotes."],
         ["cases", "Bandes manga (calques sel.)", 0, m11C("cases", "Bandes manga", [["Couleur des cases", [WH]], ["Couleur des bordures", [[0.03, 0.03, 0.04]]]], v2MangaPanels), "1 calque selectionne = 1 bande verticale ; les bandes glissent en alternance haut / bas."],
