@@ -5900,13 +5900,27 @@
         c7Keys(c, T(w).property("ADBE Position"), t0 + D - 0.3, [[0, [-W * 0.6, H / 2]], [7, [W / 2, H / 2]], [13, [W * 1.6, H / 2]]], "doux");
         var gb = fx(w, "ADBE Gaussian Blur 2"); setP(gb, "ADBE Gaussian Blur 2-0001", Math.round(60 * u)); setP(gb, "ADBE Gaussian Blur 2-0002", 2);
         mb(c, w);
-        var v = numLayer(c, "02 VFX (videos)", "volet blanc", "MK Volet blanc video", t0 + D - 0.3, 1.2); if (v) { w.remove(); v.moveToBeginning(); }
+        var v = numLayer(c, "02 VFX (videos)", "volet blanc", "MK Volet blanc video", t0 + D - 0.3, 1.2); if (v) { w.remove(); v.blendingMode = BlendingMode.SCREEN; v.moveToBeginning(); }
         return t;
     }
     // 06 braises (VFX braises.mp4 si present, sinon particules) / 45 ambiance karaoke
+    var N8_BR = ["braises", "braises 2", "braises 3"];
     function n8Embers(c, P, o) {
-        var t0 = o.start, D = Math.max(o.dur + 2, 3), v = numLayer(c, "02 VFX (videos)", "braises", "MK Braises", t0, D);
-        if (v) { v.blendingMode = BlendingMode.SCREEN; v.moveToBeginning(); return v; }
+        var t0 = o.start, D = Math.max(o.dur + 2, 3), Q = { src: 0, op: 100, sp: 100, tint: false, col: [1, 0.55, 0.15] }, v = null;
+        if (!o.noAsk) Q = vcAsk("braises", "Braises", [
+            { k: "src", l: "Rendu", t: "select", o: ["Video 1 : etincelles nettes", "Video 2 : fines etincelles + fumee", "Video 3 : bokeh flou", "Particules (generees)"], d: 0 },
+            { k: "op", l: "Opacite (%)", t: "num", d: 100 }, { k: "sp", l: "Vitesse (%)", t: "num", d: 100 },
+            { k: "tint", l: "Changer la couleur", t: "check", d: false }, { k: "col", l: "Couleur", t: "color", d: [1, 0.55, 0.15] }],
+            "Les videos sont dans 2 - Bibliotheque\\Assets Numiss\\02 VFX (videos). Si la video choisie manque, la premiere trouvee est prise, sinon les particules.");
+        if (Q.src < 3) { v = numLayer(c, "02 VFX (videos)", N8_BR[Q.src], "MK Braises", t0, D); for (var i = 0; !v && i < N8_BR.length; i++) v = numLayer(c, "02 VFX (videos)", N8_BR[i], "MK Braises", t0, D); }
+        if (v) {
+            v.blendingMode = BlendingMode.SCREEN; v.moveToBeginning();
+            ctrl(v, "slider", "MK Vitesse %", Math.max(1, Q.sp)); ctrl(v, "slider", "MK Opacite %", Math.max(0, Math.min(100, Q.op)));
+            try { v.timeRemapEnabled = true; v.property("ADBE Time Remapping").expression = 'var d=source.duration, k=Math.max(0.01,' + E("MK Vitesse %") + '/100); var t=(time-inPoint)*k; t-Math.floor(t/d)*d'; v.outPoint = t0 + D; } catch (e) {}
+            T(v).property("ADBE Opacity").expression = 'var f=Math.min(1,(time-inPoint)/0.4,(outPoint-time)/0.4); Math.max(0,f)*' + E("MK Opacite %");
+            if (Q.tint) { var tn = fx(v, "ADBE Tint"); setP(tn, "ADBE Tint-0001", c4([0, 0, 0])); setP(tn, "ADBE Tint-0002", c4(Q.col)); setP(tn, "ADBE Tint-0003", 100); }
+            return v;
+        }
         var l = numParticles(c, "MK Braises", t0, D, "braises", [[1, 0.55, 0.1], [1, 0.75, 0.25], [1, 0.35, 0.05]], 70); l.moveToBeginning(); return l;
     }
     function n8Karaoke(c, P, o) {
@@ -5916,7 +5930,7 @@
         var bc = fx(a, "ADBE Brightness & Contrast 2"); setP(bc, "ADBE Brightness & Contrast 2-0002", 18);
         var gw = fx(a, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 65); setP(gw, "ADBE Glo2-0003", Math.round(40 * u)); setP(gw, "ADBE Glo2-0004", 0.6);
         var tf = fx(a, "ADBE Geometry2"); try { tf.property("ADBE Geometry2-0003").expression = 'linear(time,inPoint,outPoint,100,105)'; } catch (e) {}
-        var em = n8Embers(c, P, { start: t0, dur: D - 2 }); timeRange(em, c, t0, D);
+        var em = n8Embers(c, P, { start: t0, dur: D - 2, noAsk: true }); timeRange(em, c, t0, D);
         var lf = v2Solid(c, BK, "MK Ambiance flare", t0, D); lf.moveToBeginning(); lf.blendingMode = BlendingMode.ADD;
         var fl = fx(lf, "ADBE Lens Flare");
         try { fl.property("ADBE Lens Flare-0001").expression = '[thisComp.width*(0.15+0.7*(time-inPoint)/Math.max(1,outPoint-inPoint)), thisComp.height*0.18]'; setP(fl, "ADBE Lens Flare-0002", 80); } catch (e) {}
@@ -6593,7 +6607,7 @@
     // volet blanc qui traverse l'ecran (centre sur la tete de lecture)
     function bVolet(c, P, o) {
         var u = v2u(c), W = c.width, H = c.height, t = Math.max(0, c.time - 0.23), w = numLayer(c, "02 VFX (videos)", "volet blanc", "MK Volet blanc", t, 1.2);
-        if (w) { w.moveToBeginning(); return w; }
+        if (w) { w.blendingMode = BlendingMode.SCREEN; w.moveToBeginning(); return w; }
         w = v2Solid(c, WH, "MK Volet blanc", t, 0.45); w.moveToBeginning();
         c7Keys(c, T(w).property("ADBE Position"), t, [[0, [-W * 0.6, H / 2]], [7, [W / 2, H / 2]], [13, [W * 1.6, H / 2]]], "doux");
         var gb = fx(w, "ADBE Gaussian Blur 2"); setP(gb, "ADBE Gaussian Blur 2-0001", Math.round(60 * u)); setP(gb, "ADBE Gaussian Blur 2-0002", 2); mb(c, w); return w;
@@ -7464,7 +7478,7 @@
         ["n8_recherche", "Barre de recherche", 13, m11C("n8_recherche", "Barre de recherche", [["Couleur claire (barre, texte)", [WH]]], n8Search), "Ligne 1 = texte tape. Curseur = 03 Elements PNG\\curseur souris.png."],
         ["n8_neon", "Titre neon + chargement", 13, n8NeonTitle, "Ligne 1 = titre (contour lumineux), ligne 2 = sur-titre pixel. MK Chargement %."],
         ["n8_claque", "Titre qui claque", 13, n8Slam, "Ligne 1 = titre. Zoom 160 -> 100 %, flou radial, volet blanc a la fin."],
-        ["n8_braises", "Braises", 13, n8Embers, "02 VFX\\braises.mp4 si present, sinon braises en particules (MK Vitesse %, MK Taille %).", "Ambiance :"],
+        ["n8_braises", "Braises", 13, n8Embers, "3 videos de braises au choix (ou particules) : opacite, vitesse et couleur reglables (MK Vitesse %, MK Opacite %).", "Ambiance :"],
         ["n8_karaoke", "Ambiance karaoke", 13, n8Karaoke, "Etalonnage orange, braises, reflet de lumiere, vignette (03 Elements PNG\\vignette.png), zoom lent.", "Ambiance :"],
         ["n8_nom", "Revelation de nom", 13, n8NameReveal, "Ligne 1 = nom. Rayons dores (01 Fonds\\rayons dores.png) + paillettes derriere le perso selectionne."],
         ["n8_nb", "Image N&B + fond blanc", 13, m11C("n8_nb", "Image N&B + fond", [["Couleur du fond", [WH]], ["Couleur sombre", [BK]]], n8ThoughtBW), "L'image selectionnee passe en noir et blanc, un fond blanc pop derriere."],
