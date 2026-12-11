@@ -1,5 +1,9 @@
 # Violet Cypher - historique des versions
 
+## 7.4 - 11/12/2026
+- Fond spirale : rotation sur le vrai point de convergence des rayons (1005 x 524 px dans spirale.png, avant 549 : 25 px d'ecart qui faisaient tourner autour d'un point decale).
+- Face-a-face / split : plus leger pour le PC. L'ondulation (expressions recalculees a chaque image) n'est creee que si sa puissance est > 0 ; halo un peu moins flou.
+
 ## 7.3 - 11/12/2026
 - Face-a-face et Split zigzag : ondulation du trait, puissance (px, 0 = aucune), vitesse et nombre de vagues reglables dans la fenetre et apres coup (MK Ondulation, MK Ondulation vitesse, MK Ondulation vagues). Les decoupes des deux videos suivent la meme vague (2 px de recouvrement, aucune zone vide).
 
