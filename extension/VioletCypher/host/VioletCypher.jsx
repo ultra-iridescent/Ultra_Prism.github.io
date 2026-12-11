@@ -7001,18 +7001,60 @@
     }
     // m51 mire TV avec glitch (coupure de quelques images)
     function m9TestCard(c, P, o) {
-        var W = c.width, H = c.height, t0 = o.start, i;
-        var Q = vcAsk("m9mire", "Mire TV (coupure)", [{ k: "img30", l: "Duree (images a 30 i/s)", t: "num", d: 8 }, { k: "glitch", l: "Glitch (decalage + bruit)", t: "check", d: true }]);
-        var D = Math.max(2, Q.img30) / 30, l = c.layers.addShape(); l.name = uniq(c, "MK Mire TV"); l.label = 11; T(l).property("ADBE Position").setValue([0, 0]); T(l).property("ADBE Anchor Point").setValue([0, 0]);
-        var top = [[0.75, 0.75, 0.75], [0.75, 0.75, 0], [0, 0.75, 0.75], [0, 0.75, 0], [0.75, 0, 0.75], [0.75, 0, 0], [0, 0, 0.75]];
-        var mid = [[0, 0, 0.75], [0.07, 0.07, 0.07], [0.75, 0, 0.75], [0.07, 0.07, 0.07], [0, 0.75, 0.75], [0.07, 0.07, 0.07], [0.75, 0.75, 0.75]];
-        var low = [[0, 0.13, 0.3], [1, 1, 1], [0.2, 0, 0.42], [0.07, 0.07, 0.07], [0.02, 0.02, 0.02], [0.07, 0.07, 0.07], [0.12, 0.12, 0.12]];
-        var bw = W / 7, rows = [[top, 0, H * 0.67], [mid, H * 0.67, H * 0.08], [low, H * 0.75, H * 0.25]];
-        for (var r2 = 0; r2 < 3; r2++) for (i = 0; i < 7; i++) { var g = grp(l, "barre " + r2 + "-" + i); rect(g, [bw + 2, rows[r2][2] + 1], [bw * i + bw / 2, rows[r2][1] + rows[r2][2] / 2]); fill(g, rows[r2][0][i]); }
-        timeRange(l, c, t0, D);
-        if (Q.glitch) {
-            var of = fx(l, "ADBE Offset"); try { of.property("ADBE Offset-0001").expression = 'posterizeTime(15); seedRandom(1,false); [value[0]+random(-' + Math.round(W * 0.08) + ',' + Math.round(W * 0.08) + '), value[1]]'; } catch (e) {}
-            var nz = fx(l, "ADBE Noise"); setP(nz, "ADBE Noise-0001", 25);
+        var W = c.width, H = c.height, t0 = o.start, u = v2u(c), i;
+        var Q = vcAsk("m9mire", "Mire TV (coupure)", [{ k: "style", l: "Style", t: "select", o: ["Barres de couleur", "Neige (pas de signal)", "Ecran bleu VHS"], d: 0 },
+            { k: "img30", l: "Duree (images a 30 i/s)", t: "num", d: 8 }, { k: "txt", l: "Texte (vide = aucun)", t: "text", d: "PAS DE SIGNAL" },
+            { k: "crt", l: "Vieux televiseur (lignes, bord bombe, halo)", t: "check", d: true }, { k: "glitch", l: "Glitch (decalage + bruit)", t: "check", d: true }]);
+        var D = Math.max(2, Q.img30) / 30, l;
+        if (Q.style == 1) {   // neige : bruit noir et blanc qui change a chaque image
+            l = v2Solid(c, [0.5, 0.5, 0.5], "MK Mire neige", t0, D);
+            var nz0 = fx(l, "ADBE Noise"); setP(nz0, "ADBE Noise-0001", 100); c6P(nz0, /color|couleur/i, 0); c6P(nz0, /clip|ecrete|écrête/i, 1);
+            var bc = fx(l, "ADBE Brightness & Contrast 2"); setP(bc, "ADBE Brightness & Contrast 2-0002", 40);
+        } else if (Q.style == 2) {   // ecran bleu de magnetoscope
+            l = v2Solid(c, [0.02, 0.16, 0.78], "MK Mire ecran bleu", t0, D);
+            var fv = pickFont(["VCROSDMono", "VCR OSD Mono", "Consolas", "CourierNewPS-BoldMT", "Arial-BoldMT"]);
+            var pl = v2Text(c, "LECTURE \u25B6", { size: Math.round(58 * u), font: fv, fill: WH, name: "MK Mire VHS lecture", pos: [W * 0.08, H * 0.12] });
+            T(pl).property("ADBE Anchor Point").expression = 'var r=sourceRectAtTime(time,false); [r.left, r.top]';
+            timeRange(pl, c, t0, D);
+            var tc = v2Text(c, "SP 00:00:00", { size: Math.round(52 * u), font: fv, fill: WH, name: "MK Mire VHS compteur", pos: [W * 0.08, H * 0.86] });
+            T(tc).property("ADBE Anchor Point").expression = 'var r=sourceRectAtTime(time,false); [r.left, r.top]';
+            try { tc.property("ADBE Text Properties").property("ADBE Text Document").expression = '"SP " + timeToTimecode(time - inPoint + 3723, 30).substr(0, 8)'; } catch (e) {}
+            timeRange(tc, c, t0, D);
+        } else {   // barres de couleur
+            l = c.layers.addShape(); l.name = uniq(c, "MK Mire TV"); l.label = 11; T(l).property("ADBE Position").setValue([0, 0]); T(l).property("ADBE Anchor Point").setValue([0, 0]);
+            var top = [[0.75, 0.75, 0.75], [0.75, 0.75, 0], [0, 0.75, 0.75], [0, 0.75, 0], [0.75, 0, 0.75], [0.75, 0, 0], [0, 0, 0.75]];
+            var mid = [[0, 0, 0.75], [0.07, 0.07, 0.07], [0.75, 0, 0.75], [0.07, 0.07, 0.07], [0, 0.75, 0.75], [0.07, 0.07, 0.07], [0.75, 0.75, 0.75]];
+            var low = [[0, 0.13, 0.3], [1, 1, 1], [0.2, 0, 0.42], [0.07, 0.07, 0.07], [0.02, 0.02, 0.02], [0.07, 0.07, 0.07], [0.12, 0.12, 0.12]];
+            var bw = W / 7, rows = [[top, 0, H * 0.67], [mid, H * 0.67, H * 0.08], [low, H * 0.75, H * 0.25]];
+            for (var r2 = 0; r2 < 3; r2++) for (i = 0; i < 7; i++) { var g = grp(l, "barre " + r2 + "-" + i); rect(g, [bw + 2, rows[r2][2] + 1], [bw * i + bw / 2, rows[r2][1] + rows[r2][2] / 2]); fill(g, rows[r2][0][i]); }
+            timeRange(l, c, t0, D);
+        }
+        if (trim(Q.txt || "") && Q.style != 2) {   // bandeau de texte au centre (style chaine TV)
+            var bd = c.layers.addShape(); bd.name = uniq(c, "MK Mire bandeau"); T(bd).property("ADBE Position").setValue([W / 2, H / 2]);
+            var gb = grp(bd, "bandeau"); rect(gb, [W * 0.46, H * 0.13], [0, 0]); fill(gb, [0.02, 0.02, 0.03]); timeRange(bd, c, t0, D);
+            var tt = v2Text(c, trim(Q.txt).toUpperCase(), { size: Math.round(64 * u), font: pickFont(["VCROSDMono", "VCR OSD Mono", "Consolas", "Arial-BoldMT"]), fill: WH, name: "MK Mire texte", pos: [W / 2, H / 2] });
+            T(tt).property("ADBE Scale").expression = 'var r=sourceRectAtTime(time,false); var k=Math.min(1,' + Math.round(W * 0.42) + '/Math.max(1,r.width)); value*k';
+            timeRange(tt, c, t0, D);
+        } else if (trim(Q.txt || "") && Q.style == 2) {
+            var tv = v2Text(c, trim(Q.txt).toUpperCase(), { size: Math.round(64 * u), font: pickFont(["VCROSDMono", "VCR OSD Mono", "Consolas", "Arial-BoldMT"]), fill: WH, name: "MK Mire texte", pos: [W / 2, H / 2] });
+            T(tv).property("ADBE Opacity").expression = 'Math.floor((time-inPoint)*2)%2==0 ? 100 : 0';
+            timeRange(tv, c, t0, D);
+        }
+        if (Q.crt) {   // lignes de balayage + bord bombe + halo, sur un calque d'effets au-dessus de la mire
+            var lh = Math.max(1, Math.round(H / 540)), sl = c.layers.addShape(); sl.name = uniq(c, "MK Mire lignes"); T(sl).property("ADBE Position").setValue([0, 0]); T(sl).property("ADBE Anchor Point").setValue([0, 0]);
+            var gs = grp(sl, "ligne"); rect(gs, [W + 40, lh], [W / 2, lh / 2]); fill(gs, [0, 0, 0]);
+            repeater(gs, String(Math.ceil(H / (2 * lh)) + 1), '[0,' + (2 * lh) + ']');
+            T(sl).property("ADBE Opacity").setValue(28); timeRange(sl, c, t0, D);
+            var ad = adjust(c, "MK Mire vieux televiseur", t0, D); ad.moveToBeginning();
+            try { var oc = fx(ad, "ADBE Optics Compensation"); c6P(oc, /field of view|champ/i, 28, PropertyValueType.OneD); } catch (e) {}
+            var gw = fx(ad, "ADBE Glo2"); setP(gw, "ADBE Glo2-0002", 70); setP(gw, "ADBE Glo2-0003", Math.round(18 * u)); setP(gw, "ADBE Glo2-0004", 0.5);
+            if (Q.glitch) {
+                var of = fx(ad, "ADBE Offset"); try { of.property("ADBE Offset-0001").expression = 'posterizeTime(15); seedRandom(1,false); [thisComp.width/2+random(-' + Math.round(W * 0.06) + ',' + Math.round(W * 0.06) + '), thisComp.height/2+random(-' + Math.round(H * 0.02) + ',' + Math.round(H * 0.02) + ')]'; } catch (e) {}
+                var nz = fx(ad, "ADBE Noise"); setP(nz, "ADBE Noise-0001", 18);
+            }
+        } else if (Q.glitch) {
+            var of2 = fx(l, "ADBE Offset"); try { of2.property("ADBE Offset-0001").expression = 'posterizeTime(15); seedRandom(1,false); [value[0]+random(-' + Math.round(W * 0.08) + ',' + Math.round(W * 0.08) + '), value[1]]'; } catch (e) {}
+            var nz2 = fx(l, "ADBE Noise"); setP(nz2, "ADBE Noise-0001", 25);
         }
         return l;
     }
@@ -7479,7 +7521,7 @@
         ["m9_tag", "Etiquette nom (Persona)", 15, m9Tag, "Nom + role dans un cartouche incline facon Persona ; il s'agrandit avec le texte (pave possible)."],
         ["m9_sms", "Conversation SMS", 15, m9SMS, "Texte : une ligne = un message ; > au debut = ton message (bulle bleue a droite)."],
         ["m9_nb", "Passage N&B dramatique", 15, m9DramaBW, "Noir et blanc contraste + zoom lent + grain, sur la reaction (calque de reglage)."],
-        ["m9_mire", "Mire TV (coupure)", 15, m9TestCard, "Mire de barres de couleur avec glitch pendant quelques images."],
+        ["m9_mire", "Mire TV (coupure)", 15, m9TestCard, "Coupure TV : barres de couleur, neige ou ecran bleu VHS, texte, effet vieux televiseur et glitch."],
         ["m9_anecdote", "Carton ANECDOTE", 15, m9Anecdote, "Gros titre en 2 lignes, deux photos en coin, emoji en bas."],
         ["m9_cadre", "Plan reduit + legende", 15, m9FrameCaption, "Le plan selectionne se reduit dans un cadre fin, legende en capitales dessous, ? qui pop avant."],
         ["m9_insta", "Ecran de fin profil", 15, m9InstaEnd, "Profil (photo ronde, abonnes, bio, bouton S'abonner) recree en formes pour finir la video."],
