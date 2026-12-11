@@ -5972,7 +5972,7 @@
         if (!v) return null;
         v.blendingMode = BlendingMode.SCREEN; v.moveToBeginning();
         ctrl(v, "slider", "MK Vitesse %", Math.max(1, Q.sp)); ctrl(v, "slider", "MK Opacite %", Math.max(0, Math.min(100, Q.op)));
-        try { v.timeRemapEnabled = true; v.property("ADBE Time Remapping").expression = 'var d=source.duration, k=Math.max(0.01,' + E("MK Vitesse %") + '/100); var t=(time-inPoint)*k; t-Math.floor(t/d)*d'; v.outPoint = t0 + D; } catch (e) {}
+        try { v.timeRemapEnabled = true; v.property("ADBE Time Remapping").expression = 'var d=source.duration, k=Math.max(0.01,' + E("MK Vitesse %") + '/100); var t=(time-inPoint)*k; ' + (Q.once ? 'Math.min(t,d-0.04)' : 't-Math.floor(t/d)*d'); v.outPoint = t0 + D; } catch (e) {}
         T(v).property("ADBE Opacity").expression = 'var f=Math.min(1,(time-inPoint)/0.4,(outPoint-time)/0.4); Math.max(0,f)*' + E("MK Opacite %");
         if (Q.tint) { var tn = fx(v, "ADBE Tint"); setP(tn, "ADBE Tint-0001", c4([0, 0, 0])); setP(tn, "ADBE Tint-0002", c4(Q.col)); setP(tn, "ADBE Tint-0003", 100); }
         return v;
@@ -6700,7 +6700,14 @@
         if (!r) throw "Rayons introuvables : 01 Fonds\\rayons dores.png";
         vcFit(c, r, W / 2, H / 2, W * 1.6, W * 1.6, true, false); T(r).property("ADBE Rotate Z").expression = 'time*12'; T(r).property("ADBE Scale").expression = POP("0"); if (s.length) r.moveAfter(v2Lowest(s)); return r;
     }
-    function bPaillettes(c, P, o) { var l = numParticles(c, "MK Paillettes", o.start, o.dur + 2.5, "paillettes", [[1, 0.9, 0.4], [1, 1, 0.8]], 45); l.moveToBeginning(); return l; }
+    function bPaillettes(c, P, o) {
+        var Q = vcAsk("paillettes", "Paillettes", [{ k: "src", l: "Rendu", t: "select", o: ["Video : paillettes qui scintillent (plein ecran)", "Generees (dorees)"], d: 0 },
+            { k: "op", l: "Opacite (%)", t: "num", d: 100 }, { k: "sp", l: "Vitesse (%)", t: "num", d: 100 },
+                    { k: "tint", l: "Changer la couleur", t: "check", d: false }, { k: "col", l: "Couleur", t: "color", d: [1, 0.85, 0.35] }],
+            "Video : 2 - Bibliotheque\\Assets Numiss\\02 VFX (videos)\\paillettes.mp4.");
+        if (Q.src == 0) { var v = vcVfx(c, ["paillettes"], 0, "MK Paillettes", o.start, o.dur + 2.5, Q); if (v) return v; }
+        var l = numParticles(c, "MK Paillettes", o.start, o.dur + 2.5, "paillettes", [[1, 0.9, 0.4], [1, 1, 0.8]], 45); l.moveToBeginning(); return l;
+    }
     function bNB(c, P, o) { var s = bSel(o, "Selectionne l'image."); for (var i = 0; i < s.length; i++) { var bw = fx(s[i], "ADBE Black&White"); bw.name = c7Name(s[i], "MK Noir et blanc"); } return s[0]; }
     // fond blanc arrondi qui pop derriere le calque selectionne
     function bFondPop(c, P, o) {
@@ -7981,7 +7988,19 @@
                 if (Q.src < 2 && vcVfx(c, ["confettis", "confettis 2"], Q.src, "MK Confettis", c.time, p.dur + 1, Q)) return;
                 burst(c, PALp(p), c.time, p.dur + 1, "confettis");
             },
-            etincelles: function (p) { var c = compH(); burst(c, PALp(p), c.time, p.dur, "etincelles"); },
+            etincelles: function (p) {
+                var c = compH(), Q = vcAsk("etincelles", "Etincelles", [
+                    { k: "src", l: "Rendu", t: "select", o: ["Video 1 : gerbe qui explose (sur la selection)", "Video 2 : etincelles qui flottent (plein ecran)", "Generees (couleurs du style)"], d: 0 },
+                    { k: "op", l: "Opacite (%)", t: "num", d: 100 }, { k: "sp", l: "Vitesse (%)", t: "num", d: 100 },
+                    { k: "tint", l: "Changer la couleur", t: "check", d: false }, { k: "col", l: "Couleur", t: "color", d: [1, 0.6, 0.2] }],
+                    "Videos : 2 - Bibliotheque\\Assets Numiss\\02 VFX (videos) (etincelles.mp4, etincelles 2.mp4).");
+                if (Q.src < 2) {
+                    Q.once = Q.src == 0;
+                    var v = vcVfx(c, ["etincelles", "etincelles 2"], Q.src, "MK Etincelles", c.time, Math.max(p.dur, Q.src == 0 ? 2.5 : 1), Q);
+                    if (v) { if (Q.src == 0) { var sp = selPos(c); T(v).property("ADBE Position").setValue([sp[0], sp[1]]); } return; }
+                }
+                burst(c, PALp(p), c.time, p.dur, "etincelles");
+            },
             neon: function (p) { eachH(function (c, L) { neonGlow(c, L, p.acc); }); },
             // 11 chat & rpg
             chat: function (p) {
