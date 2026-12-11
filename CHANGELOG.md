@@ -1,5 +1,11 @@
 # Violet Cypher - historique des versions
 
+## 7.2 - 11/12/2026 (retours des tests P0)
+- Face-a-face : par defaut, barre de lumiere droite et inclinee comme la reference Numiss (coeur blanc + halo doux flou, sans contour noir). Lueur reglable en % (0 = aucune), contour sombre reglable en epaisseur (0 = aucun, par defaut), aussi apres coup (MK Lueur %, MK Contour).
+- Split zigzag : plus de contour noir par defaut (MK Contour pour le remettre).
+- Fond spirale : plus de reglage de placement (centre et rayon mesures fixes), fond toujours sous la spirale.
+- Mouvement & placement : ne deplace plus les calques qui couvrent tout l'ecran (fonds, spirale).
+
 ## 7.1 - 11/12/2026 (refonte Ultra Prism, phase P0)
 - Face-a-face eclair et Split zigzag refaits : chaque video remplit sa moitie (16:9 et 9:16), decoupe par masques sur les videos (plus de caches blancs), 2 px de recouvrement sous le trait, vrai eclair BD aux angles irreguliers (ou zigzag / trait droit), couleur, epaisseur, duree du trace, contour, lueur, glissement et inversion gauche/droite reglables.
 - Placement des videos (coverRect) : gere les positions a dimensions separees et les calques parentes.

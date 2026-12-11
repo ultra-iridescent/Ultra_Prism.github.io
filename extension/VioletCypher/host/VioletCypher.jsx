@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "7.1";
+    var VERSION = "7.2";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -7122,7 +7122,9 @@
             var tops = [], inn = 1e9, outt = -1e9, box = null, set = {};
             for (i = 0; i < nl.length; i++) set[nl[i].id] = 1;
             for (i = 0; i < nl.length; i++) { L = nl[i]; inn = Math.min(inn, L.inPoint); outt = Math.max(outt, L.outPoint); if (!L.parent || !set[L.parent.id]) { if (L.adjustmentLayer) continue; tops.push(L); } }
-            var tb = Math.min(outt - c.frameDuration, t0 + 0.5);
+            var tb = Math.min(outt - c.frameDuration, t0 + 0.5), keep = [];
+            for (i = 0; i < tops.length; i++) { var bb = tops[i].nullLayer ? null : vcGenBox(tops[i], tb); if (bb && bb[0] <= 1 && bb[1] <= 1 && bb[2] >= c.width - 1 && bb[3] >= c.height - 1) continue; keep.push(tops[i]); }
+            tops = keep;
             for (i = 0; i < tops.length; i++) { if (tops[i].nullLayer) continue; try { if (tops[i].source && tops[i].source.mainSource instanceof SolidSource && tops[i].source.width >= c.width) continue; } catch (e7) {} var b = vcGenBox(tops[i], tb); if (b) box = box ? [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])] : b; }
             var cx = box ? (box[0] + box[2]) / 2 : c.width / 2, cy = box ? (box[1] + box[3]) / 2 : c.height / 2;
             var n = c.layers.addNull(); n.name = uniq(c, "MK Placement"); n.label = 2; timeRange(n, c, inn, outt - inn);
@@ -7174,11 +7176,11 @@
         if (s.length < 2) throw "Ecran coupe : selectionne 2 calques.";
         var zig = mode == "zigzag";
         var Q = vcAsk(zig ? "split_zigzag" : "split_eclair", zig ? "Split zigzag + bulles" : "Face-a-face eclair", [
-            { k: "style", l: "Forme du trait", t: "select", o: ["Eclair BD", "Zigzag regulier", "Trait droit"], d: zig ? 1 : 0 },
+            { k: "style", l: "Forme du trait", t: "select", o: ["Eclair BD", "Zigzag regulier", "Trait droit (comme la reference)"], d: zig ? 1 : 2 },
             { k: "dents", l: "Nombre d'angles", t: "num", d: zig ? 8 : 6 }, { k: "amp", l: "Amplitude des angles (% largeur)", t: "num", d: zig ? 2.5 : 3.5 },
-            { k: "incl", l: "Inclinaison de la coupe (% largeur)", t: "num", d: zig ? 0 : 8 },
-            { k: "cTrait", l: "Couleur du trait", t: "color", d: zig ? [1, 0.8, 0.05] : WH }, { k: "ep", l: "Epaisseur du trait", t: "num", d: zig ? 22 : 12 },
-            { k: "contour", l: "Contour sombre autour du trait", t: "check", d: true }, { k: "lueur", l: "Lueur", t: "check", d: !zig },
+            { k: "incl", l: "Inclinaison de la coupe (% largeur)", t: "num", d: zig ? 0 : 7 },
+            { k: "cTrait", l: "Couleur du trait", t: "color", d: zig ? [1, 0.8, 0.05] : WH }, { k: "ep", l: "Epaisseur du trait", t: "num", d: zig ? 22 : 16 },
+            { k: "contourEp", l: "Epaisseur du contour sombre (0 = aucun)", t: "num", d: 0 }, { k: "lueur", l: "Lueur douce (%, 0 = aucune)", t: "num", d: zig ? 0 : 100 },
             { k: "trace", l: "Duree du trace (images)", t: "num", d: 6 }, { k: "glisse", l: "Les videos arrivent en glissant", t: "check", d: !zig },
             { k: "inverse", l: "Inverser gauche / droite", t: "check", d: false }, { k: "bulles", l: "Bulles \"...\" au-dessus", t: "check", d: zig },
             { k: "duree", l: "Duree (s)", t: "num", d: o.dur + 2 }]);
@@ -7197,12 +7199,22 @@
         }
         var ln = v2Shape(c, zig ? "MK Split trait" : "MK Face-a-face eclair");
         ctrl(ln, "color", "MK Couleur", Q.cTrait); ctrl(ln, "slider", "MK Epaisseur", Math.max(1, Q.ep) * u);
+        ctrl(ln, "slider", "MK Contour", Math.max(0, Q.contourEp) * u); ctrl(ln, "slider", "MK Lueur %", Math.max(0, Q.lueur));
         var gt = grp(ln, "trait"); path(gt, bolt, false); var st = stroke(gt, Q.cTrait, Q.ep * u, E("MK Couleur"), E("MK Epaisseur"));
-        try { st.property("ADBE Vector Stroke Line Join").setValue(1); st.property("ADBE Vector Stroke Line Cap").setValue(2); } catch (e) {}
-        if (Q.contour) { var gc = grp(ln, "contour"); path(gc, bolt, false); var sc2 = stroke(gc, [0.05, 0.05, 0.07], Q.ep * u + 10 * u, null, E("MK Epaisseur") + "+" + Math.round(10 * u)); try { sc2.property("ADBE Vector Stroke Line Join").setValue(1); } catch (e) {} }
-        var tr = ln.property("ADBE Root Vectors Group").addProperty("ADBE Vector Filter - Trim");
-        c7Keys(c, tr.property("ADBE Vector Trim End"), t0, [[Q.glisse ? 7 : 0, 0], [(Q.glisse ? 7 : 0) + Math.max(1, Math.round(Q.trace)), 100]], "doux");
-        if (Q.lueur) vcDeepGlow(ln, u, 1);
+        try { st.property("ADBE Vector Stroke Line Join").setValue(Q.style == 2 ? 2 : 1); st.property("ADBE Vector Stroke Line Cap").setValue(2); } catch (e) {}
+        var gc = grp(ln, "contour"); path(gc, bolt, false); var sc2 = stroke(gc, [0.05, 0.05, 0.07], Q.ep * u, null, 'var c=effect("MK Contour")(1); c>0 ? effect("MK Epaisseur")(1)+2*c : 0');
+        try { sc2.property("ADBE Vector Stroke Line Join").setValue(1); } catch (e) {}
+        GT(gc).property("ADBE Vector Group Opacity").expression = 'effect("MK Contour")(1)>0 ? 100 : 0';
+        var tr = ln.property("ADBE Root Vectors Group").addProperty("ADBE Vector Filter - Trim"), dl = Q.glisse ? 7 : 0, tl = Math.max(1, Math.round(Q.trace));
+        c7Keys(c, tr.property("ADBE Vector Trim End"), t0, [[dl, 0], [dl + tl, 100]], "doux");
+        // lueur : copie du trait, plus large et floutee, sous le trait (plus propre qu'une lueur d'effet)
+        var gl = v2Shape(c, (zig ? "MK Split" : "MK Face-a-face") + " lueur"), gg = grp(gl, "halo"); path(gg, bolt, false);
+        var REF = LREF(ln);
+        stroke(gg, Q.cTrait, Q.ep * u * 3, REF + '.effect("MK Couleur")(1)', REF + '.effect("MK Epaisseur")(1)*3');
+        var tr2 = gl.property("ADBE Root Vectors Group").addProperty("ADBE Vector Filter - Trim"); c7Keys(c, tr2.property("ADBE Vector Trim End"), t0, [[dl, 0], [dl + tl, 100]], "doux");
+        var gb = fx(gl, "ADBE Gaussian Blur 2"); setP(gb, "ADBE Gaussian Blur 2-0001", 28 * u); setP(gb, "ADBE Gaussian Blur 2-0003", 1);
+        T(gl).property("ADBE Opacity").expression = 'Math.min(100,' + REF + '.effect("MK Lueur %")(1)*0.85)';
+        timeRange(gl, c, t0, D); gl.moveToBeginning();
         timeRange(ln, c, t0, D); ln.moveToBeginning();
         if (Q.bulles) for (k = 0; k < 2; k++) {
             var bx = W * (k ? 0.75 : 0.25), b = v2ShapeAt(c, "MK Bulle points " + (k + 1), [bx, H * 0.14]);
@@ -7222,10 +7234,8 @@
         var u = v2u(c), W = c.width, H = c.height, t0 = o.start, s = c6Lay(o);
         var Q = vcAsk("spirale", "Fond spirale", [{ k: "cRayons", l: "Couleur des rayons", t: "color", d: WH }, { k: "cFond", l: "Couleur du fond", t: "color", d: [0.95, 0.55, 0.65] },
             { k: "opa", l: "Opacite des rayons (%)", t: "num", d: 55 }, { k: "vit", l: "Vitesse (degres par seconde)", t: "num", d: 90 }, { k: "sens", l: "Sens", t: "select", o: ["Anti-horaire", "Horaire"], d: 0 },
-            { k: "cx", l: "Centre de la spirale X (% de l'image)", t: "num", d: 52.34, h: "Mesure sur spirale.png : a changer seulement si tu remplaces l'image" },
-            { k: "cy", l: "Centre de la spirale Y (% de l'image)", t: "num", d: 50.83 }, { k: "rayon", l: "Rayon de la spirale (% largeur image)", t: "num", d: 20.5 },
             { k: "duree", l: "Duree (s)", t: "num", d: Math.max(o.dur + 3, c.duration - t0) }]);
-        var D = Math.max(0.2, Q.duree);
+        var D = Math.max(0.2, Q.duree); Q.cx = 52.34; Q.cy = 50.83; Q.rayon = 20.5;   // centre et rayon mesures sur spirale.png
         var bg = v2Solid(c, Q.cFond, "MK Spirale fond", t0, D); ctrl(bg, "color", "MK Couleur", Q.cFond);
         var fl = fx(bg, "ADBE Fill"); try { fl.property("ADBE Fill-0002").expression = E("MK Couleur"); } catch (e) {}
         var sp = numLayer(c, "01 Fonds", "spirale", "MK Spirale", t0, D, false); if (!sp) throw "Spirale introuvable : 2 - Bibliotheque\\Assets Numiss\\01 Fonds\\spirale.png";
@@ -7240,7 +7250,7 @@
         var f2 = fx(sp, "ADBE Fill"); try { f2.property("ADBE Fill-0002").expression = E("MK Couleur rayons"); } catch (e) {}
         tr.property("ADBE Rotate Z").expression = E("MK Vitesse") + '*(time-inPoint)';
         tr.property("ADBE Opacity").setValue(Math.max(0, Math.min(100, Q.opa)));
-        var low = s.length ? v2Lowest(s) : null; if (low) { sp.moveAfter(low); bg.moveAfter(sp); } else { bg.moveToEnd(); sp.moveBefore(bg); }
+        var low = s.length ? v2Lowest(s) : null; if (low) { sp.moveAfter(low); bg.moveAfter(sp); } else { sp.moveToEnd(); bg.moveToEnd(); }
         return sp;
     }
 
