@@ -707,6 +707,10 @@
     var q = el("span", "quick", "▶"); q.setAttribute("role", "button"); q.title = "Appliquer tout de suite (réglages actuels)"; media.appendChild(q);
     var star = el("span", "star", "★"); star.title = "Favori"; star.setAttribute("role", "button");
     if (getList("favs").indexOf(id) >= 0) b.classList.add("fav");
+    var pk = el("span", "pick"); pk.setAttribute("role", "checkbox"); pk.setAttribute("aria-checked", "false"); pk.setAttribute("aria-label", "Ajouter " + f.n + " a la pile"); pk.title = "Ajouter a la pile (plusieurs effets d'un coup)"; pk.tabIndex = 0;
+    pk.addEventListener("click", function (e) { e.stopPropagation(); pileToggle(f); });
+    pk.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); pileToggle(f); } });
+    media.appendChild(pk);
     b.append(media, el("span", "fxname", f.n), star);
     star.addEventListener("click", function (e) { e.stopPropagation(); toggleFav(id); });
     q.addEventListener("click", function (e) {
@@ -810,6 +814,7 @@
     if (!g) { g = group("Réglages de l'effet"); g.id = "shAsk"; $("#shFields").insertBefore(g, $("#shFields").firstChild); }
     g.innerHTML = ""; g.appendChild(el("span", "label", "Réglages de l'effet"));
     if (ask.intro) g.appendChild(el("p", "hint", ask.intro));
+    if (S.pile >= 0 && PILE[S.pile] && PILE[S.pile].opts) { var po = PILE[S.pile].opts; ask.fields.forEach(function (fd) { if (po[fd.k] !== undefined && fd.t !== "list") fd.d = po[fd.k]; }); }
     S.getters = askFields(g, ask.fields);
     // le texte / la police de l'effet sont deja dans ses reglages : on retire les doublons
     var hasT = ask.fields.some(function (x) { return x.t === "text" || x.t === "list"; }), hasF = ask.fields.some(function (x) { return x.t === "font"; });
@@ -818,8 +823,10 @@
       var gg = fl.parentNode; $("#fstore").appendChild(fl); if (gg && gg.querySelectorAll(".fld").length === 0) gg.remove();
     });
   }
-  function openFx(f) {
-    S.f = f; S.vi = varIdx(f);
+  function openFx(f, pileIdx) {
+    S.f = f; S.pile = (pileIdx === undefined || pileIdx === null) ? -1 : pileIdx; S.vi = S.pile >= 0 && PILE[S.pile] ? (PILE[S.pile].vi || 0) : varIdx(f);
+    $("#shApply").textContent = S.pile >= 0 ? "Enregistrer dans la pile" : "Appliquer";
+    $("#shTitleTag").textContent = S.pile >= 0 ? "Réglages pour la pile (effet " + (S.pile + 1) + ")" : "";
     var sh = $("#sheet"); sh.classList.remove("out"); sh.hidden = false; document.body.classList.add("sheet-on");
     $("#shName").textContent = f.n; $("#shCat").textContent = catName(f.c) + (f.v ? "  ·  " + f.v.length + " variantes" : "");
     $("#shFav").classList.toggle("on", getList("favs").indexOf(fxId(f)) >= 0);
@@ -842,6 +849,13 @@
   }
   function applyFx() {
     var f = S.f; if (!f) return;
+    if (S.pile >= 0 && PILE[S.pile]) {   // v7.6 : on garde les reglages pour la pile
+      var it = PILE[S.pile], mm = metaOf(actOf(f, S.vi)), g0 = gather({}), base = {}, keys = mm.f.concat(["c1", "c2", "acc", "sfxauto"]);
+      keys.forEach(function (k) { if (k === "sfx") k = "sfxauto"; if (g0[k] !== undefined) base[k] = g0[k]; });
+      if (base.text !== undefined) base.lines = g0.lines; if (mm.f.indexOf("speakers") >= 0) base.speakers = g0.speakers;
+      it.vi = S.vi; it.n = labelOf(f, S.vi); it.opts = S.getters ? readGetters(S.getters) : null; it.base = base; it.gen = genRead(fxId(f));
+      pileSave(); closeFx(); toast("Réglages enregistrés dans la pile"); return;
+    }
     var vi = S.vi, a = actOf(f, vi), arg = argOf(f, vi), extra = {};
     if (arg) for (var k in arg) extra[k] = arg[k];
     if (S.getters) extra.opts = readGetters(S.getters);
@@ -888,6 +902,59 @@
     head.addEventListener("click", function () { var o = !g.classList.contains("open"); g.classList.toggle("open", o); store("genopen", o ? "1" : "0"); });
     g.append(head, body); box.appendChild(g);
   }
+  // ------------------------------------------------------------ v7.6 : PILE D'EFFETS (cocher plusieurs effets, les ordonner, les appliquer d'un coup)
+  // un element : { id (carte), vi (variante), n (nom), on (actif), opts (reglages de sa fenetre), gen (Mouvement & placement), base (texte, police, couleurs, duree...) }
+  var PILE = []; try { PILE = JSON.parse(load("pile") || "[]") || []; } catch (e) { PILE = []; }
+  function pileSave() { store("pile", JSON.stringify(PILE)); paintPile(); markPicks(); }
+  function pileHas(id) { for (var i = 0; i < PILE.length; i++) if (PILE[i].id === id) return i; return -1; }
+  function pileToggle(f) {
+    var id = fxId(f), i = pileHas(id), vi = varIdx(f);
+    if (i >= 0) PILE.splice(i, 1); else PILE.push({ id: id, vi: vi, n: labelOf(f, vi), on: true, opts: null, gen: null, base: null });
+    pileSave(); if (i < 0 && PILE.length === 1) { $("#pilePanel").hidden = false; store("pileopen", "1"); paintPile(); }
+  }
+  function markPicks() { $$(".fxcard", root).forEach(function (b) { var on = pileHas(b.dataset.id) >= 0, k = b.querySelector(".pick"); b.classList.toggle("picked", on); if (k) { k.setAttribute("aria-checked", on ? "true" : "false"); k.textContent = on ? "✓" : ""; } }); }
+  function pileItemParams(it) {
+    var f = fxById(it.id); if (!f) return null;
+    var vi = (f.v && it.vi >= 0 && it.vi < f.v.length) ? it.vi : 0, x = {}, arg = argOf(f, vi), k;
+    if (arg) for (k in arg) x[k] = arg[k];
+    if (it.base) for (k in it.base) x[k] = it.base[k];
+    if (it.opts) x.opts = it.opts;
+    var gv = it.gen || (advMode() ? genRead(it.id) : null); if (gv) x.gen = gv;
+    return { a: actOf(f, vi), n: it.n, x: x };
+  }
+  function pileApply() {
+    var items = []; PILE.forEach(function (it) { if (!it.on) return; var p = pileItemParams(it); if (p) items.push(p); });
+    if (!items.length) { toast("Coche au moins un effet actif dans la pile.", true); return; }
+    runAct("pile", { items: items }, "Pile (" + items.length + " effets)", $("#pileGo"), function (res) { if (res.ok) PILE.forEach(function (it) { if (it.on) pushRecent(it.id); }); });
+  }
+  function paintPile() {
+    var bar = $("#pileBar"), list = $("#pileList"); if (!bar) return;
+    bar.hidden = !PILE.length; document.body.classList.toggle("pile-on", !!PILE.length);
+    var nOn = PILE.filter(function (it) { return it.on; }).length;
+    $("#pileCount").textContent = PILE.length + " effet" + (PILE.length > 1 ? "s" : "") + (nOn !== PILE.length ? " · " + nOn + " actif" + (nOn > 1 ? "s" : "") : "");
+    list.innerHTML = "";
+    PILE.forEach(function (it, i) {
+      var f = fxById(it.id), row = el("li", "pitem" + (it.on ? "" : " off"));
+      var tg = el("input"); tg.type = "checkbox"; tg.checked = !!it.on; tg.id = "pon" + i; tg.title = "Activer / desactiver"; tg.addEventListener("change", function () { it.on = tg.checked; pileSave(); });
+      var nm = el("label", "pname"); nm.htmlFor = tg.id; nm.append(el("b", "", (i + 1) + ". "), document.createTextNode(it.n || (f ? f.n : it.id)));
+      if (!f) nm.appendChild(el("small", "", " (effet introuvable)"));
+      else if (it.opts || it.base || it.gen) nm.appendChild(el("small", "", " · réglé"));
+      var ac = el("span", "pacts");
+      ac.append(btn("Régler", "Ouvrir la fenêtre de cet effet pour la pile", function () { if (f) openFx(f, i); }, "mini wide"),
+        btn("↑", "Monter", function () { if (i > 0) { PILE.splice(i - 1, 0, PILE.splice(i, 1)[0]); pileSave(); } }, "mini"),
+        btn("↓", "Descendre", function () { if (i < PILE.length - 1) { PILE.splice(i + 1, 0, PILE.splice(i, 1)[0]); pileSave(); } }, "mini"),
+        btn("✕", "Retirer de la pile", function () { PILE.splice(i, 1); pileSave(); }, "mini del"));
+      row.append(tg, nm, ac); list.appendChild(row);
+    });
+    $("#pilePanel").hidden = !PILE.length || load("pileopen") === "0";
+    $("#pileToggle").setAttribute("aria-expanded", $("#pilePanel").hidden ? "false" : "true");
+  }
+  function setupPile() {
+    $("#pileToggle").addEventListener("click", function () { var p = $("#pilePanel"); p.hidden = !p.hidden; store("pileopen", p.hidden ? "0" : "1"); paintPile(); });
+    $("#pileGo").addEventListener("click", pileApply);
+    $("#pileClear").addEventListener("click", function () { PILE = []; pileSave(); toast("Pile vidée"); });
+    paintPile(); markPicks();
+  }
   function setupSheet() {
     $("#shBack").addEventListener("click", closeFx);
     $("#shCancel").addEventListener("click", closeFx);
@@ -898,7 +965,8 @@
       else if (e.key === "Enter" && (e.ctrlKey || (e.target.tagName !== "TEXTAREA" && e.target.tagName !== "BUTTON"))) { e.preventDefault(); applyFx(); }
     });
   }
-  function markFavs() { var fav = getList("favs"); $$(".fxcard", root).forEach(function (b) { b.classList.toggle("fav", fav.indexOf(b.dataset.id) >= 0); }); }
+  function markFavs2() {}
+  function markFavs() { try { markPicks(); } catch (e) {} var fav = getList("favs"); $$(".fxcard", root).forEach(function (b) { b.classList.toggle("fav", fav.indexOf(b.dataset.id) >= 0); }); }
   function renderStrips() {
     [["favs", "#favBox", "#favCards"], ["recents", "#recBox", "#recCards"]].forEach(function (s) {
       var box = $(s[2]); box.innerHTML = "";
@@ -906,6 +974,7 @@
       ids.forEach(function (id) { box.appendChild(makeCard(fxById(id))); });
       $(s[1]).hidden = !ids.length || !!$("#q").value.trim();
     });
+    try { markPicks(); } catch (e) {}
   }
   function renderLib() {
     $$("details.cat", root).forEach(function (d) {
@@ -1102,6 +1171,7 @@
     }, { passive: true });
     $("#q").addEventListener("focus", function () { top.classList.remove("up"); });
     setupSheet();
+    setupPile();
     mountFontField();
     var bA = $("#bAdv"); if (bA) bA.addEventListener("click", function (e) { e.stopPropagation(); store("advmode", advMode() ? "0" : "1"); syncAdv(); if (S.f) renderSheet(); toast(advMode() ? "Mode avancé : réglages précis visibles" : "Mode simple"); });
     syncAdv();

@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "7.5";
+    var VERSION = "7.6";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -7937,26 +7937,51 @@
         A.v2_trame = function (p) { p.type = "Damier etoiles"; return A.fond(p); };
         A.v2_fleche = function (p) { p.arrowstyle = "etiquette"; return A.fleche(p); };
         A.v2_grilleappel = function (p) { p.gridstyle = "appel"; return A.grille(p); };
-        $.global.MKX_run = function (name, str) {
-            var p;
-            try { p = eval("(" + str + ")"); } catch (e) { return json({ ok: false, err: "Parametres invalides." }); }
-            if (!A[name]) return json({ ok: false, err: "Action inconnue : " + name });
+        // v7.6 : un effet = une execution (police, reglages de la fenetre, Mouvement & placement, bruitage) ; partage par MKX_run et la pile
+        var runOne = function (name, p) {
             FONT_OVERRIDE = p.font ? trim(p.font) : "";
             VC_OPTS = p.opts || null;
             if (!p.dur || p.dur <= 0) p.dur = 1.5;
             if (!p.tdur || p.tdur <= 0) p.tdur = 0.25;
             if (!p.speakers) p.speakers = [{ name: "1", col: p.acc }];
             var res = json({ ok: true });
-            if (p.probe && !/^v2_/.test(name)) return json({ ok: false, err: "Pas de reglages a lire pour cet effet." });
-            var undo = name.indexOf("lib") !== 0 && !p.probe;   // v6.6 : lecture des reglages (aucune creation) hors annulation
-            if (undo) app.beginUndoGroup(APPNAME + " - " + name);
             try { var cS = (p.sfxauto && app.project && app.project.activeItem instanceof CompItem) ? app.project.activeItem : null, tS = cS ? cS.time : 0;
                 var cG = (p.gen && !p.probe && app.project && app.project.activeItem instanceof CompItem) ? app.project.activeItem : null, sG = cG ? vcGenSnap(cG) : null, tG = cG ? cG.time : 0;
                 var r = A[name](p); if (r) res = r;
                 if (cG && res.indexOf('"ok":false') < 0) vcGenApply(cG, sG, p.gen, tG);   // v7.0 : reglages communs (Mouvement & placement)
                 if (cS && res.indexOf('"ok":false') < 0) { var sk = sfxKey(name); if (sk) sfxAuto(cS, sk, tS); } }
             catch (err) { res = (err && err.ask) ? json({ ok: false, ask: err.ask }) : json({ ok: false, err: String(err.message || err) + (err.line ? " (ligne " + err.line + ")" : "") }); }
-            VC_OPTS = null;
+            VC_OPTS = null; FONT_OVERRIDE = "";
+            return res;
+        };
+        // v7.6 : pile d'effets : chaque effet s'applique dans l'ordre, sur la meme selection et au meme instant ; un seul Ctrl+Z annule toute la pile
+        A.pile = function (p) {
+            var c = compH(), items = p.items || [], sel = v2Arr(c.selectedLayers), t0 = c.time, done = 0, errs = [], i, j;
+            for (i = 0; i < items.length; i++) {
+                var it = items[i]; if (!it || !A[it.a] || it.a == "pile") { errs.push((it && it.n) || "?"); continue; }
+                for (j = 1; j <= c.numLayers; j++) { try { c.layer(j).selected = false; } catch (e) {} }   // meme selection qu'au depart pour chaque effet
+                for (j = 0; j < sel.length; j++) { try { sel[j].selected = true; } catch (e2) {} }
+                c.time = t0;
+                var pi = {}, k; for (k in p) if (k != "items") pi[k] = p[k]; var x = it.x || {}; for (k in x) pi[k] = x[k];
+                if (!pi.opts) pi.opts = {};   // effet a fenetre jamais regle : ses valeurs par defaut
+                var r = runOne(it.a, pi);
+                if (r.indexOf('"ok":false') >= 0) { var m = /"err":"((?:[^"\\]|\\.)*)"/.exec(r); errs.push((it.n || it.a) + (m ? " : " + m[1] : "")); } else done++;
+            }
+            c.time = t0;
+            var msg = done + " effet" + (done > 1 ? "s" : "") + " de la pile applique" + (done > 1 ? "s" : "") + " (un seul Ctrl+Z annule tout)";
+            if (errs.length) msg += ". Non appliques : " + errs.join(" ; ");
+            return json({ ok: done > 0, msg: msg, err: done ? undefined : msg });
+        };
+        $.global.MKX_run = function (name, str) {
+            var p;
+            try { p = eval("(" + str + ")"); } catch (e) { return json({ ok: false, err: "Parametres invalides." }); }
+            if (!A[name]) return json({ ok: false, err: "Action inconnue : " + name });
+            if (p.probe && !/^v2_/.test(name)) return json({ ok: false, err: "Pas de reglages a lire pour cet effet." });
+            var undo = name.indexOf("lib") !== 0 && !p.probe;   // v6.6 : lecture des reglages (aucune creation) hors annulation
+            if (undo) app.beginUndoGroup(APPNAME + " - " + (name == "pile" ? "pile d'effets" : name));
+            var res;
+            if (name == "pile") { try { res = A.pile(p); } catch (err) { res = json({ ok: false, err: String(err.message || err) }); } }
+            else res = runOne(name, p);
             if (undo) app.endUndoGroup();
             return res;
         };

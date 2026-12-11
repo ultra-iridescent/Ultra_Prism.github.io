@@ -1,5 +1,10 @@
 # Violet Cypher - historique des versions
 
+## 7.6 - 11/12/2026 (refonte Ultra Prism, phase P2 : empilement)
+- Pile d'effets : une case a cocher sur chaque carte ajoute l'effet a la pile. Barre "Pile" en bas : ordre (monter / descendre), activer / desactiver, retirer, "Regler" (ouvre la fenetre de l'effet et garde ses reglages pour la pile), vider.
+- "Appliquer la pile" : les effets actifs s'appliquent dans l'ordre, sur la meme selection, a la tete de lecture ; un seul Ctrl+Z annule toute la pile. Les effets non appliques sont signales.
+- La pile est gardee d'une session a l'autre.
+
 ## 7.5 - 11/12/2026 (refonte Ultra Prism, phase P1)
 - Mode simple / mode avance (bouton engrenage en haut) : "Mouvement & placement" n'apparait et ne s'applique qu'en mode avance.
 - Vitesse : le reglage Vitesse accelere ou ralentit aussi les animations par expression (rayons, shakes, emotes, effets Finzar, spirale...), pas seulement les images cles.
