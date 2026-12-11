@@ -1,5 +1,11 @@
 # Violet Cypher - historique des versions
 
+## 7.1 - 11/12/2026 (refonte Ultra Prism, phase P0)
+- Face-a-face eclair et Split zigzag refaits : chaque video remplit sa moitie (16:9 et 9:16), decoupe par masques sur les videos (plus de caches blancs), 2 px de recouvrement sous le trait, vrai eclair BD aux angles irreguliers (ou zigzag / trait droit), couleur, epaisseur, duree du trace, contour, lueur, glissement et inversion gauche/droite reglables.
+- Placement des videos (coverRect) : gere les positions a dimensions separees et les calques parentes.
+- Fond spirale : tourne sur le vrai centre de la spirale (mesure sur spirale.png), couvre tout l'ecran, couleur des rayons / du fond, vitesse et sens reglables.
+- Sauvegarde de retour arriere : tag Git avant-refonte + 5 - Outils\Sauvegardes.
+
 ## 7.0 - 06/12/2026
 - Meme logique pour TOUS les effets : chaque fenetre d'effet a le bloc "Mouvement & placement" (memorise par effet) : vitesse (%), intensite du mouvement (%), position (9 positions ou comme prevu), taille, decalage X / Y, rotation, opacite, flou de mouvement, ombre, pre-compo. Le moteur l'applique apres n'importe quel effet : vitesse et intensite re-posent les images cles ajoutees (temps et amplitude, aisances conservees), le placement passe par un null "MK Placement". Le bouton rond (appliquer tout de suite) utilise aussi ces reglages.
 - Controle du motion par rapport a la charte des references (pop : 3 images, ~5 % de depassement, stable a 5 ; flash : pic sur la coupe, retombe vite) : pops des effets motion recales, brique Flash blanc raccourcie (24 -> 8 images).
