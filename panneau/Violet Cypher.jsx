@@ -7102,34 +7102,82 @@
     }
     // m57 ecran de fin "profil Instagram" (recree en formes + ta photo)
     function m9InstaEnd(c, P, o) {
-        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(2, o.dur + 3), i;
+        var u = v2u(c), W = c.width, H = c.height, t0 = o.start, D = Math.max(3, o.dur + 3), i;
         var Q = vcAsk("m9insta", "Ecran de fin profil", [{ k: "pseudo", l: "Pseudo", t: "text", d: v2L(o, 0, "monpseudo") }, { k: "bio", l: "Bio", t: "text", d: v2L(o, 1, "je fais rire vite fait...") },
             { k: "lien", l: "Lien", t: "text", d: v2L(o, 2, "linkr.bio/monpseudo") }, { k: "avatar", l: "Photo de profil", t: "file", d: "" },
-            { k: "pub", l: "Publications", t: "text", d: "0" }, { k: "abo", l: "Abonnes", t: "text", d: "921" }, { k: "abt", l: "Abonnements", t: "text", d: "83" },
+            { k: "pub", l: "Publications", t: "text", d: "0" }, { k: "abo", l: "Abonnes (ex. 921 ou 12,5k)", t: "text", d: "921" }, { k: "abt", l: "Abonnements", t: "text", d: "83" },
+            { k: "theme", l: "Theme", t: "select", o: ["Sombre", "Clair"], d: 0 }, { k: "grille", l: "Publications en bas", t: "select", o: ["Aucune", "Cases grises", "Cadres SLOT a remplir"], d: 1 },
+            { k: "clic", l: "Clic sur S'abonner (le bouton passe a Abonne, +1 abonne)", t: "check", d: true }, { k: "compte", l: "Compteur d'abonnes qui monte", t: "check", d: true },
             { k: "cBouton", l: "Couleur du bouton S'abonner", t: "color", d: [0, 0.58, 0.96] }, { k: "zoom", l: "Zoom lent", t: "check", d: true }, { k: "pulse", l: "Bouton qui pulse", t: "check", d: true }]);
-        var X = function (x) { return W / 2 + (x - 500) * u * 1.6; }, Y = function (y) { return H / 2 + (y - 250) * u * 1.6; }, z = u * 1.6, made = [];
-        var bg = v2Solid(c, BK, "MK Profil fond", t0, D);
+        var dark = Q.theme != 1, FG = dark ? WH : [0.06, 0.06, 0.07], BG = dark ? BK : WH, SUB = dark ? [0.15, 0.15, 0.17] : [0.92, 0.92, 0.93], LNK = dark ? [0.62, 0.78, 1] : [0.0, 0.22, 0.52];
+        var oy = Q.grille > 0 ? -55 : 0, X = function (x) { return W / 2 + (x - 500) * u * 1.6; }, Y = function (y) { return H / 2 + (y + oy - 250) * u * 1.6; }, z = u * 1.6, made = [];
+        var CK = 'var tc=inPoint+(outPoint-inPoint)*0.55;', q = function (x) { return '"' + String(x).replace(/["\\\r\n]/g, "") + '"'; };
+        var bg = v2Solid(c, BG, "MK Profil fond", t0, D);
         var nl = c.layers.addNull(); nl.name = uniq(c, "MK Profil"); T(nl).property("ADBE Position").setValue([W / 2, H / 2]); timeRange(nl, c, t0, D);
-        var tx = function (s, x, y, sz, col, bold, just, anc) { var t = v2Text(c, s, { size: sz * z, fill: col || WH, font: pickFont(bold ? ["SegoeUI-Bold", "Montserrat-Bold", "Arial-BoldMT"] : ["SegoeUI", "Montserrat-Regular", "ArialMT"]), just: just, anchor: anc, name: "MK Profil " + String(s).substr(0, 12), pos: [X(x), Y(y)] }); timeRange(t, c, t0, D); made.push(t); return t; };
-        tx(trim(Q.pseudo), 500, 20, 26, WH, true); tx("<", 30, 20, 30, WH, true); tx("...", 960, 14, 30, WH, true);
+        var tx = function (s, x, y, sz, col, bold, just, anc) { var t = v2Text(c, s, { size: sz * z, fill: col || FG, font: pickFont(bold ? ["SegoeUI-Bold", "Montserrat-Bold", "Arial-BoldMT"] : ["SegoeUI", "Montserrat-Regular", "ArialMT"]), just: just, anchor: anc, name: "MK Profil " + String(s).substr(0, 12), pos: [X(x), Y(y)] }); timeRange(t, c, t0, D); made.push(t); return t; };
+        var srcT = function (t, ex) { try { t.property("ADBE Text Properties").property("ADBE Text Document").expression = ex; } catch (e) {} };
+        tx(trim(Q.pseudo), 500, 20, 26, FG, true); tx("<", 30, 20, 30, FG, true); tx("...", 960, 14, 30, FG, true);
         var ring = c.layers.addShape(); ring.name = uniq(c, "MK Profil anneau"); T(ring).property("ADBE Position").setValue([X(110), Y(140)]);
         var gr = grp(ring, "anneau"); ellipse(gr, [150 * z, 150 * z], [0, 0]); stroke(gr, [0.88, 0.19, 0.42], 5 * z);
-        var gi = grp(ring, "interieur"); ellipse(gi, [138 * z, 138 * z], [0, 0]); fill(gi, [0.2, 0.2, 0.22]); timeRange(ring, c, t0, D); made.push(ring);
+        var gi = grp(ring, "interieur"); ellipse(gi, [138 * z, 138 * z], [0, 0]); fill(gi, SUB); timeRange(ring, c, t0, D); made.push(ring);
         var av = m9Img(c, Q.avatar, "MK Profil photo", t0, D); if (!av) av = vcSlot(c, 136 * z, 136 * z, t0, D, "photo de profil"); if (av) { vcFit(c, av, X(110), Y(140), 136 * z, 136 * z, true, false); m9Circle(av); made.push(av); }
+        // chiffres (le compteur d'abonnes monte de 0 a la valeur, +1 au clic)
         var st = [[Q.pub, "Publications", 360], [Q.abo, "Abonnes", 560], [Q.abt, "Abonnements", 760]];
-        for (i = 0; i < 3; i++) { tx(trim(st[i][0]), st[i][2], 120, 28, WH, true); tx(st[i][1], st[i][2], 160, 18, WH, false); }
-        tx(trim(Q.pseudo), 30, 250, 20, WH, true, ParagraphJustification.LEFT_JUSTIFY, "left-center");
-        tx(trim(Q.bio), 30, 280, 20, WH, false, ParagraphJustification.LEFT_JUSTIFY, "left-center");
-        tx(trim(Q.lien), 30, 310, 20, [0.62, 0.78, 1], false, ParagraphJustification.LEFT_JUSTIFY, "left-center");
-        var btn = function (lab, x, col, pulse) {
-            var b = c.layers.addShape(); b.name = uniq(c, "MK Profil bouton " + lab); var g = grp(b, "bouton"); rect(g, [440 * z, 58 * z], [0, 0], 12 * z); fill(g, col);
+        for (i = 0; i < 3; i++) {
+            var nt = tx(trim(st[i][0]), st[i][2], 120, 28, FG, true); tx(st[i][1], st[i][2], 160, 18, FG, false);
+            if (i == 1) {
+                var raw = trim(String(Q.abo)), m = /^([\d\s.,]+)\s*([kKmM]?)$/.exec(raw), N = null, suf = "";
+                if (m) { suf = m[2]; N = suf ? parseFloat(m[1].replace(/\s/g, "").replace(",", ".")) : parseInt(m[1].replace(/[\s.,]/g, ""), 10); }
+                if (N !== null && !isNaN(N) && (Q.compte || Q.clic)) {
+                    var ex = CK + 'var t=time-inPoint, k=' + (Q.compte ? 'Math.min(1,Math.max(0,(t-0.3)/1.1))' : '1') + '; k=1-Math.pow(1-k,3); var v=' + N + '*k;';
+                    ex += suf ? '(Math.round(v*10)/10).toString().replace(".",",")+' + q(suf) : 'Math.round(v)' + (Q.clic ? '+(time>=tc?1:0)' : '') + '+""';
+                    srcT(nt, ex);
+                }
+            }
+        }
+        tx(trim(Q.pseudo), 30, 250, 20, FG, true, ParagraphJustification.LEFT_JUSTIFY, "left-center");
+        tx(trim(Q.bio), 30, 280, 20, FG, false, ParagraphJustification.LEFT_JUSTIFY, "left-center");
+        tx(trim(Q.lien), 30, 310, 20, LNK, false, ParagraphJustification.LEFT_JUSTIFY, "left-center");
+        var kids = [];
+        var btn = function (lab, x, col, pulse, clic) {
+            var b = c.layers.addShape(); b.name = uniq(c, "MK Profil bouton " + lab); var g = grp(b, "bouton"); rect(g, [440 * z, 58 * z], [0, 0], 12 * z);
+            fill(g, col, clic ? CK + 'time<tc ? value : [' + SUB.join(",") + ',1]' : null);
             T(b).property("ADBE Position").setValue([X(x), Y(390)]); timeRange(b, c, t0, D); made.push(b);
-            var t = tx(lab, x, 390, 22, WH, true); t.moveBefore(b);
-            if (pulse) { T(b).property("ADBE Scale").expression = 'value*(1+0.03*Math.sin((time-inPoint)*6))'; t.parent = b; }
+            var t = tx(lab, x, 390, 22, clic || col == SUB ? FG : WH, true); t.moveBefore(b);
+            if (clic) { srcT(t, CK + 'time<tc ? ' + q(lab) + ' : ' + q("Abonn\u00e9")); }
+            if (clic) { try { var tf = fx(t, "ADBE Fill"), tcp = c6P(tf, /^(color|couleur)$/i); if (tcp) tcp.expression = CK + 'time<tc ? [1,1,1,1] : [' + FG.join(",") + ',1]'; } catch (e) {} }   // texte blanc sur le bleu, puis couleur du theme sur le gris
+            if (pulse) { T(b).property("ADBE Scale").expression = CK + 'time<tc ? mul(value,1+0.03*Math.sin((time-inPoint)*6)) : value'; t.parent = b; kids.push(t); }
+            return b;
         };
-        btn("S'abonner", 270, Q.cBouton, Q.pulse); btn("Ecrire", 730, [0.15, 0.15, 0.17], false);
+        var bS = btn("S'abonner", 270, Q.cBouton, Q.pulse, Q.clic); btn("Ecrire", 730, SUB, false, false);
+        // publications en bas (le haut de la grille, comme si on pouvait faire defiler)
+        if (Q.grille > 0) for (i = 0; i < 3; i++) {
+            var gx = 170 + i * 330, gw = 318 * z, gh = 150 * z, cell;
+            if (Q.grille == 2) { cell = vcSlot(c, gw, gh, t0, D, "publication " + (i + 1)); vcFit(c, cell, X(gx), Y(490), gw, gh, true, false); }
+            else { cell = c.layers.addShape(); cell.name = uniq(c, "MK Profil publication " + (i + 1)); var gc = grp(cell, "case"); rect(gc, [gw, gh], [0, 0]); fill(gc, SUB); T(cell).property("ADBE Position").setValue([X(gx), Y(490)]); timeRange(cell, c, t0, D); }
+            made.push(cell);
+        }
         for (i = 0; i < made.length; i++) if (!made[i].parent) made[i].parent = nl;
         if (av) av.moveBefore(ring);
+        // entree en cascade : chaque element apparait et remonte un peu
+        for (i = 0; i < made.length; i++) {
+            var d0 = (0.05 + i * 0.035).toFixed(3), L = made[i];
+            try { T(L).property("ADBE Opacity").expression = 'var k=Math.min(1,Math.max(0,(time-inPoint-' + d0 + ')/0.25)); value*k'; } catch (e) {}
+            if (L.parent == nl) try { T(L).property("ADBE Position").expression = 'var k=Math.min(1,Math.max(0,(time-inPoint-' + d0 + ')/0.35)); k=1-Math.pow(1-k,3); add(value,[0,' + Math.round(26 * z) + '*(1-k)])'; } catch (e) {}
+        }
+        if (Q.clic) {   // curseur qui arrive sur le bouton + onde au clic
+            var bp = [X(270) - W / 2, Y(390) - H / 2];
+            var cu = c.layers.addShape(); cu.name = uniq(c, "MK Profil curseur"); var gcu = grp(cu, "doigt"); ellipse(gcu, [34 * z, 34 * z], [0, 0]); fill(gcu, WH); stroke(gcu, [0.1, 0.1, 0.12], 3 * z);
+            timeRange(cu, c, t0, D); cu.parent = nl;
+            T(cu).property("ADBE Position").expression = CK + 'var a=[' + (bp[0] + 330 * z) + ',' + (bp[1] + 260 * z) + '], b=[' + (bp[0] + 60 * z) + ',' + bp[1] + ']; var k=Math.min(1,Math.max(0,(time-(tc-0.7))/0.55)); k=k<0.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2; add(a,mul(sub(b,a),k))';
+            T(cu).property("ADBE Scale").expression = CK + 'var t=time-tc; (t>-0.08 && t<0.1) ? mul(value,0.8) : value';
+            T(cu).property("ADBE Opacity").expression = CK + 'var t=time-tc; t<-0.75 ? 0 : (t<-0.6 ? linear(t,-0.75,-0.6,0,100) : linear(t,0.35,0.6,100,0))';
+            var rp = c.layers.addShape(); rp.name = uniq(c, "MK Profil onde clic"); var grp2 = grp(rp, "onde"); ellipse(grp2, [60 * z, 60 * z], [0, 0]); stroke(grp2, WH, 4 * z);
+            timeRange(rp, c, t0, D); rp.parent = nl; T(rp).property("ADBE Position").setValue([bp[0] + 60 * z, bp[1]]);
+            T(rp).property("ADBE Scale").expression = CK + 'var t=time-tc; t<0 ? [0,0] : mul([1,1],linear(t,0,0.4,40,220))';
+            T(rp).property("ADBE Opacity").expression = CK + 'var t=time-tc; t<0 ? 0 : linear(t,0,0.4,80,0)';
+            cu.moveToBeginning(); rp.moveAfter(cu);
+        }
         if (Q.zoom) c7Keys(c, T(nl).property("ADBE Scale"), t0, [[0, [100, 100]], [Math.round(D * 30), [106, 106]]], "lin");
         return nl;
     }
@@ -7524,7 +7572,7 @@
         ["m9_mire", "Mire TV (coupure)", 15, m9TestCard, "Coupure TV : barres de couleur, neige ou ecran bleu VHS, texte, effet vieux televiseur et glitch."],
         ["m9_anecdote", "Carton ANECDOTE", 15, m9Anecdote, "Gros titre en 2 lignes, deux photos en coin, emoji en bas."],
         ["m9_cadre", "Plan reduit + legende", 15, m9FrameCaption, "Le plan selectionne se reduit dans un cadre fin, legende en capitales dessous, ? qui pop avant."],
-        ["m9_insta", "Ecran de fin profil", 15, m9InstaEnd, "Profil (photo ronde, abonnes, bio, bouton S'abonner) recree en formes pour finir la video."],
+        ["m9_insta", "Ecran de fin profil", 15, m9InstaEnd, "Profil anime (theme sombre ou clair) : entree en cascade, compteur d'abonnes, clic sur S'abonner, publications en bas (cases ou SLOT)."],
         // v6.3 : catalogue 8 (Numiss)
         ["n8_intro", "Intro ecran noir + flash", 13, n8Intro, "Ecran noir pendant la Duree, puis s'ouvre sur un flash (02 VFX\\flash.mp4 si present)."],
         ["n8_recherche", "Barre de recherche", 13, m11C("n8_recherche", "Barre de recherche", [["Couleur claire (barre, texte)", [WH]]], n8Search), "Ligne 1 = texte tape. Curseur = 03 Elements PNG\\curseur souris.png."],

@@ -8,6 +8,7 @@
 - Pluie de code : fenetre de reglages, 2 videos ou la version generee ; opacite, vitesse, couleur.
 - Flash : flash.mp4 (blanc) et flash chaud.mp4 (orange, utilise par Flash chaud) tires d'un pack gratuit.
 - Mire TV refaite : 3 styles (barres de couleur, neige, ecran bleu VHS avec compteur), bandeau de texte (PAS DE SIGNAL par defaut), effet vieux televiseur (lignes de balayage, bord bombe, halo) et glitch.
+- Ecran de fin profil refait : theme sombre ou clair, entree en cascade, compteur d'abonnes qui monte, curseur qui clique sur S'abonner (le bouton passe a Abonne, +1 abonne), publications en bas (cases grises ou cadres SLOT).
 - Les videos sont lues en boucle, en mode Ecran, avec MK Vitesse % et MK Opacite % (fonction commune vcVfx).
 - Les videos (Mixkit / Pixabay, gratuites) vont dans 2 - Bibliotheque\Assets Numiss\02 VFX (videos) ; elles ne sont pas dans ce depot (licence : pas de redistribution telles quelles).
 
