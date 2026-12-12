@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Débogage : ouvrir http://localhost:<port> dans Chrome pendant que l'application tourne -->
+<ExtensionList>
+  <Extension Id="com.gseven.ultralink.panel">
+    <HostList>
+      <Host Name="PHXS" Port="8088" />
+      <Host Name="PHSP" Port="8088" />
+      <Host Name="PPRO" Port="8089" />
+      <Host Name="AEFT" Port="8090" />
+    </HostList>
+  </Extension>
+  <Extension Id="com.gseven.ultralink.receiver">
+    <HostList>
+      <Host Name="PHXS" Port="8091" />
+      <Host Name="PHSP" Port="8091" />
+      <Host Name="PPRO" Port="8092" />
+      <Host Name="AEFT" Port="8093" />
+    </HostList>
+  </Extension>
+</ExtensionList>

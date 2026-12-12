@@ -36,7 +36,8 @@ Write-Host " - Infra-Vert : LUT et presets Lightroom installes"
 # 1 quater) polices de Numiss (libres, installees pour l'utilisateur courant)
 $pol = Join-Path $src "polices\Installer les polices.ps1"; if (Test-Path $pol) { & $pol }
 # 1 bis) extensions Premiere Pro (UltraJaune, Infrarouge, Ultra Bleu)
-foreach ($e in @("UltraJaune", "Infrarouge", "UltraBleu", "InfraOrange", "InfraVert")) {
+# Ultra Link : passerelle Photoshop / Premiere Pro / After Effects (meme dossier CEP pour les trois)
+foreach ($e in @("UltraJaune", "Infrarouge", "UltraBleu", "InfraOrange", "InfraVert", "UltraLink")) {
     $from = Join-Path $src ("extension\" + $e)
     if (Test-Path $from) {
         $to = Join-Path $env:APPDATA ("Adobe\CEP\extensions\" + $e)
@@ -98,4 +99,4 @@ if ($missing) {
 
 New-Item -ItemType Directory -Force $state | Out-Null
 Set-Content -Path $verFile -Value $ver -Encoding ASCII
-Write-Host "OK : Violet Cypher $ver installe. Redemarre After Effects puis Fenetre > Extensions > Violet Cypher. Dans Premiere : Fenetre > Extensions > UltraJaune / Infrarouge / Ultra Bleu."
+Write-Host "OK : Violet Cypher $ver installe. Redemarre After Effects puis Fenetre > Extensions > Violet Cypher. Dans Premiere : Fenetre > Extensions > UltraJaune / Infrarouge / Ultra Bleu. Ultra Link : Fenetre > Extensions > Ultra Link dans Photoshop, Premiere Pro et After Effects."

@@ -16,6 +16,7 @@ Kit de montage pour After Effects (extension + panneau), par GSeveN. Depot prive
 ## Contenu
 - `extension/VioletCypher` : extension CEP (Fenetre > Extensions > Violet Cypher).
 - `extension/UltraJaune`, `extension/Infrarouge` (Infra-Rouge), `extension/UltraBleu` : extensions Premiere Pro (Fenetre > Extensions dans Premiere).
+- `extension/UltraLink` : Ultra Link, passerelle entre Photoshop, Premiere Pro, After Effects et Media Encoder (Fenetre > Extensions > Ultra Link dans chaque logiciel). Tests et conception : `outils/ultralink/`.
 - `panneau/` : panneau ScriptUI (secours).
 - `assets/` : logos, images, polices... des effets.
 - `installer.ps1` : installation / mise a jour Windows.

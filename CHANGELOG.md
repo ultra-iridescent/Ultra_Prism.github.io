@@ -1,5 +1,15 @@
 # UltraViolet - historique des versions
 
+## Ultra Link 1.0.0 - 12/12/2026 (nouvelle extension)
+- Nouvelle extension Ultra Link : envoie la selection d'un logiciel Adobe vers un autre en un clic (Fenetre > Extensions > Ultra Link dans Photoshop, Premiere Pro et After Effects).
+- Photoshop -> After Effects / Premiere Pro : calque (ou document fusionne) en PNG transparent aux dimensions du document, place a la tete de lecture.
+- Premiere Pro -> After Effects : clip seul = fichier source avec ses points d'entree / sortie ; sequence ou plusieurs clips = projet .prproj importe en compositions.
+- After Effects -> Premiere Pro : fichier source du calque, sinon rendu de la composition.
+- Image courante -> Photoshop (depuis Premiere Pro ou After Effects), envoi vers Media Encoder (preset .epr au choix pour Premiere).
+- Le logiciel cible est lance s'il est ferme ; Ultra Link attend qu'un projet soit ouvert, importe, puis le met au premier plan. Bouton Annuler.
+- DA du portfolio (Fraunces / Hanken Grotesk, lavande sur fond nuit), logos des logiciels Adobe, logo maillons.
+- Fichiers intermediaires dans Documents\UltraLink_Cache (les medias importes ne sont jamais supprimes automatiquement).
+
 ## UltraViolet V.1 - 12/12/2026 (retours finaux)
 - Le projet s'appelle UltraViolet (anciennement Ultra Prism), version V.1. Gestionnaire renomme UltraViolet Manager.exe. Les 6 extensions passent en 1.0.0.
 - Supprimes : Split zigzag + bulles, HUD de speedrun, Carton ROUND 2, Metronome, Titre qui claque. Bouton "Generer les apercus" retire.
