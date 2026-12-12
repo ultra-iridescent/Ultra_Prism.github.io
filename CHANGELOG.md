@@ -1,5 +1,9 @@
 # Violet Cypher - historique des versions
 
+## 7.11 - 12/12/2026 (plugins optionnels)
+- Projecteurs : utilise tes plugins s'ils sont installes - lens flare a la source de chaque faisceau, light wrap sur les calques selectionnes (la lumiere deborde sur leurs bords). Detection automatique par le nom du plugin dans After Effects.
+- Plugin absent : l'effet s'applique quand meme en entier, un message indique quel plugin manque.
+
 ## 7.10 - 12/12/2026 (passe qualite apres audit image par image des 378 effets)
 - Plantages corriges : Wipe lines 01-05, Vieil ecran, Silhouette, Secousse camera, Coin Finzar, Zoom sur zone, Conversation SMS, Pop Loann (reference de propriete invalidee apres un ajout), Carte du monde (variable d'interface absente dans l'extension), Fond dents de scie (image de 10 000 px au-dela de la limite AE), Sous-titres (position NaN si style inconnu).
 - Listes vides (Recapitulatif, Mur de miniatures, Carrousel, Expressions, Trombinoscope) : message clair au lieu d'un plantage. Emote PNG : cadre SLOT si l'image a disparu. Arret sur image : message si le calque n'est pas une video.

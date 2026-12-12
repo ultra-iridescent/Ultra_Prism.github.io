@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "7.7";
+    var VERSION = "7.11";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -6193,6 +6193,17 @@
             l.blendingMode = BlendingMode.ADD; T(l).property("ADBE Opacity").expression = 'Math.min(linear(time-inPoint,' + (i * 0.12) + ',' + (i * 0.12 + 0.3) + ',0,100),linear(outPoint-time,0,0.3,0,100))';
             timeRange(l, c, t0, D); if (s.length) l.moveAfter(v2Lowest(s)); out = l;
         }
+        // v7.11 : plugins optionnels. Absents : l'effet reste complet, un message le signale.
+        var lf = vcLensFx(), wr = vcWrapFx();
+        if (lf) {
+            var fl = c.layers.addSolid([0, 0, 0], uniq(c, "MK Projecteurs flares"), W, H, c.pixelAspect); fl.blendingMode = BlendingMode.ADD; timeRange(fl, c, t0, D); fl.moveToBeginning();
+            for (var f = 0; f < n; f++) { try { var e = fl.property("ADBE Effect Parade").addProperty(lf); vcSetFxPos(e, [W * (0.2 + 0.3 * f), 30 * u]); } catch (er) {} }
+            T(fl).property("ADBE Opacity").expression = 'Math.min(linear(time-inPoint,0,0.4,0,85),linear(outPoint-time,0,0.3,0,85))';
+        } else VC_WARN.push("Plugin lens flare absent : les faisceaux sont la, sans reflet optique (installe ton plugin de lens flare pour l'ajouter).");
+        if (s.length) {
+            if (wr) { for (var w = 0; w < s.length; w++) { try { var ew = s[w].property("ADBE Effect Parade").addProperty(wr); ew.name = "MK Light wrap"; vcSetFxLayer(ew, out); } catch (er2) {} } }
+            else VC_WARN.push("Plugin light wrap absent : pas de lumiere sur les bords du perso (installe ton plugin de light wrap pour l'ajouter).");
+        }
         return out;
     }
     // 20 "Choose your opponent" : titre, 2 boutons (lignes 2 et 3), la main (03 Elements PNG/main wii.png) hesite puis clique
@@ -6816,6 +6827,27 @@
     // Panneau AE : fenetre ScriptUI construite d'apres les champs. Extension : pas de fenetre AE (elles figeaient After Effects) :
     // vcAsk renvoie la description des champs, l'extension affiche un formulaire dans son panneau puis relance l'effet avec VC_OPTS.
     var VC_OPTS = null;
+    var VC_WARN = [];   // v7.11 : avertissements non bloquants (plugin absent...) ajoutes au message de fin
+    var VC_PLUG = {};
+    function vcFindFx(key, rx, notRx) {
+        if (VC_PLUG[key] !== undefined) return VC_PLUG[key];
+        var found = null;
+        try { for (var i = 0; i < app.effects.length; i++) { var e = app.effects[i]; if (rx.test(e.displayName) && !(notRx && notRx.test(e.matchName))) { found = e.matchName; break; } } } catch (er) {}
+        VC_PLUG[key] = found; return found;
+    }
+    // lens flare tiers (Optical Flares, etc.) : l'effet Lens Flare natif d'AE est exclu
+    function vcLensFx() { return vcFindFx("lens", /optical flare|lens ?flare|flare/i, /^ADBE Lens Flare$/); }
+    function vcWrapFx() { return vcFindFx("wrap", /light ?wrap/i, null); }
+    // regle la premiere propriete 2D de position/centre d'un effet tiers (sans connaitre son nom exact)
+    function vcSetFxPos(e, xy) {
+        for (var k = 1; k <= e.numProperties; k++) { try { var q = e.property(k); if (q.propertyValueType == PropertyValueType.TwoD_SPATIAL || (q.propertyValueType == PropertyValueType.TwoD && /pos|cent|source/i.test(q.name))) { q.setValue(xy); return q; } } catch (x) {} }
+        return null;
+    }
+    // regle la premiere propriete "calque" d'un effet tiers (calque de fond d'un light wrap)
+    function vcSetFxLayer(e, L) {
+        for (var k = 1; k <= e.numProperties; k++) { try { var q = e.property(k); if (q.propertyValueType == PropertyValueType.LAYER_INDEX) { q.setValue(L.index); return q; } } catch (x) {} }
+        return null;
+    }
     var VC_POS = ["Centre", "Haut", "Bas", "Gauche", "Droite", "Haut gauche", "Haut droite", "Bas gauche", "Bas droite"];
     function vcPosXY(c, i, mx, my) {
         var W = c.width, H = c.height; mx = mx || W * 0.18; my = my || H * 0.16;
@@ -7681,7 +7713,7 @@
         ["n8_onde", "Onde audio + citation", 13, n8AudioQuote, "Onde rouge du son (calque son selectionne ou le 1er), ligne 1 = citation."],
         ["n8_flash", "Flash chaud", 13, n8WarmFlash, "Sur la coupe (tete de lecture)."],
         ["n8_yeux", "Yeux rouges", 13, m11C("n8_yeux", "Yeux rouges", [["Couleur des yeux", [[1, 0.1, 0.08]]]], n8RedEyes), "Perso selectionne : il s'assombrit, 2 yeux rouges lumineux (deplace-les sur ses yeux)."],
-        ["n8_projecteurs", "Projecteurs", 13, n8Spotlights, "3 faisceaux qui balaient, derriere les calques selectionnes."],
+        ["n8_projecteurs", "Projecteurs", 13, n8Spotlights, "3 faisceaux qui balaient, derriere les calques selectionnes. Avec tes plugins : lens flare a chaque source et light wrap sur le perso (sinon un message le signale)."],
         ["n8_choisis", "Choose your opponent", 13, n8Choose, "Ligne 1 = titre, lignes 2 et 3 = boutons. La main = 03 Elements PNG\\main wii.png."],
         ["n8_fenetre", "Fenetre de jeu", 13, m11C("n8_fenetre", "Fenetre de jeu", [["Couleur du cadre et du nom", [WH]], ["Couleur du contour", [BK]]], n8GameWindow), "Video selectionnee dans un cadre blanc arrondi."],
         ["n8_fiche", "Fiche perso", 13, n8CharSheet, "Image du perso selectionnee. Fenetre : nom, points sous la ligne, police, couleurs, bande sous le perso, fond."],
@@ -8232,7 +8264,9 @@
             try { var cS = (p.sfxauto && app.project && app.project.activeItem instanceof CompItem) ? app.project.activeItem : null, tS = cS ? cS.time : 0;
                 var cG = (p.gen && !p.probe && app.project && app.project.activeItem instanceof CompItem) ? app.project.activeItem : null, sG = cG ? vcGenSnap(cG) : null, tG = cG ? cG.time : 0;
                 var cR = (!p.probe && app.project && app.project.activeItem instanceof CompItem) ? app.project.activeItem : null, bR = vcLayerIds(cR);
+                VC_WARN = [];
                 var r = A[name](p); if (r) res = r;
+                if (VC_WARN.length && res.indexOf('"ok":false') < 0 && res.indexOf('"msg"') < 0) res = json({ ok: true, msg: "Effet applique. " + VC_WARN.join(" ") });
                 if (cR && res.indexOf('"ok":false') < 0) vcReadable(cR, bR);
                 if (cG && res.indexOf('"ok":false') < 0) vcGenApply(cG, sG, p.gen, tG);   // v7.0 : reglages communs (Mouvement & placement)
                 if (cS && res.indexOf('"ok":false') < 0) { var sk = sfxKey(name); if (sk) sfxAuto(cS, sk, tS); } }
