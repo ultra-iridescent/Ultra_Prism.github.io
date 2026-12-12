@@ -20,6 +20,7 @@
     <label class="search"><span class="sico" aria-hidden="true">&#9906;</span><input type="search" id="q" placeholder="Rechercher un effet" autocomplete="off" aria-label="Rechercher un effet"></label>
     <div class="topbtns">
       <button class="ico" id="bPal" title="Palette de couleurs" aria-label="Palette de couleurs"><i class="dots"><b></b><b></b><b></b></i></button>
+      <button class="ico" id="bPr" title="Exporter vers Premiere Pro : copie du projet prete pour Premiere, puis ouverture de Premiere" aria-label="Exporter vers Premiere Pro">Pr</button>
       <button class="ico" id="bSlot" title="Remplacer le slot : selectionne un calque SLOT_ dans la timeline, puis choisis ton image ou ta video" aria-label="Remplacer le slot">&#9635;</button>
       <button class="ico" id="bAdv" title="Mode simple (clic : mode avancé)" aria-label="Mode avancé" aria-pressed="false">&#9881;</button>
       <button class="ico" id="bPre" title="Preréglages" aria-label="Preréglages">&#9776;</button>
@@ -36,6 +37,11 @@
         <div class="swhex"><input type="text" class="hexc" data-hex="c2" maxlength="7" placeholder="#RRGGBB"><button class="pip" data-pip="c2" title="Pipette">&#9678;</button></div></div>
       <div class="swcol" data-sw="acc"><label class="sw"><input type="color" data-k="acc" value="#ffd11a"><span>Accent<small>textes, contours</small></span></label>
         <div class="swhex"><input type="text" class="hexc" data-hex="acc" maxlength="7" placeholder="#RRGGBB"><button class="pip" data-pip="acc" title="Pipette">&#9678;</button></div></div>
+    </div>
+    <div class="row txtrow" title="S'applique a tous les textes crees par les effets">
+      <label class="grow">Contour des textes <select data-k="txtc" id="txtc"><option value="0">Auto (comme l'effet)</option><option value="1">Aucun contour</option><option value="2">Contour</option><option value="3">Ombre</option><option value="4">Lueur</option></select></label>
+      <label>Couleur <input type="color" data-k="txtcol" value="#000000"></label>
+      <label>Épaisseur <input type="number" data-k="txtw" value="6" min="0" max="60" step="1" style="width:56px"></label>
     </div>
     <div class="pipstep" id="pipStep" hidden><span id="pipMsg"></span><button class="main" id="pipRead">Lire la couleur</button><button id="pipCancel">Annuler</button></div>
     <div class="hist"><span class="lab">R&eacute;centes</span><div class="chips" id="colHist"></div></div>
@@ -254,8 +260,6 @@
         <button data-act="mogrt">Exporter la compo active en .mogrt</button>
         <div class="row"><label>Plan de travail <select data-k="planfps"><option>30</option><option>25</option><option>60</option><option>50</option><option>24</option></select> i/s</label>
           <button data-act="planAE" class="grow" title="Dossiers 01 RUSHS a 06 EXPORT, compos MONTAGE 16x9 / SHORTS 9x16 / MINIATURE, grille des tiers (calque guide), sons essentiels">Créer le plan de travail</button></div>
-        <button id="bThumbs" title="Cree chaque effet dans une compo temporaire et enregistre une image : vignettes des cartes + controle visuel">Générer les aperçus des effets</button>
-        <p class="hint">Aperçus : prend 1 à 3 min, crée puis supprime des compos temporaires (dossier MK Apercus). Les vignettes apparaissent ensuite sur les cartes.</p>
       </div>
     </details>
   </main>

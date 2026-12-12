@@ -385,3 +385,5 @@ body.pile-on.sheet-on .pilebar { display: none; }
 .ptag { color: var(--c10) !important; }
 .ptag:empty { display: none; }
 body.pile-on #toast { bottom: auto; top: calc(58px + env(safe-area-inset-top, 0px)); }
+
+.dropadd.over { border-color: var(--c10); background: rgba(184,166,230,.12); }

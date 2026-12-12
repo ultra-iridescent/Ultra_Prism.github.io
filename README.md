@@ -1,4 +1,6 @@
-# Violet Cypher
+# UltraViolet V.1
+
+Suite de 6 extensions pour After Effects et Premiere Pro (Violet Cypher, UltraJaune, Infra-Rouge, Ultra Bleu, Infra-Orange, Infra-Vert), anciennement Ultra Prism.
 
 Kit de montage pour After Effects (extension + panneau), par GSeveN. Depot prive.
 

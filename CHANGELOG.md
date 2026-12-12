@@ -1,4 +1,29 @@
-# Violet Cypher - historique des versions
+# UltraViolet - historique des versions
+
+## UltraViolet V.1 - 12/12/2026 (retours finaux)
+- Le projet s'appelle UltraViolet (anciennement Ultra Prism), version V.1. Gestionnaire renomme UltraViolet Manager.exe. Les 6 extensions passent en 1.0.0.
+- Supprimes : Split zigzag + bulles, HUD de speedrun, Carton ROUND 2, Metronome, Titre qui claque. Bouton "Generer les apercus" retire.
+- Bulle "..." : les 3 points s'allument a tour de role (indicateur "en train d'ecrire"), vitesse reglable (MK Vitesse points).
+- Fond blanc qui pop : le media pop avec le fond.
+- Revelation de nom : rayons plus petits aux bords qui s'estompent, paillettes en video (confettis dores).
+- Etiquette Persona : cartouche facon Persona (pointe a gauche, fanion blanc, contour), la boite suit la taille du texte (pave possible).
+- Bandes manga : 1 calque selectionne = 1 bande (sans imposer le nombre) ; style facon JJK (bandes inclinees teintees + pluie de traits lumineux) ou simple ; couleurs, inclinaison, separations reglables.
+- Lignes de vitesse : les lignes foncent vers le centre et scintillent.
+- VICTOIRE (ex VICTOIRE / DEFAITE) : un seul anneau sonar, lueur plus douce.
+- Choose your opponent : une seule main (pointeur Wii fourni), pointe du doigt sur le bouton, toutes les couleurs reglables, choix du bouton.
+- Carrousel : bug corrige (images recadrees dans leur cadre). Tu choisis l'image d'arrivee puis les images autour ; plus il y en a, plus le defilement est long, arrivee freinee.
+- Fenetre de choix d'images : retient le dernier dossier, glisser-deposer des fichiers dans la liste.
+- Frise chronologique : duree imposee repartie entre les dates (glissement puis attente) + temps fige a la fin (5 s par defaut) ; points sur la ligne ; couleurs de la ligne, des points et des dates reglables.
+- Carte du monde : plus de fond grille.
+- Silhouette ? : choix du symbole (? ecrit, 3 images fournies, ton PNG, aucun) et taille.
+- Carte de fin lumineuse : refaite d'apres la reference (grand nom, vraie lueur en 3 couches, texte du haut, autant de logo + nom en bas que de lignes ajoutees, turbulence Omori, image de fond optionnelle).
+- Carte de fin logo : textes libres (Monteur, Motion designer...) avec logos de la suite Adobe seulement.
+- Contour de tous les textes : reglage global dans la palette (auto, aucun, contour, ombre, lueur) avec couleur et epaisseur.
+- Titre neon : lettres remplies. Badge : pop seul ou pop + balancement. Mot de transition : lettres serrees. Vieil ecran : flash blanc complet puis fondu lent (MK Fondu apres flash). Carton titre N&B : couleurs du texte reglables. Compteur de combo : MK Taille % apres coup. Hachures qui balaient : plein ecran, sens et couleur au choix.
+- Triple ecran incline : memes reglages que le Face-a-face (couleur, epaisseur, lueur, contour, ondulation, vitesse, vagues, inclinaison).
+- Evolution / Combat : selectionne 2 images dans la timeline (1re a gauche / avant, 2e a droite / apres).
+- Passerelle Premiere : bouton Pr en haut du panneau (copie du projet prete pour Premiere, puis ouverture de Premiere Pro).
+- Tous les textes d'exemple affichent "EXEMPLE".
 
 ## 8.0 - 12/12/2026 (Ultra Prism : regroupe toutes les versions 7.1 a 7.11)
 - Version majeure : refonte Ultra Prism complete (noyau commun up_core, gestionnaire .exe, pile d'effets, cadres SLOT, VFX video, emotes Dessine/Anime, audit image par image et passe qualite, plugins optionnels). Les 6 extensions passent en 8.0.0.
