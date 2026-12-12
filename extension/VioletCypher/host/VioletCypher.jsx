@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "7.11";
+    var VERSION = "8.0";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert

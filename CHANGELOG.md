@@ -1,6 +1,9 @@
 # Violet Cypher - historique des versions
 
-## 7.11 - 12/12/2026 (plugins optionnels)
+## 8.0 - 12/12/2026 (Ultra Prism : regroupe toutes les versions 7.1 a 7.11)
+- Version majeure : refonte Ultra Prism complete (noyau commun up_core, gestionnaire .exe, pile d'effets, cadres SLOT, VFX video, emotes Dessine/Anime, audit image par image et passe qualite, plugins optionnels). Les 6 extensions passent en 8.0.0.
+
+### Plugins optionnels
 - Projecteurs : utilise tes plugins s'ils sont installes - lens flare a la source de chaque faisceau, light wrap sur les calques selectionnes (la lumiere deborde sur leurs bords). Detection automatique par le nom du plugin dans After Effects.
 - Plugin absent : l'effet s'applique quand meme en entier, un message indique quel plugin manque.
 
