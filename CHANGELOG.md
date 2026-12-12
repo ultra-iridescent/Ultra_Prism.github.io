@@ -1,5 +1,14 @@
 # Violet Cypher - historique des versions
 
+## 7.10 - 12/12/2026 (passe qualite apres audit image par image des 378 effets)
+- Plantages corriges : Wipe lines 01-05, Vieil ecran, Silhouette, Secousse camera, Coin Finzar, Zoom sur zone, Conversation SMS, Pop Loann (reference de propriete invalidee apres un ajout), Carte du monde (variable d'interface absente dans l'extension), Fond dents de scie (image de 10 000 px au-dela de la limite AE), Sous-titres (position NaN si style inconnu).
+- Listes vides (Recapitulatif, Mur de miniatures, Carrousel, Expressions, Trombinoscope) : message clair au lieu d'un plantage. Emote PNG : cadre SLOT si l'image a disparu. Arret sur image : message si le calque n'est pas une video.
+- Pop, Glisser, Clignotement : demarrent a la tete de lecture (et non au debut du calque).
+- Transitions : 64 echantillons de flou de mouvement (plus de copies en escalier) ; Tourbillon / Zoom traversant avec repetition miroir (plus de coins noirs) ; Glitch : bords epingles.
+- Reflet lumineux / Shine adoucis (le sujet ne crame plus) ; Etalonnage chaud, Ambiance karaoke, Reflet de lumiere moderes ; Vignette = ovale doux.
+- Volet blanc video : recouvre puis decouvre. Videos flash.mp4 et flash chaud.mp4 re-decoupees sans tache. Fond trash : motif repete a taille raisonnable (Fond dollars). Metronome redessine. Titre derriere le perso tient dans la largeur. Contour sticker et Papier dechire plus propres.
+- Lisibilite : ombre douce automatique sur tout texte blanc sans contour ; Filigrane, Credit musique, sous-ligne du Chapitre agrandis ; Schema neon : textes par defaut neutres.
+
 ## 7.9 - 11/12/2026 (refonte Ultra Prism, phase P3 : videos VFX)
 - Braises : fenetre de reglages avec 3 videos au choix (etincelles nettes, fines etincelles + fumee, bokeh flou) ou les particules generees. Opacite, vitesse et couleur reglables ; la video boucle toute seule si l'effet dure plus longtemps qu'elle.
 - Volet blanc (Titre qui claque, Volet blanc) : utilise la video volet blanc.mp4 si presente, en mode Ecran (elle ne masque plus l'image au debut).
