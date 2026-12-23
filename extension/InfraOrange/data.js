@@ -26,7 +26,7 @@ window.PLUGIN = {
       { id: "sourcil", n: "Sourcils (avec le clignement)", d: 30, loop: 1, k: { y: [[0, 0], [18, 0], [21, 4], [24, 0], [30, 0]] } },
       { id: "respiration", n: "Respiration", info: "1,2 %, ancre en bas", d: 96, loop: 1, k: { sy: [[0, 100], [48, 103], [96, 100]] } },
       { id: "tete", n: "Tête qui tourne (nul au cou)", info: "sélectionne tête + yeux + cheveux", d: 120, loop: 1, k: { r: [[0, 0], [30, 4], [90, -4], [120, 0]] } },
-      { id: "bouche", n: "Bouche qui parle", info: "3 poses, auto ou sur l'audio", d: 16, loop: 1, k: { sy: [[0, 60], [4, 110], [8, 70], [12, 105], [16, 60]] } },
+      { id: "bouche", n: "Bouche qui parle", info: "lèvres, dents, langue séparées · auto ou voix", d: 16, loop: 1, k: { sy: [[0, 60], [4, 110], [8, 70], [12, 105], [16, 60]] } },
       { id: "main", n: "Main qui bouge", info: "ancre au poignet", d: 50, loop: 1, k: { r: [[0, -3], [25, 3], [50, -3]] } }
     ]},
     { t: "3 · Caméra & profondeur", fx: [
