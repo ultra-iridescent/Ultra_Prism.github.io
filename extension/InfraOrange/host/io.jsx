@@ -37,7 +37,7 @@ function IO_trou(c, src, L, nm) {   // bouche le trou laisse par la partie : la 
     var fl = IO_fx(F, "ADBE Fill"); fl.name = "IO Couleur du fond";
     fl.property("ADBE Fill-0002").expression = 'posterizeTime(0); var L=thisComp.layer("' + L.name + '"),P=[]; try{P=L.mask("' + nm + '").maskPath.points()}catch(e){} var b=value,m=-1,cx=0,cy=0,i; for(i=0;i<P.length;i++){cx+=P[i][0]/P.length;cy+=P[i][1]/P.length} for(i=0;i<P.length;i++){var q=P[i],p=[Math.max(4,Math.min(thisLayer.width-4,cx+(q[0]-cx)*1.12)),Math.max(4,Math.min(thisLayer.height-4,cy+(q[1]-cy)*1.12))],k=sampleImage(p,[4,4],false,0),l=k[3]<.9?-1:k[0]+k[1]+k[2]; if(l>m){m=l;b=k}} [b[0],b[1],b[2],1]';
     var h = src.property("ADBE Mask Parade").addProperty("ADBE Mask Atom"); h.name = "IO trou " + nm; h.maskMode = MaskMode.SUBTRACT;
-    h.property("ADBE Mask Shape").setValue(shp); h.property("ADBE Mask Shape").expression = ref; h.property("ADBE Mask Feather").setValue([2, 2]); if (nm == "Bouche") { h.property("ADBE Mask Offset").setValue(5); fm.property("ADBE Mask Offset").setValue(9); }
+    h.property("ADBE Mask Shape").setValue(shp); h.property("ADBE Mask Shape").expression = ref; h.property("ADBE Mask Feather").setValue([2, 2]);
     try { F.parent = src; } catch (e) {}
 }
 function IO_pan(c, L, ax, d) {   // la planche couvre l'ecran : le balayage s'arrete a son bord (elle est agrandie s'il n'y a pas assez de marge)
@@ -47,53 +47,6 @@ function IO_pan(c, L, ax, d) {   // la planche couvre l'ecran : le balayage s'ar
     var marge = lo[ax] + sz[ax] - W[ax], q0 = p.slice(0), q1; if (marge >= d) { q1 = p.slice(0); q1[ax] -= d; return [q0, q1]; }
     var z = Math.max(1, (W[ax] + d) / sz[ax]); if (z > 1) { S.setValue([s[0] * z, s[1] * z]); for (i = 0; i < 2; i++) { var m = W[i] / 2; q0[i] = m + (p[i] - m) * z; lo[i] = q0[i] + (B[i][0] - a[i]) * s[i] * z / 100; sz[i] *= z; } }
     q0[ax] -= lo[ax]; q1 = q0.slice(0); q1[ax] -= Math.min(d, sz[ax] - W[ax]); return [q0, q1];   // part du bord haut / gauche
-}
-// Bouche facon tuto (purpleeknows, Nato) : fond noir, dents, langue, levre du haut et levre du bas separes ; les coins restent en place,
-// les levres se deforment en douceur d'un son a l'autre, la bouche se resserre sur les "o" et le menton suit.
-function IO_bouche(c, L, aud, k) {
-    var b = IO_box(L, c.time), nm = L.name.replace(/"/g, '\\"'), i, e, u = IO_u(c), pn = L.property("ADBE Mask Parade").numProperties ? L.property("ADBE Mask Parade").property(1).name : "";
-    var F = c.layers.addShape(); F.name = IO_uniq(c, "IO Bouche animee"); F.label = L.label; F.moveBefore(L); F.inPoint = L.inPoint; F.outPoint = L.outPoint;
-    IO_T(F).property("ADBE Anchor Point").setValue([0, 0]); IO_T(F).property("ADBE Position").setValue([0, 0]);
-    var S = function (n, v) { e = IO_fx(F, "ADBE Slider Control"); e.name = n; e.property(1).setValue(v); };
-    S("IO Vitesse", 100); S("IO Ouverture max", Math.round(100 * k)); S("IO Sourire", 12); S("IO Dents", 100); S("IO Langue", 100); S("IO Trait", 100); S("IO Menton", 100); S("IO Ouverture", 0); S("IO Largeur", 100);
-    // sons : [ouverture, largeur] = m, i, e, a, o, ou ; pause = bouche fermee
-    var Q = 'var T={m:[0,1],i:[.3,1.04],e:[.52,1],a:[1,.93],o:[.8,.66],u:[.42,.56]}, s="aemaoi--eauima-----oeaimeo----", d=.125, x=Math.max(0,time*effect("IO Vitesse")(1)/100)/d, n=Math.floor(x), f=ease(x-n,0,.75,0,1); function g(z){return T[s.charAt(((z%s.length)+s.length)%s.length)]||T.m} var p=g(n-1),q=g(n); ';
-    var A = aud ? 'var au=thisComp.layer("' + aud.name + '").effect(1)(1), h=thisComp.frameDuration, m=(au.valueAtTime(time-h)+2*au.valueAtTime(time)+au.valueAtTime(time+h))/4, o=ease(m,1.5,14,0,1); ' : "", fp = F.property("ADBE Effect Parade");
-    fp.property("IO Ouverture").property(1).expression = aud ? A + 'o*100' : Q + '(p[0]+(q[0]-p[0])*f)*100';
-    fp.property("IO Largeur").property(1).expression = aud ? A + '100-o*22*(.5+.5*Math.sin(time*9))' : Q + '(p[1]+(q[1]-p[1])*f)*100';
-    // geometrie commune, lue dans le masque de la bouche (elle suit si on le redessine)
-    var G = 'var L=thisComp.layer("' + nm + '"), pt=[]; try{pt=L.mask(1).maskPath.points()}catch(er){} if(pt.length<3)pt=[[' + b.x + ',' + (b.y + b.h * 0.25) + '],[' + (b.x + b.w) + ',' + (b.y + b.h * 0.25) + '],[' + b.cx + ',' + (b.y + b.h) + ']]; '
-        + 'function K(q){var r=fromComp(L.toComp(q));return [r[0],r[1]]} pt=pt.map(K); var a=pt[0],b=pt[0],i; for(i=1;i<pt.length;i++){if(pt[i][0]<a[0])a=pt[i];if(pt[i][0]>b[0])b=pt[i]} '
-        + 'var W=Math.max(1,length(a,b)),X=[(b[0]-a[0])/W,(b[1]-a[1])/W],Y=[-X[1],X[0]],C=[(a[0]+b[0])/2,(a[1]+b[1])/2],H=0; for(i=0;i<pt.length;i++)H=Math.max(H,(pt[i][0]-C[0])*Y[0]+(pt[i][1]-C[1])*Y[1]); H=Math.max(H,W*.34); '
-        + 'function V(n){return effect(n)(1)/100} var o=Math.max(0,V("IO Ouverture"))*V("IO Ouverture max"), w=W*.42*V("IO Largeur"), sm=W*V("IO Sourire")*(1-.35*Math.min(1,o)), y0=H*.12, ro=Math.max(0,Math.min(1,(1-V("IO Largeur"))/.4)), hx=.5-.42*ro, hi=sm*(1-ro)-o*H*(.16+.5*ro), lo=sm+o*H*(1.2-.1*ro); '
-        + 'function P(x,y){return [C[0]+X[0]*x+Y[0]*(y+y0),C[1]+X[1]*x+Y[1]*(y+y0)]} function D(x,y){return [X[0]*x+Y[0]*y,X[1]*x+Y[1]*y]} '
-        + 'function lens(s1,s2){return createPath([P(-w,0),P(w,0)],[D(w*hx,s2),D(-w*hx,s1)],[D(w*hx,s1),D(-w*hx,s2)],true)} function arc(s){return createPath([P(-w,0),P(w,0)],[[0,0],D(-w*hx,s)],[D(w*hx,s),[0,0]],false)} ';
-    var R = F.property("ADBE Root Vectors Group"), noir = [0.04, 0.04, 0.04, 1], blanc = [0.98, 0.98, 0.98, 1];
-    var gr = function (n, path, ferme, fill, st, op) {   // le premier ajoute est au-dessus
-        var g = R.addProperty("ADBE Vector Group"); g.name = n; g = R.property(R.numProperties); var v = g.property("ADBE Vectors Group"), q = v.addProperty("ADBE Vector Shape - Group"), sh = new Shape();
-        sh.vertices = [[0, 0], [10, 0]]; sh.closed = ferme; q.property("ADBE Vector Shape").setValue(sh); q.property("ADBE Vector Shape").expression = G + path;
-        if (st) { var s = v.addProperty("ADBE Vector Graphic - Stroke"); s.property("ADBE Vector Stroke Color").setValue(noir); s.property("ADBE Vector Stroke Line Cap").setValue(2); s.property("ADBE Vector Stroke Line Join").setValue(2);
-            s.property("ADBE Vector Stroke Width").expression = G + 'Math.max(.5,W*' + st + '*V("IO Trait"))';
-            if (!ferme) try { var tp = s.property("ADBE Vector Stroke Taper"); tp.property("ADBE Vector Taper Start Length").setValue(30); tp.property("ADBE Vector Taper End Length").setValue(30); tp.property("ADBE Vector Taper Start Width").setValue(35); tp.property("ADBE Vector Taper End Width").setValue(35); } catch (er) {} }
-        if (fill) { var fl = v.addProperty("ADBE Vector Graphic - Fill"); fl.property("ADBE Vector Fill Color").setValue(fill); }
-        if (op) R.property(n).property("ADBE Vector Transform Group").property("ADBE Vector Group Opacity").expression = op;
-    };
-    gr("levre du haut", 'arc(hi)', false, null, ".040"); gr("levre du bas", 'arc(lo)', false, null, ".030");
-    gr("dents du haut", 'lens(hi,hi+Math.min((lo-hi)*.42,H*.5)*Math.min(1,V("IO Dents")))', true, blanc, ".010", 'effect("IO Dents")(1)>0&&effect("IO Ouverture")(1)>4?100:0');
-    // langue : une bosse posee sur la levre du bas
-    gr("langue", 'function B(t){var m=1-t;return [(-w)*m*m*m+3*(-w+w*hx)*m*m*t+3*(w-w*hx)*m*t*t+w*t*t*t,3*lo*m*m*t+3*lo*m*t*t]} var l=B(.27),r=B(.73),hh=(lo-hi)*.30*Math.min(1,V("IO Langue")),dx=(r[0]-l[0]); createPath([P(l[0],l[1]),P(r[0],r[1])],[D(dx*.3,(lo*.75-l[1])*1.33),D(-dx*.25,-hh)],[D(dx*.25,-hh),D(-dx*.3,(lo*.75-r[1])*1.33)],true)', true, [0.80, 0.80, 0.80, 1], null, 'effect("IO Langue")(1)>0&&effect("IO Ouverture")(1)>35?100:0');
-    gr("fond noir", 'lens(hi,lo)', true, noir, null);
-    L.enabled = false;   // la bouche d'origine reste la, oeil ferme
-    // menton : la case se gonfle un peu sous la bouche quand la bouche s'ouvre
-    for (i = 1; i <= c.numLayers; i++) { var s0 = c.layer(i), mk = null; try { mk = pn && s0.index != L.index ? s0.property("ADBE Mask Parade").property("IO trou " + pn) : null; } catch (er) {}
-        if (!mk) continue;
-        try { var fd = c.layer(s0.index + 1); if (/^IO Fond/.test(fd.name)) fd.property("ADBE Mask Parade").property(pn).property("ADBE Mask Offset").setValue(Math.round(9 + b.w * 0.3)); } catch (er) {}   // le fond depasse largement : pas de contour visible quand la case se gonfle
-        try { var sm = IO_fx(s0, "ADBE Bulge"); sm.name = "IO Menton"; sm = s0.property("ADBE Effect Parade").property("IO Menton");
-            sm.property("ADBE Bulge-0001").setValue(Math.round(b.w * 1.1)); sm.property("ADBE Bulge-0002").setValue(Math.round(b.w * 1.7)); sm.property("ADBE Bulge-0003").setValue([b.cx, b.y + b.h * 0.1]); sm.property("ADBE Bulge-0007").setValue(1);
-            sm.property("ADBE Bulge-0004").expression = 'var F=thisComp.layer("' + F.name + '"); .16*F.effect("IO Ouverture")(1)/100*F.effect("IO Menton")(1)/100'; } catch (er) { if ($.global.IO_DBG) IO_DBG(String(er)); }
-        break;
-    }
-    return F;
 }
 // Transition : UN calque d'effets pose sur la coupe. Il agit sur tout ce qu'il y a dessous, donc on peut le copier-coller sur n'importe quelle coupe.
 function IO_transi(c, t, k) {
@@ -212,12 +165,6 @@ function IO_do(id, o) {
         IO_T(nul).property("ADBE Rotate Z").expression = (2.5 * k).toFixed(2) + '*Math.sin(time*2*Math.PI/4)';
         IO_T(nul).property("ADBE Position").expression = 'value+[0,' + (2 * u * k).toFixed(1) + '*Math.sin(time*2*Math.PI/2)]';
         return "Nul « cou » cree et relie a " + s.length + " calque(s) : la tete tourne doucement. Deplace le nul pour changer le pivot. Si un trou apparait au cou, retouche le masque.";
-    }
-    if (id == "bouche") {
-        s = IO_sel(c, "Selectionne le calque de la bouche.");
-        var aud = null; for (i = 1; i <= c.numLayers; i++) if (/audio amplitude|amplitude audio/i.test(c.layer(i).name)) aud = c.layer(i);
-        for (i = 0; i < s.length; i++) IO_bouche(c, s[i], aud, k);
-return (aud ? "Bouche synchronisee sur « " + aud.name + " »" : "Bouche qui parle : levres, dents, langue et menton separes") + ". Reglages sur « IO Bouche animee » (ouverture, sourire, dents, langue, trait, menton)." + (aud ? "" : " Pour suivre ta voix : clic droit sur l'audio > Assistant d'images cles > Convertir l'audio en images cles, puis relance.");
     }
     if (id == "main") {
         s = IO_sel(c, "Selectionne la main (mets l'ancre au poignet avec l'outil Deplacement arriere-plan).");

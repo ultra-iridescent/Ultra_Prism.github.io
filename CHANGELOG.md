@@ -1,5 +1,8 @@
 # UltraViolet - historique des versions
 
+## Infra-Orange 1.2.2 - 23/12/2026
+- Animation "Bouche qui parle" retiree : la bouche reste telle que dessinee.
+
 ## Infra-Orange 1.2.1 - 23/12/2026
 - Bouche qui parle refaite : levres, dents, langue et fond separes, mouvement adouci, bouche resserree sur les "o", menton qui suit. Marche aussi sur une bouche dessinee fermee ou avec une voix.
 
