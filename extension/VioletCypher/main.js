@@ -172,6 +172,11 @@
     { a: "coche", n: "Coche", c: "react", k: "valide check" },
     { a: "croix", n: "Croix", c: "react", k: "faux erreur" },
     // jeux video
+    { a: "v2_j_rang", n: "Carte de rang…", c: "jeux", k: "place classement score podium resultat rang carte joueur", img: "g01" },
+    { a: "v2_j_roue", n: "Roue de la chance…", c: "jeux", k: "tirage hasard gage wheel spin loterie choix", img: "g02" },
+    { a: "v2_j_viewer", n: "Message de viewer…", c: "jeux", k: "chat commentaire twitch abonne pseudo message", img: "g03" },
+    { a: "v2_j_pov", n: "Badge POV…", c: "jeux", k: "point de vue joueur pseudo coin tete", img: "g06" },
+    { a: "v2_j_avance", n: "Avance rapide…", c: "jeux", k: "fast forward accelere vitesse x3 cassette vhs", img: "g09", sel: 1 },
     { a: "v2_hudcombat", n: "Interface de combat rétro", c: "jeux", k: "street fighter hud vie", img: "01" },
     { a: "v2_challenger", n: "Arrivée d'un challenger", c: "jeux", k: "nouveau challenger", img: "03" },
     { a: "v2_combo", n: "Compteur de combo", c: "jeux", k: "hits", img: "04" },
@@ -1203,7 +1208,7 @@
     if (load("txt67") === null) { store("text", ""); store("txt67", "1"); }   // v6.7 : plus de texte d'exemple
     restore();
     var file = extPath + "/host/VioletCypher.jsx";
-    evalScript("$.global.MK_HEADLESS=true; try{$.evalFile(new File(" + JSON.stringify(extPath + "/host/up_core.jsx") + "));}catch(e0){} try{$.evalFile(new File(" + JSON.stringify(extPath + "/host/vc_plus.jsx") + "));}catch(e1){} try{$.evalFile(new File(" + JSON.stringify(file) + "));}catch(e){} (typeof MKX_run=='function')?MKX_version():'ERR'", function (r) {
+    evalScript("$.global.MK_HEADLESS=true; try{$.evalFile(new File(" + JSON.stringify(extPath + "/host/up_core.jsx") + "));}catch(e0){} try{$.evalFile(new File(" + JSON.stringify(extPath + "/host/vc_plus.jsx") + "));}catch(e1){} try{$.evalFile(new File(" + JSON.stringify(extPath + "/host/vc_jeux.jsx") + "));}catch(e2){} try{$.evalFile(new File(" + JSON.stringify(file) + "));}catch(e){} (typeof MKX_run=='function')?MKX_version():'ERR'", function (r) {
       if (!r || r === "ERR" || r === "EvalScript error.") { toast("Violet Cypher : impossible de charger le script hote (" + file + ")", true); return; }
       $("#ver").textContent = /^V/.test(r) ? "UltraViolet " + r : "v" + r;
       lib("libList");

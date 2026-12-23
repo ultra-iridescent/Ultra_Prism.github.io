@@ -1,5 +1,9 @@
 # UltraViolet - historique des versions
 
+## Violet Cypher 1.2.0 - 23/12/2026
+- 5 nouveaux effets dans "Jeux video" : Carte de rang, Roue de la chance, Message de viewer, Badge POV, Avance rapide.
+- Textes, images, couleurs et durees reglables dans la fenetre de chaque effet. Formes et effets natifs d'After Effects, formats horizontal et vertical.
+
 ## Panneaux - 23/12/2026 (Infra-Orange 1.2.3, Infra-Vert et Infra-Rouge 1.1.1, UltraJaune et Ultra Bleu 1.0.1, Violet Cypher 1.1.1)
 - Plus de bande blanche sur le cote : barres de defilement fines et sombres, barre des categories refaite (branche fix/barre-categories fusionnee).
 

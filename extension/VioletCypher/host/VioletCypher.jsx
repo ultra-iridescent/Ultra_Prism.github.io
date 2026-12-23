@@ -7038,6 +7038,7 @@
         return P[Math.max(0, Math.min(8, i || 0))];
     }
     function vcHex(col) { return rgbHex(col); }
+    $.global.VC_ASK = vcAsk;   // partage avec vc_jeux.jsx
     function vcAsk(id, title, fields, intro) {
         var i, f, out = {}, key = function (k) { return "ask_" + id + "_" + k; };
         // valeurs memorisees (dernier reglage utilise)
@@ -8484,7 +8485,7 @@
                 var cG = (p.gen && !p.probe && app.project && app.project.activeItem instanceof CompItem) ? app.project.activeItem : null, sG = cG ? vcGenSnap(cG) : null, tG = cG ? cG.time : 0;
                 var cR = (!p.probe && app.project && app.project.activeItem instanceof CompItem) ? app.project.activeItem : null, bR = vcLayerIds(cR);
                 VC_WARN = [];
-                var plus = $.global.VCP && VCP.a(name) && !p.probe && (VCP.seul(name) || (p.gen && p.gen.rendu == 1));   // mode avance : "Nouveau rendu"
+                var plus = $.global.VCP && VCP.a(name) && (!p.probe || (VCP.fen && VCP.fen(name))) && (VCP.seul(name) || (p.gen && p.gen.rendu == 1));   // mode avance : "Nouveau rendu"
                 $.global.VC_BIBLIO = VC_LIB();
                 var r = plus ? VCP.go(name, p, function () { return A[name](p); }) : A[name](p); if (r) res = r;
                 if (VC_WARN.length && res.indexOf('"ok":false') < 0 && res.indexOf('"msg"') < 0) res = json({ ok: true, msg: "Effet applique. " + VC_WARN.join(" ") });
