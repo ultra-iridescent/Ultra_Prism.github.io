@@ -21,6 +21,7 @@
 - Editeur de couleur hexa et sprites Pokemon perso (deja presents sur le PC, absents du depot).
 - Infra-Orange : cheveux et vetement bougent vraiment ; yeux, bouche et tete pivotent au bon endroit ; les deux yeux et les sourcils clignent ensemble ; le trou derriere une partie decoupee est bouche ; profondeur 3D et balayages sans bord noir ; contour blanc visible ; lumiere moins brulee ; image d'impact lisible ; vraies videos d'apercu en option.
 - Infra-Vert et Infra-Rouge : images d'exemple remplacees.
+- Plugins Premiere (UltraJaune, Infra-Rouge, Ultra Bleu, Infra-Orange, Infra-Vert) : barre des categories refaite (fine barre de defilement a la couleur du plugin au lieu du gris Windows, fondu sur les bords quand il reste des onglets, molette pour defiler, la categorie choisie reste visible) ; barres de defilement du panneau fines et sans fleches.
 
 ## UltraViolet V.1 - 12/12/2026 (retours finaux)
 - Le projet s'appelle UltraViolet (anciennement Ultra Prism), version V.1. Gestionnaire renomme UltraViolet Manager.exe. Les 6 extensions passent en 1.0.0.
