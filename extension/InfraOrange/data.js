@@ -2,7 +2,7 @@
 window.PLUGIN = {
   id: "infraorange", nom: "Infra-Orange", couleur: "#fb9d27", encre: "#2a1400", logo: "img/logo.png", hotes: "After Effects", sprite: "manga", host: "io",
   aide: "1. Importe ta case  2. Découpe les parties  3. Précompose  4. Anime chaque partie  5. Style manga. Sélectionne le calque avant de cliquer.",
-  apercus: ["comp916", "comp169", "import", "part_cheveux", "part_oeil_haut", "part_oeil_bas", "part_sourcil", "part_bouche", "part_main", "part_vetement", "precomp", "cheveux", "vetement", "vent", "clignement", "sourcil", "respiration", "tete", "bouche", "main", "parallax", "zoom_lent", "pan_v", "pan_h", "impact", "lignes", "ombre", "teinte_peau", "teinte_cheveux", "teinte_vetement", "contour", "lumiere"],
+  apercus: ["comp916", "comp169", "import", "part_cheveux", "part_oeil_haut", "part_oeil_bas", "part_sourcil", "part_bouche", "part_main", "part_vetement", "precomp", "cheveux", "vetement", "vent", "clignement", "sourcil", "respiration", "tete", "bouche", "main", "parallax", "zoom_lent", "pan_v", "pan_h", "impact", "lignes", "transition", "ombre", "teinte_peau", "teinte_cheveux", "teinte_vetement", "contour", "lumiere"],
   params: { dur: 4, amp: 100 },
   groupes: [
     { t: "1 · Préparer", fx: [
@@ -26,10 +26,11 @@ window.PLUGIN = {
       { id: "sourcil", n: "Sourcils (avec le clignement)", d: 30, loop: 1, k: { y: [[0, 0], [18, 0], [21, 4], [24, 0], [30, 0]] } },
       { id: "respiration", n: "Respiration", info: "1,2 %, ancre en bas", d: 96, loop: 1, k: { sy: [[0, 100], [48, 103], [96, 100]] } },
       { id: "tete", n: "Tête qui tourne (nul au cou)", info: "sélectionne tête + yeux + cheveux", d: 120, loop: 1, k: { r: [[0, 0], [30, 4], [90, -4], [120, 0]] } },
-      { id: "bouche", n: "Bouche qui parle", info: "auto ou sur l'audio", d: 16, loop: 1, k: { sy: [[0, 60], [4, 110], [8, 70], [12, 105], [16, 60]] } },
+      { id: "bouche", n: "Bouche qui parle", info: "3 poses, auto ou sur l'audio", d: 16, loop: 1, k: { sy: [[0, 60], [4, 110], [8, 70], [12, 105], [16, 60]] } },
       { id: "main", n: "Main qui bouge", info: "ancre au poignet", d: 50, loop: 1, k: { r: [[0, -3], [25, 3], [50, -3]] } }
     ]},
     { t: "3 · Caméra & profondeur", fx: [
+      { id: "transition", n: "Transition entre deux cases", info: "1 masque par case, ou 2 calques, ou sur la coupe" },
       { id: "parallax", n: "Profondeur 3D (parallax)", info: "plans en 3D + caméra qui avance", d: 90, k: { s: [[0, 100], [90, 108]], x: [[0, 0], [90, 3]] } },
       { id: "zoom_lent", n: "Zoom lent", info: "+8 % sur la Durée", d: 90, lin: 1, k: { s: [[0, 100], [90, 108]] } },
       { id: "pan_v", n: "Balayage vertical", info: "parcourt la planche", d: 90, k: { y: [[0, 12], [90, -12]] } },

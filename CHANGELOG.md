@@ -1,5 +1,10 @@
 # UltraViolet - historique des versions
 
+## Infra-Orange 1.2.0 - 23/12/2026
+- Nouveau : Transition entre deux cases (planche avec un masque par case, calques, ou coupe existante). Un seul calque a copier-coller.
+- Bouche qui parle : 3 poses tenues (fermee, demi, ouverte), reglables.
+- Nouveaux exemples pour cheveux, vetement, profondeur, impact, lignes, zoom et contour.
+
 ## Infra-Orange 1.1.1 - 23/12/2026
 - Les 32 cartes montrent un exemple anime sur une planche manga (cartes plus grandes, images en pleine largeur).
 - Colorier les cheveux agit sur le noir ; couleurs peau et vetement plus claires ; lignes de concentration plus epaisses.
