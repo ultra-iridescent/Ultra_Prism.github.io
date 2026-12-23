@@ -49,7 +49,7 @@ function IO_pan(c, L, ax, d) {   // la planche couvre l'ecran : le balayage s'ar
     q0[ax] -= lo[ax]; q1 = q0.slice(0); q1[ax] -= Math.min(d, sz[ax] - W[ax]); return [q0, q1];   // part du bord haut / gauche
 }
 function IO_seed(L) { return (L.index * 7 % 13) / 10; }
-var IO_COLORS = { peau: [0.95, 0.78, 0.65], cheveux: [0.17, 0.17, 0.23], vetement: [0.23, 0.31, 0.55] };
+var IO_COLORS = { peau: [1, 0.80, 0.68], cheveux: [0.17, 0.17, 0.23], vetement: [0.42, 0.60, 0.98] };
 var IO_PARTS = { cheveux: "Cheveux", oeil_haut: "Oeil (haut)", oeil_bas: "Oeil (bas)", sourcil: "Sourcil", bouche: "Bouche", main: "Main", vetement: "Vetement", tete: "Tete" };
 
 function IO_do(id, o) {
@@ -179,7 +179,7 @@ function IO_do(id, o) {
         var sl = c.layers.addShape(); sl.name = IO_uniq(c, "IO Lignes de vitesse"); IO_T(sl).property("ADBE Position").setValue([c.width / 2, c.height / 2]);
         var g = sl.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group"); g.name = "lignes";
         var pth = g.property("ADBE Vectors Group").addProperty("ADBE Vector Shape - Group"), shp = new Shape(), R = Math.max(c.width, c.height);
-        shp.vertices = [[0, -0.42 * R], [7 * u, -R], [-7 * u, -R]]; shp.closed = true; pth.property("ADBE Vector Shape").setValue(shp);
+        shp.vertices = [[0, -0.36 * R], [18 * u, -R], [-18 * u, -R]]; shp.closed = true; pth.property("ADBE Vector Shape").setValue(shp);
         g.property("ADBE Vectors Group").addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue([0, 0, 0, 1]);
         var rp = g.property("ADBE Vectors Group").addProperty("ADBE Vector Filter - Repeater"); rp.property("ADBE Vector Repeater Copies").setValue(90);
         rp.property("ADBE Vector Repeater Transform").property("ADBE Vector Repeater Rotation").setValue(4);
@@ -203,8 +203,8 @@ function IO_do(id, o) {
     }
     if (/^teinte_/.test(id)) {
         s = IO_sel(c, "Selectionne la partie a colorier."); var col = IO_COLORS[id.substr(7)];
-        for (i = 0; i < s.length; i++) { var tn = IO_fx(s[i], "ADBE Tint"); tn.name = IO_name(s[i], "IO Couleur " + id.substr(7)); tn.property(1).setValue([0, 0, 0, 1]); tn.property(2).setValue([col[0], col[1], col[2], 1]); tn.property(3).setValue(100); }
-        return "Teinte appliquee (le noir reste noir, le blanc prend la couleur). Change la couleur avec la pipette de l'effet Teinte.";
+        for (i = 0; i < s.length; i++) { var tn = IO_fx(s[i], "ADBE Tint"); tn.name = IO_name(s[i], "IO Couleur " + id.substr(7)); var chv = id == "teinte_cheveux"; tn.property(1).setValue(chv ? [0.24, 0.14, 0.42, 1] : [0, 0, 0, 1]); tn.property(2).setValue(chv ? [0.78, 0.66, 1, 1] : [col[0], col[1], col[2], 1]); tn.property(3).setValue(100); }
+        return (id == "teinte_cheveux" ? "Teinte appliquee (le noir des cheveux prend la couleur)." : "Teinte appliquee (le noir reste noir, le blanc prend la couleur).") + " Change la couleur avec la pipette de l'effet Teinte.";
     }
     if (id == "contour") {
         s = IO_sel(c, "Selectionne le perso.");

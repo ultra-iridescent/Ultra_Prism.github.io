@@ -1,5 +1,9 @@
 # UltraViolet - historique des versions
 
+## Infra-Orange 1.1.1 - 23/12/2026
+- Les 32 cartes montrent un exemple anime sur une planche manga (cartes plus grandes, images en pleine largeur).
+- Colorier les cheveux agit sur le noir ; couleurs peau et vetement plus claires ; lignes de concentration plus epaisses.
+
 ## UltraViolet V.1.1 - 23/12/2026
 - Violet Cypher, mode avance : choix "D'origine / Nouveau" avec apercu video sur 21 effets (commentaire, saisie, post, chat, direct, musique, abonnement, recherche, SMS, profil, logo qui tombe, neon, craie, eau, eclair, braises, paillettes, confettis, etincelles, reflet, projecteurs). D'origine reste le choix par defaut, les apercus existants ne changent pas.
 - Vieil ecran : deux versions (s'allume et s'eteint / lignes et verre bombe).

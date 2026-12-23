@@ -2,7 +2,7 @@
 window.PLUGIN = {
   id: "infraorange", nom: "Infra-Orange", couleur: "#fb9d27", encre: "#2a1400", logo: "img/logo.png", hotes: "After Effects", sprite: "manga", host: "io",
   aide: "1. Importe ta case  2. Découpe les parties  3. Précompose  4. Anime chaque partie  5. Style manga. Sélectionne le calque avant de cliquer.",
-  apercus: ["cheveux", "vetement", "vent", "clignement", "bouche", "main", "respiration", "tete", "parallax", "pan_v", "pan_h", "zoom_lent", "lignes", "ombre", "contour", "lumiere", "impact", "part_cheveux"],
+  apercus: ["comp916", "comp169", "import", "part_cheveux", "part_oeil_haut", "part_oeil_bas", "part_sourcil", "part_bouche", "part_main", "part_vetement", "precomp", "cheveux", "vetement", "vent", "clignement", "sourcil", "respiration", "tete", "bouche", "main", "parallax", "zoom_lent", "pan_v", "pan_h", "impact", "lignes", "ombre", "teinte_peau", "teinte_cheveux", "teinte_vetement", "contour", "lumiere"],
   params: { dur: 4, amp: 100 },
   groupes: [
     { t: "1 · Préparer", fx: [
