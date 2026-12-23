@@ -83,13 +83,25 @@
   // ---------- galerie
   var SRC = load("src", "Tous");
   function renderCats() {
-    var n = $("#cats"); n.innerHTML = "";
+    var n = $("#cats"), x = n.scrollLeft; n.innerHTML = "";
     ["Tous", "alexandergrades", "fancienton"].forEach(function (c) {
       var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.setAttribute("aria-pressed", c === SRC ? "true" : "false");
       b.textContent = c === "Tous" ? "Tous " : c + " "; var sm = document.createElement("small"); sm.textContent = c === "Tous" ? LOOKS.length : LOOKS.filter(function (l) { return l.src === c; }).length; b.appendChild(sm);
       b.addEventListener("click", function () { SRC = c; store("src", c); renderCats(); render(); }); n.appendChild(b);
     });
+    catsKeep(n, x);
   }
+  // barre des categories : garde sa position au clic, molette = defilement horizontal, fondu quand il reste des onglets
+  function catsEdges() { var n = $("#cats"); n.classList.toggle("g", n.scrollLeft > 2); n.classList.toggle("d", n.scrollLeft + n.clientWidth < n.scrollWidth - 2); }
+  function catsKeep(n, x) {
+    n.scrollLeft = x;
+    var on = n.querySelector('[aria-pressed="true"]');
+    if (on) { var l = on.offsetLeft, r = l + on.offsetWidth; if (l < n.scrollLeft) n.scrollLeft = l - 24; else if (r > n.scrollLeft + n.clientWidth) n.scrollLeft = r - n.clientWidth + 24; }
+    catsEdges();
+  }
+  $("#cats").addEventListener("wheel", function (e) { if (this.scrollWidth <= this.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); this.scrollLeft += e.deltaY; }, { passive: false });
+  $("#cats").addEventListener("scroll", catsEdges);
+  window.addEventListener("resize", catsEdges);
   function norm(s) { return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
   function render() {
     var q = norm($("#q").value.trim()), box = $("#list"); box.innerHTML = "";
