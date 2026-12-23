@@ -1,6 +1,6 @@
 # UltraViolet - historique des versions
 
-## Panneaux - 23/12/2026 (Infra-Orange 1.2.3, Infra-Vert et Infra-Rouge 1.1.1, UltraJaune et Ultra Bleu 1.0.1)
+## Panneaux - 23/12/2026 (Infra-Orange 1.2.3, Infra-Vert et Infra-Rouge 1.1.1, UltraJaune et Ultra Bleu 1.0.1, Violet Cypher 1.1.1)
 - Plus de bande blanche sur le cote : barres de defilement fines et sombres, barre des categories refaite (branche fix/barre-categories fusionnee).
 
 ## Infra-Orange 1.2.2 - 23/12/2026
