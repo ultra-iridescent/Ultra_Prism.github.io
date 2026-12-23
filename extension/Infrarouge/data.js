@@ -1,6 +1,6 @@
 /* Infrarouge : zooms et mouvements de camera (Essential Motion, Zooms Mx6, tes presets smooth, TrashEssentiel ; images a 30 i/s) */
 window.PLUGIN = {
-  id: "infrarouge", nom: "Infra-Rouge", couleur: "#fc7aa8", encre: "#2a0a17", logo: "img/logo.png", sprite: "photo",
+  id: "infrarouge", nom: "Infra-Rouge", couleur: "#fc7aa8", encre: "#2a0a17", logo: "img/logo.png", sprite: "photo", photo: "img/photo.jpg",
   aide: "Sélectionne le clip, place la tête de lecture, clique un zoom. « Zone » : clique un point de l'image pour zoomer dessus.",
   params: { dur: 2, amp: 100 },
   zoomPairs: true, zone: true, mb: true,

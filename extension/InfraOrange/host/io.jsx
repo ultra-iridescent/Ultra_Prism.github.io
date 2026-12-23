@@ -13,7 +13,15 @@ function IO_slider(L, base, v) { var e = IO_fx(L, "ADBE Slider Control"); e.name
 function IO_byName(fx, re, v) { for (var i = 1; i <= fx.numProperties; i++) { var p = fx.property(i); try { if (re.test(p.name)) { if (v !== undefined) p.setValue(v); return p; } } catch (e) {} } return null; }
 function IO_u(c) { return $.global.UP ? $.global.UP.u(c) : Math.min(c.width, c.height) / 1080; }
 function IO_box(L, t) {   // boite du contenu dans l'espace du calque
-    var r = L.sourceRectAtTime(t, false); return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+    // si le calque a des masques, on mesure la partie visible (sinon les yeux, la bouche... pivotent au centre de toute la case)
+    var r = L.sourceRectAtTime(t, false), M = L.property("ADBE Mask Parade"), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i, j;
+    if (M) for (i = 1; i <= M.numProperties; i++) {
+        var q = M.property(i); if (q.maskMode == MaskMode.SUBTRACT || q.maskMode == MaskMode.NONE) continue;
+        var V = q.property("ADBE Mask Shape").valueAtTime(t, false).vertices;
+        for (j = 0; j < V.length; j++) { x0 = Math.min(x0, V[j][0]); x1 = Math.max(x1, V[j][0]); y0 = Math.min(y0, V[j][1]); y1 = Math.max(y1, V[j][1]); }
+    }
+    if (x1 > x0 && y1 > y0) { x0 = Math.max(x0, r.left); y0 = Math.max(y0, r.top); x1 = Math.min(x1, r.left + r.width); y1 = Math.min(y1, r.top + r.height); if (x1 > x0 && y1 > y0) r = { left: x0, top: y0, width: x1 - x0, height: y1 - y0 }; }
+    return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
 }
 function IO_anchor(c, L, ax, ay) {   // deplace l'ancre (espace calque) sans bouger le calque
     var tr = IO_T(L), A = tr.property("ADBE Anchor Point"), P = tr.property("ADBE Position"), S = tr.property("ADBE Scale");
@@ -21,6 +29,24 @@ function IO_anchor(c, L, ax, ay) {   // deplace l'ancre (espace calque) sans bou
     var a = A.value, p = P.value, s = S.value, na = a.slice(0), np = p.slice(0);
     na[0] = ax; na[1] = ay; np[0] += (ax - a[0]) * s[0] / 100; np[1] += (ay - a[1]) * s[1] / 100;
     A.setValue(na); P.setValue(np);
+}
+function IO_trou(c, src, L, nm) {   // bouche le trou laisse par la partie : la case est percee sous elle, et le vide prend la couleur du papier (ou de la peau) autour
+    var ref = 'try{thisComp.layer("' + L.name + '").mask("' + nm + '").maskPath}catch(e){try{thisComp.layer("' + L.name + '").mask(1).maskPath}catch(e2){value}}', shp = L.property("ADBE Mask Parade").property(nm).property("ADBE Mask Shape").value, i;
+    var F = L.duplicate(); F.name = IO_uniq(c, "IO Fond " + nm); F.label = 15; F.moveAfter(src);
+    var fm = F.property("ADBE Mask Parade").property(nm); fm.property("ADBE Mask Offset").setValue(3); fm.property("ADBE Mask Shape").expression = ref;
+    var fl = IO_fx(F, "ADBE Fill"); fl.name = "IO Couleur du fond";
+    fl.property("ADBE Fill-0002").expression = 'posterizeTime(0); var L=thisComp.layer("' + L.name + '"),P=[]; try{P=L.mask("' + nm + '").maskPath.points()}catch(e){} var b=value,m=-1,cx=0,cy=0,i; for(i=0;i<P.length;i++){cx+=P[i][0]/P.length;cy+=P[i][1]/P.length} for(i=0;i<P.length;i++){var q=P[i],p=[Math.max(4,Math.min(thisLayer.width-4,cx+(q[0]-cx)*1.12)),Math.max(4,Math.min(thisLayer.height-4,cy+(q[1]-cy)*1.12))],k=sampleImage(p,[4,4],false,0),l=k[3]<.9?-1:k[0]+k[1]+k[2]; if(l>m){m=l;b=k}} [b[0],b[1],b[2],1]';
+    var h = src.property("ADBE Mask Parade").addProperty("ADBE Mask Atom"); h.name = "IO trou " + nm; h.maskMode = MaskMode.SUBTRACT;
+    h.property("ADBE Mask Shape").setValue(shp); h.property("ADBE Mask Shape").expression = ref; h.property("ADBE Mask Feather").setValue([2, 2]);
+    try { F.parent = src; } catch (e) {}
+}
+function IO_pan(c, L, ax, d) {   // la planche couvre l'ecran : le balayage s'arrete a son bord (elle est agrandie s'il n'y a pas assez de marge)
+    var tr = IO_T(L); if (L.parent || L.threeDLayer || tr.property("ADBE Rotate Z").value || tr.property("ADBE Position").numKeys || tr.property("ADBE Scale").numKeys) return null;
+    var b = IO_box(L, c.time), a = tr.property("ADBE Anchor Point").value, S = tr.property("ADBE Scale"), s = S.value, p = tr.property("ADBE Position").value, W = [c.width, c.height], B = [[b.x, b.w], [b.y, b.h]], i, lo = [], sz = [];
+    for (i = 0; i < 2; i++) { lo[i] = p[i] + (B[i][0] - a[i]) * s[i] / 100; sz[i] = B[i][1] * s[i] / 100; if (s[i] <= 0 || lo[i] > 2 || lo[i] + sz[i] < W[i] - 2) return null; }
+    var marge = lo[ax] + sz[ax] - W[ax], q0 = p.slice(0), q1; if (marge >= d) { q1 = p.slice(0); q1[ax] -= d; return [q0, q1]; }
+    var z = Math.max(1, (W[ax] + d) / sz[ax]); if (z > 1) { S.setValue([s[0] * z, s[1] * z]); for (i = 0; i < 2; i++) { var m = W[i] / 2; q0[i] = m + (p[i] - m) * z; lo[i] = q0[i] + (B[i][0] - a[i]) * s[i] * z / 100; sz[i] *= z; } }
+    q0[ax] -= lo[ax]; q1 = q0.slice(0); q1[ax] -= Math.min(d, sz[ax] - W[ax]); return [q0, q1];   // part du bord haut / gauche
 }
 function IO_seed(L) { return (L.index * 7 % 13) / 10; }
 var IO_COLORS = { peau: [0.95, 0.78, 0.65], cheveux: [0.17, 0.17, 0.23], vetement: [0.23, 0.31, 0.55] };
@@ -48,11 +74,13 @@ function IO_do(id, o) {
         c = IO_comp(); s = IO_sel(c, "Selectionne le calque de la case (ou du perso) a decouper.");
         var nm = IO_PARTS[id.replace(/^part_/, "")];
         L = s[0].duplicate(); L.name = IO_uniq(c, "IO " + nm); L.label = 11; L.moveBefore(s[0]);
+        var mp0 = L.property("ADBE Mask Parade"); for (i = mp0.numProperties; i >= 1; i--) if (/^IO trou /.test(mp0.property(i).name)) mp0.property(i).remove();   // les trous des autres parties restent dans la case
         var b = IO_box(L, c.time), m = L.property("ADBE Mask Parade").addProperty("ADBE Mask Atom"), sh = new Shape();
         sh.vertices = [[b.cx - b.w * 0.15, b.cy - b.h * 0.15], [b.cx + b.w * 0.15, b.cy - b.h * 0.15], [b.cx + b.w * 0.15, b.cy + b.h * 0.15], [b.cx - b.w * 0.15, b.cy + b.h * 0.15]]; sh.closed = true;
         m.property("ADBE Mask Shape").setValue(sh); m.name = nm; m.property("ADBE Mask Feather").setValue([2, 2]);
+        IO_trou(c, s[0], L, nm);
         L.selected = true; s[0].selected = false;
-        return "Partie « " + nm + " » creee au-dessus. Redessine son masque a la plume (double-clic sur le masque), puis anime-la.";
+        return "Partie « " + nm + " » creee au-dessus. Redessine son masque a la plume (double-clic sur le masque), puis anime-la. Le trou derriere est bouche tout seul (calque « IO Fond »).";
     }
     if (id == "precomp") {
         c = IO_comp(); s = IO_sel(c); var idx = []; for (i = 0; i < s.length; i++) idx.push(s[i].index);
@@ -67,13 +95,13 @@ function IO_do(id, o) {
             L = s[i];
             if (id == "vent") {
                 var ww = IO_fx(L, "ADBE Wave Warp"); ww.name = IO_name(L, "IO Vent");
-                IO_byName(ww, /^(wave height|hauteur)/i, Math.round(3 * u * k)); IO_byName(ww, /^(wave width|largeur)/i, Math.round(120 * u)); IO_byName(ww, /^(wave speed|vitesse)/i, 0.6);
+                IO_byName(ww, /^(wave height|hauteur)/i, Math.round(3 * u * k)); IO_byName(ww, /^(wave width|largeur)/i, Math.round(120 * u)); IO_byName(ww, /^(wave speed|vitesse)/i, 0.6); try { ww.property("ADBE Wave Warp-0006").setValue(2); } catch (e) {}   // bords fixes : pas de vide sur les cotes
                 continue;
             }
-            var td = IO_fx(L, "ADBE Turbulent Displace"); td.name = IO_name(L, id == "cheveux" ? "IO Cheveux" : "IO Vetement");
             var sp = IO_slider(L, id == "cheveux" ? "IO Vitesse cheveux" : "IO Vitesse vetement", id == "cheveux" ? 90 : 70);
+            var td = IO_fx(L, "ADBE Turbulent Displace"); td.name = IO_name(L, id == "cheveux" ? "IO Cheveux" : "IO Vetement");   // apres le curseur : ajouter un effet invalide les references
             td.property("ADBE Turbulent Displace-0002").setValue(4 * k); td.property("ADBE Turbulent Displace-0003").setValue(Math.round((id == "cheveux" ? 42 : 52) * u));
-            td.property("ADBE Turbulent Displace-0005").expression = 'time*' + sp + '+' + (IO_seed(L) * 100).toFixed(0);
+            td.property("ADBE Turbulent Displace-0006").expression = 'time*' + sp + '+' + (IO_seed(L) * 100).toFixed(0);
         }
         return (id == "cheveux" ? "Cheveux qui bougent" : (id == "vent" ? "Vent" : "Vetement qui flotte")) + " (turbulence 4, taille " + (id == "cheveux" ? 42 : 52) + ") sur " + s.length + " calque(s). Reglage : vitesse dans les effets.";
     }
@@ -82,7 +110,7 @@ function IO_do(id, o) {
         for (i = 0; i < s.length; i++) {
             L = s[i]; var bb = IO_box(L, c.time);
             var per = IO_slider(L, "IO Intervalle (s)", 3.4);
-            var blink = 'var p=Math.max(0.6,' + per + '), t=(time+' + IO_seed(L).toFixed(2) + ')%p, d=0.24, b=t<d?Math.sin(t/d*Math.PI):0;';
+            var blink = 'var p=Math.max(0.6,' + per + '), t=time%p, d=0.24, b=t<d?Math.sin(t/d*Math.PI):0;';
             if (id == "clignement") { IO_anchor(c, L, bb.cx, bb.cy); IO_T(L).property("ADBE Scale").expression = blink + ' [value[0], value[1]*(1-0.92*b)]'; }
             else IO_T(L).property("ADBE Position").expression = blink + ' value+[0,' + (6 * u * k).toFixed(1) + '*b]';
         }
@@ -123,9 +151,11 @@ function IO_do(id, o) {
     if (id == "parallax") {
         s = IO_sel(c, "Selectionne les calques du decor et du perso (le plus haut = le plus proche).");
         var n = s.length; s.sort(function (a, b) { return a.index - b.index; });
-        for (i = 0; i < n; i++) { L = s[i]; L.threeDLayer = true; var z = (i - (n - 1)) * -220 * u; var pp = IO_T(L).property("ADBE Position").value; IO_T(L).property("ADBE Position").setValue([pp[0], pp[1], -z]); var f = 1 + (-z) / (2666 * u); var ss = IO_T(L).property("ADBE Scale").value; IO_T(L).property("ADBE Scale").setValue([ss[0] * f, ss[1] * f, 100]); }
+        var Zc = c.width * 50 / 36, bord = Math.max(0, 80 * u * k / c.width - 160 * u * k / Zc) + 0.012;   // camera 50 mm ; "bord" : juste ce qu'il faut pour que le decor couvre toujours l'ecran
+        for (i = 0; i < n; i++) { L = s[i]; L.threeDLayer = true; var z = (i - (n - 1)) * -220 * u; var pp = IO_T(L).property("ADBE Position").value; IO_T(L).property("ADBE Position").setValue([pp[0], pp[1], -z]); var f = (1 + (-z) / Zc) * (i == n - 1 ? 1 + bord : 1); var ss = IO_T(L).property("ADBE Scale").value; IO_T(L).property("ADBE Scale").setValue([ss[0] * f, ss[1] * f, 100]); }
         var cam = c.layers.addCamera(IO_uniq(c, "IO Camera"), [c.width / 2, c.height / 2]);
-        var cp = cam.property("ADBE Transform Group").property("ADBE Position"), cv = cp.value;
+        var cp = cam.property("ADBE Transform Group").property("ADBE Position"), cv = [c.width / 2, c.height / 2, -Zc];   // valeurs fixees ici : sinon AE reprend la derniere camera utilisee et le decor laisse voir du noir
+        cam.property("ADBE Camera Options Group").property("ADBE Camera Zoom").setValue(Zc); cam.property("ADBE Transform Group").property("ADBE Anchor Point").setValue([c.width / 2, c.height / 2, 0]);
         cp.setValueAtTime(c.time, cv); cp.setValueAtTime(c.time + D, [cv[0] + 40 * u * k, cv[1], cv[2] + 160 * u * k]);
         try { var ez = [new KeyframeEase(0, 60)]; cp.setTemporalEaseAtKey(1, ez, ez); cp.setTemporalEaseAtKey(2, ez, ez); } catch (e) {}
         return "Profondeur : " + n + " plans en 3D + camera qui avance sur la Duree. Plus de profondeur : ecarte les Z.";
@@ -135,13 +165,13 @@ function IO_do(id, o) {
         for (i = 0; i < s.length; i++) {
             L = s[i]; var tr = IO_T(L), t0 = c.time;
             if (id == "zoom_lent") { var S = tr.property("ADBE Scale"), v0 = S.value; S.setValueAtTime(t0, v0); S.setValueAtTime(t0 + D, [v0[0] * (1 + 0.08 * k), v0[1] * (1 + 0.08 * k)]); }
-            else { var P = tr.property("ADBE Position"), q0 = P.value, d = id == "pan_v" ? [0, -0.25 * c.height * k] : [-0.25 * c.width * k, 0]; P.setValueAtTime(t0, q0); P.setValueAtTime(t0 + D, [q0[0] + d[0], q0[1] + d[1]]); }
+            else { var P = tr.property("ADBE Position"), q0 = P.value, d = id == "pan_v" ? [0, -0.25 * c.height * k] : [-0.25 * c.width * k, 0]; var ax = id == "pan_v" ? 1 : 0, e = IO_pan(c, L, ax, Math.abs(d[ax])), q1 = q0.slice(0); if (e) { q0 = e[0]; q1 = e[1]; } else { q1[0] += d[0]; q1[1] += d[1]; } P.setValueAtTime(t0, q0); P.setValueAtTime(t0 + D, q1); }
         }
         return (id == "zoom_lent" ? "Zoom lent +8 %" : "Balayage de la planche") + " sur la Duree.";
     }
     if (id == "impact") {
         var a2 = c.layers.addSolid([1, 1, 1], IO_uniq(c, "IO Impact"), c.width, c.height, 1); a2.adjustmentLayer = true; a2.inPoint = c.time; a2.outPoint = c.time + 4 * c.frameDuration;
-        IO_fx(a2, "ADBE Invert"); try { var th = IO_fx(a2, "ADBE Threshold2"); th.property(1).setValue(128); } catch (e) {}
+        IO_fx(a2, "ADBE Invert"); try { var th = IO_fx(a2, "ADBE Threshold2"); var tp = th.property(1); tp.setValue(tp.value <= 1 ? 0.5 : 128); } catch (e) {}
         IO_T(a2).property("ADBE Opacity").expression = 'Math.floor((time-inPoint)/thisComp.frameDuration)%2==0?100:0';
         return "Image d'impact (noir et blanc inverse, 4 images) a la tete de lecture.";
     }
@@ -149,7 +179,7 @@ function IO_do(id, o) {
         var sl = c.layers.addShape(); sl.name = IO_uniq(c, "IO Lignes de vitesse"); IO_T(sl).property("ADBE Position").setValue([c.width / 2, c.height / 2]);
         var g = sl.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group"); g.name = "lignes";
         var pth = g.property("ADBE Vectors Group").addProperty("ADBE Vector Shape - Group"), shp = new Shape(), R = Math.max(c.width, c.height);
-        shp.vertices = [[0, -0.42 * R], [3 * u, -R], [-3 * u, -R]]; shp.closed = true; pth.property("ADBE Vector Shape").setValue(shp);
+        shp.vertices = [[0, -0.42 * R], [7 * u, -R], [-7 * u, -R]]; shp.closed = true; pth.property("ADBE Vector Shape").setValue(shp);
         g.property("ADBE Vectors Group").addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue([0, 0, 0, 1]);
         var rp = g.property("ADBE Vectors Group").addProperty("ADBE Vector Filter - Repeater"); rp.property("ADBE Vector Repeater Copies").setValue(90);
         rp.property("ADBE Vector Repeater Transform").property("ADBE Vector Repeater Rotation").setValue(4);
@@ -181,14 +211,14 @@ function IO_do(id, o) {
         for (i = 0; i < s.length; i++) {
             L = s[i]; var d3 = L.duplicate(); d3.name = IO_uniq(c, "IO Contour " + L.name); d3.moveAfter(L);
             var fl = IO_fx(d3, "ADBE Fill"); fl.property("ADBE Fill-0002").setValue([1, 1, 1, 1]);
-            var mm = IO_fx(d3, "ADBE Minimax"); mm.property("ADBE Minimax-0001").setValue(2); mm.property("ADBE Minimax-0002").setValue(Math.round(8 * u * k)); mm.property("ADBE Minimax-0003").setValue(1);
+            var mm = IO_fx(d3, "ADBE Minimax"); mm.property("ADBE Minimax-0001").setValue(2); mm.property("ADBE Minimax-0002").setValue(Math.round(8 * u * k)); mm.property("ADBE Minimax-0003").setValue(2);   // couleur ET alpha : sans l'alpha, le contour restait cache derriere le perso
         }
         return "Contour blanc (autocollant) sous le perso.";
     }
     if (id == "lumiere") {
         var lr = c.layers.addSolid([1, 1, 1], IO_uniq(c, "IO Lumiere"), c.width, c.height, 1); lr.adjustmentLayer = true;
-        var gl = IO_fx(lr, "ADBE Glo2"); gl.property("ADBE Glo2-0002").setValue(60); gl.property("ADBE Glo2-0003").setValue(Math.round(40 * u)); gl.property("ADBE Glo2-0004").setValue(0.8 * k);
-        try { var ray = IO_fx(lr, "CC Light Rays"); IO_byName(ray, /^(intensity|intensit)/i, 60 * k); } catch (e) {}
+        var gl = IO_fx(lr, "ADBE Glo2"); gl.property("ADBE Glo2-0002").setValue(82); gl.property("ADBE Glo2-0003").setValue(Math.round(40 * u)); gl.property("ADBE Glo2-0004").setValue(0.35 * k);
+        try { var ray = IO_fx(lr, "CC Light Rays"); IO_byName(ray, /^(intensity|intensit)/i, 25 * k); } catch (e) {}
         return "Lumiere (glow doux + rayons) sur un calque d'effets.";
     }
     throw "Outil inconnu : " + id;

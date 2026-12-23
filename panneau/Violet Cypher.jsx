@@ -15,7 +15,7 @@
 
 (function (thisObj) {
 
-    var VERSION = "V.1";
+    var VERSION = "V.1.1";
     var APPNAME = "Violet Cypher";
     var SET = "MotionKit3";   // garde l'ancien nom : tes reglages enregistres sont conserves
     // ligne de statut du panneau (remplace les alert() non bloquants) ; sans panneau -> alert
@@ -2414,6 +2414,13 @@
         if (a <= 0) return v;
         return s * 100 / Math.max(1, Math.round(100 / a));
     }
+    // pre-compo pixel "MK pxN ..." (image deja agrandie xN au plus proche voisin) : echelle effective = echelle * N -> entier
+    function ppRoundScaleK(v, k) {
+        if (!(k > 1)) return ppRoundScale(v);
+        var a = Math.abs(v), s = v < 0 ? -1 : 1;
+        if (a <= 0) return v;
+        return s * Math.max(1, Math.round(a * k / 100)) * 100 / k;
+    }
     // cadence GIF : 15 ou 20 i/s, la plus proche de la cadence d'origine (evite les saccades dans une compo a 60 i/s)
     function ppFps(f) { return (Math.abs(f - 15) <= Math.abs(f - 20)) ? 15 : 20; }
     // un calque "image" (metrage hors solide, ou pre-compo pixel "MK px...")
@@ -2441,8 +2448,9 @@
                 var sc = tr.property("ADBE Scale");
                 if (sc && sc.numKeys == 0) {
                     // valeur AVANT expression (sinon on figerait le resultat d'une animation, ex. 0 % au debut d'un pop)
-                    var v = sc.valueAtTime(0, true), nv = [];
-                    for (var i = 0; i < v.length; i++) nv.push(i < 2 ? ppRoundScale(v[i]) : v[i]);
+                    var v = sc.valueAtTime(0, true), nv = [], kk = 1;
+                    try { if (layer.source instanceof CompItem && /^MK px(\d+) /.test(layer.source.name)) kk = parseInt(RegExp.$1, 10); } catch (e0) {}
+                    for (var i = 0; i < v.length; i++) nv.push(i < 2 ? ppRoundScaleK(v[i], kk) : v[i]);
                     sc.setValue(nv);
                 }
             } catch (e) {}
@@ -2684,6 +2692,8 @@
         PK.hd = !!($.global.MK_PK_META && $.global.MK_PK_META.hd);
         PK.pixel = !!($.global.MK_PK_META && $.global.MK_PK_META.pixel);
         PK.up = ($.global.MK_PK_META && $.global.MK_PK_META.up) || 0;
+        if (!PK.pixel && loadStr("pkstyle", "hd") == "pixel" && persoDir()) { PK.pixel = true; PK.up = 0; }   // style Pixel art + dossier perso : meme sans pack pixel
+        PXK = PK.pixel ? 8 : 1;   // pixel art : pre-compo x8 en plus proche voisin (net) ; HD / modeles 3D : lissage normal
         if (PK.hd && !PK.pixel && loadStr("pixperf_hd", "") == "") {
             saveStr("pixperf_hd", "1"); PIXEL_PERFECT = false; saveStr("pixperf", "0");
             try { cbPP.value = false; } catch (e) {}
@@ -2705,16 +2715,57 @@
     }
     function pkTerName(rel) { return String(rel).replace(/^.*\//, "").replace(/\.png$/i, ""); }
     function pkPlatNames() { var K = pkLoad(), a = [], k; for (k in K.plat) if (K.plat.hasOwnProperty(k)) a.push(k); a.sort(); return a; }
+    // ---- sprites perso : dossier %APPDATA%\VioletCypher\perso (jonction vers ton dossier "perso") contenant
+    //      Face_fixe, Face_anime, Dos_fixe, Dos_anime, Shiny_face_fixe, Shiny_face_anime, Shiny_dos_fixe, Shiny_dos_anime
+    //      fichiers nommes par numero de Pokedex ("001_Bulbizarre.gif") ; remplace les sprites du pack pixel art (pas de Scale3x)
+    function persoDir() {
+        try { var d = new Folder(Folder.userData.fsName + "/VioletCypher/perso"); return d.exists ? d : null; } catch (e) { return null; }
+    }
+    var PERSO_IDX = {};
+    function persoIndex(sub) {
+        var d = persoDir(); if (!d) return null;
+        var key = d.fsName + "|" + sub;
+        if (PERSO_IDX[key]) return PERSO_IDX[key];
+        var idx = {}, fd = new Folder(d.fsName + "/" + sub);
+        if (fd.exists) {
+            var a = fd.getFiles(function (f) { return (f instanceof File) && /\.(png|gif)$/i.test(f.name); }), i, m, n;
+            for (i = 0; i < a.length; i++) {
+                m = /^(\d{1,4})/.exec(decodeURI(a[i].name));
+                if (m) { n = parseInt(m[1], 10); (idx[n] = idx[n] || []).push(a[i]); }
+            }
+        }
+        PERSO_IDX[key] = idx;
+        return idx;
+    }
+    function persoFile(e, k) {
+        if (!persoDir() || k.length < 2) return null;
+        var sh = (k.length == 3 && k.charAt(0) == "s"), sd = k.charAt(k.length - 2), an = k.charAt(k.length - 1);
+        var idx = persoIndex((sh ? "Shiny_" : "") + (sd == "d" ? "Dos" : "Face") + "_" + (an == "a" ? "anime" : "fixe"));
+        var list = idx ? idx[parseInt(e.n, 10)] : null;
+        if (!list || !list.length) return null;
+        var fm = e.form ? pkNorm(String(e.form)).replace(/[^a-z0-9]/g, "") : "", best = null, i, nm;
+        for (i = 0; i < list.length; i++) {
+            nm = pkNorm(decodeURI(list[i].name).replace(/\.[^.]+$/, "")).replace(/[^a-z0-9]/g, "");
+            if (fm) { if (nm.indexOf(fm) >= 0) return list[i]; }
+            else if (!best || nm.length < best.len) best = { f: list[i], len: nm.length };
+        }
+        return fm ? null : (best ? best.f : null);
+    }
     function pkFile(e, side, anim, shiny) {
         var sd = (side == "dos") ? "d" : "f", sh = shiny ? "s" : "";
         var keys = [sh + sd + (anim ? "a" : "f"), sh + sd + (anim ? "f" : "a"), sd + (anim ? "a" : "f"), sd + (anim ? "f" : "a")];
         // pack sans vue de dos (modeles 3D des jeux) : on prend la vue de face
         if (sd == "d") keys = keys.concat([sh + "f" + (anim ? "a" : "f"), sh + "f" + (anim ? "f" : "a"), "f" + (anim ? "a" : "f"), "f" + (anim ? "f" : "a")]);
+        if (PK && PK.pixel) for (var j = 0; j < keys.length; j++) {   // sprites perso en priorite (pack pixel art)
+            var pf = persoFile(e, keys[j]);
+            if (pf) { PKUP[pf.fsName] = 1; return { file: pf, bb: null, anim: /a$/.test(keys[j]), u: 1, k: 1 }; }
+        }
         for (var i = 0; i < keys.length; i++)
             if (e.f[keys[i]]) {
                 var k = keys[i], fl = new File(pkRoot().fsName + "/" + e.f[k]), bb = (e.bb && e.bb[k]) || null;
                 // u = agrandissement Scale3x a l'import ; kk = taille de l'image par rapport a un sprite "normal" (~100 px)
-                var u = (e.u && e.u[k]) || (PK && PK.up) || 1, kk = (e.k && e.k[k]) || u;
+                var isPx = !!(PK && PK.pixel);   // pack pixel art : fichier d'origine, jamais de Scale3x (il lisse les diagonales)
+                var u = isPx ? 1 : ((e.u && e.u[k]) || (PK && PK.up) || 1), kk = isPx ? 1 : ((e.k && e.k[k]) || u);
                 if (u > 1 && bb) bb = [bb[0] * u, bb[1] * u, bb[2] * u + u - 1, bb[3] * u + u - 1];
                 PKUP[fl.fsName] = u;
                 return { file: fl, bb: bb, anim: /a$/.test(k), u: u, k: kk };
@@ -6168,7 +6219,7 @@
         return ln;
     }
     // 11 jour / nuit : fond de jour, fond de nuit, ou passage de l'un a l'autre (01 Fonds : jour/nuit, chambre jour/nuit, salon jour/nuit)
-    var NUM_PAIRS = [["Ciel", "jour", "nuit"], ["Chambre", "chambre jour", "chambre nuit"], ["Salon", "salon jour", "salon nuit"]];
+    var NUM_PAIRS = [["Ciel", "jour", "nuit"], ["Ciel dessine", "jour dessine", "nuit"], ["Chambre", "chambre jour", "chambre nuit"], ["Salon", "salon jour", "salon nuit"]];
     function n8DayNight(c, P, o, mode) {
         // v6.5 : decor de la bibliotheque OU tes 2 images, force et couleur de la nuit, duree du passage
         var t0 = o.start, D = Math.max(o.dur + 3, 3), s = c6Lay(o), i, names = [];
@@ -6841,9 +6892,14 @@
     function bZoomLent(c, P, o) { var a = bAdj(c, "MK Zoom lent", o.start, Math.max(o.dur + 3, 3)), tf = fx(a, "ADBE Geometry2"); try { tf.property("ADBE Geometry2-0003").expression = 'linear(time,inPoint,outPoint,100,105)'; } catch (e) {} return a; }
     // rayons dores qui tournent (01 Fonds/rayons dores.png), derriere la selection
     function bRayons(c, P, o) {
-        var W = c.width, H = c.height, s = c6Lay(o), r = numLayer(c, "01 Fonds", "rayons dores", "MK Rayons dores", o.start, o.dur + 2.5, false);
-        if (!r) throw "Rayons introuvables : 01 Fonds\\rayons dores.png";
-        vcFit(c, r, W / 2, H / 2, W * 1.6, W * 1.6, true, false); T(r).property("ADBE Rotate Z").expression = 'time*12'; T(r).property("ADBE Scale").expression = POP("0"); if (s.length) r.moveAfter(v2Lowest(s)); return r;
+        var W = c.width, H = c.height, s = c6Lay(o), im = ["rayons dores", "rayons blancs", "rayons blancs 2", "rayons ronds"];
+        var Q = vcAsk("rayons", "Rayons qui tournent", [{ k: "img", l: "Image", t: "select", o: ["Dores", "Blancs", "Blancs avec ombre", "Ronds"], d: 0 }, { k: "vit", l: "Vitesse (degres par seconde)", t: "num", d: 12 }]);
+        var r = numLayer(c, "01 Fonds", im[Q.img] || im[0], "MK Rayons dores", o.start, o.dur + 2.5, false);
+        if (!r) throw "Rayons introuvables : 01 Fonds\\" + (im[Q.img] || im[0]) + ".png";
+        vcFit(c, r, W / 2, H / 2, W * 1.6, W * 1.6, true, false);
+        var ce = [null, [51.6, 48.3], [52.2, 52.8], [49.7, 50.6]][Q.img];   // centre reel des rayons (mesure sur l'image, en %) : sinon ils tournent de travers
+        if (ce) { var rz = r.sourceRectAtTime(o.start, false), aa = T(r).property("ADBE Anchor Point").value; aa[0] = rz.left + rz.width * ce[0] / 100; aa[1] = rz.top + rz.height * ce[1] / 100; T(r).property("ADBE Anchor Point").setValue(aa); }
+        T(r).property("ADBE Rotate Z").expression = 'time*' + Q.vit; T(r).property("ADBE Scale").expression = POP("0"); if (s.length) r.moveAfter(v2Lowest(s)); return r;
     }
     function bPaillettes(c, P, o) {
         var Q = vcAsk("paillettes", "Paillettes", [{ k: "src", l: "Rendu", t: "select", o: ["Video : paillettes qui scintillent (plein ecran)", "Generees (dorees)"], d: 0 },
@@ -8428,7 +8484,9 @@
                 var cG = (p.gen && !p.probe && app.project && app.project.activeItem instanceof CompItem) ? app.project.activeItem : null, sG = cG ? vcGenSnap(cG) : null, tG = cG ? cG.time : 0;
                 var cR = (!p.probe && app.project && app.project.activeItem instanceof CompItem) ? app.project.activeItem : null, bR = vcLayerIds(cR);
                 VC_WARN = [];
-                var r = A[name](p); if (r) res = r;
+                var plus = $.global.VCP && VCP.a(name) && !p.probe && (VCP.seul(name) || (p.gen && p.gen.rendu == 1));   // mode avance : "Nouveau rendu"
+                $.global.VC_BIBLIO = VC_LIB();
+                var r = plus ? VCP.go(name, p, function () { return A[name](p); }) : A[name](p); if (r) res = r;
                 if (VC_WARN.length && res.indexOf('"ok":false') < 0 && res.indexOf('"msg"') < 0) res = json({ ok: true, msg: "Effet applique. " + VC_WARN.join(" ") });
                 if (cR && res.indexOf('"ok":false') < 0) { if (!vcTextStyle(cR, bR, p)) vcReadable(cR, bR); }
                 if (cG && res.indexOf('"ok":false') < 0) vcGenApply(cG, sG, p.gen, tG);   // v7.0 : reglages communs (Mouvement & placement)
@@ -8441,7 +8499,7 @@
         A.pile = function (p) {
             var c = compH(), items = p.items || [], sel = v2Arr(c.selectedLayers), t0 = c.time, done = 0, errs = [], i, j;
             for (i = 0; i < items.length; i++) {
-                var it = items[i]; if (!it || !A[it.a] || it.a == "pile") { errs.push((it && it.n) || "?"); continue; }
+                var it = items[i]; if (!it || !(A[it.a] || ($.global.VCP && VCP.seul(it.a))) || it.a == "pile") { errs.push((it && it.n) || "?"); continue; }
                 for (j = 1; j <= c.numLayers; j++) { try { c.layer(j).selected = false; } catch (e) {} }   // meme selection qu'au depart pour chaque effet
                 for (j = 0; j < sel.length; j++) { try { sel[j].selected = true; } catch (e2) {} }
                 c.time = t0;
@@ -8458,7 +8516,7 @@
         $.global.MKX_run = function (name, str) {
             var p;
             try { p = eval("(" + str + ")"); } catch (e) { return json({ ok: false, err: "Parametres invalides." }); }
-            if (!A[name]) return json({ ok: false, err: "Action inconnue : " + name });
+            if (!A[name] && !($.global.VCP && VCP.seul(name))) return json({ ok: false, err: "Action inconnue : " + name });
             if (p.probe && !/^v2_/.test(name)) return json({ ok: false, err: "Pas de reglages a lire pour cet effet." });
             var undo = name.indexOf("lib") !== 0 && !p.probe;   // v6.6 : lecture des reglages (aucune creation) hors annulation
             if (undo) app.beginUndoGroup(APPNAME + " - " + (name == "pile" ? "pile d'effets" : name));

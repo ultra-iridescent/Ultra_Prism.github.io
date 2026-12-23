@@ -1,5 +1,13 @@
 # UltraViolet - historique des versions
 
+## UltraViolet V.1.1 - 23/12/2026
+- Violet Cypher, mode avance : choix "D'origine / Nouveau" avec apercu video sur 21 effets (commentaire, saisie, post, chat, direct, musique, abonnement, recherche, SMS, profil, logo qui tombe, neon, craie, eau, eclair, braises, paillettes, confettis, etincelles, reflet, projecteurs). D'origine reste le choix par defaut, les apercus existants ne changent pas.
+- Vieil ecran : deux versions (s'allume et s'eteint / lignes et verre bombe).
+- Nouveaux : Cadre jaune, Separation blanche. Rayons : 4 images au choix et vitesse reglable. Ciel dessine ajoute au passage jour -> nuit.
+- Editeur de couleur hexa et sprites Pokemon perso (deja presents sur le PC, absents du depot).
+- Infra-Orange : cheveux et vetement bougent vraiment ; yeux, bouche et tete pivotent au bon endroit ; les deux yeux et les sourcils clignent ensemble ; le trou derriere une partie decoupee est bouche ; profondeur 3D et balayages sans bord noir ; contour blanc visible ; lumiere moins brulee ; image d'impact lisible ; vraies videos d'apercu en option.
+- Infra-Vert et Infra-Rouge : images d'exemple remplacees.
+
 ## UltraViolet V.1 - 12/12/2026 (retours finaux)
 - Le projet s'appelle UltraViolet (anciennement Ultra Prism), version V.1. Gestionnaire renomme UltraViolet Manager.exe. Les 6 extensions passent en 1.0.0.
 - Supprimes : Split zigzag + bulles, HUD de speedrun, Carton ROUND 2, Metronome, Titre qui claque. Bouton "Generer les apercus" retire.

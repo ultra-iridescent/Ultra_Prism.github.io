@@ -85,6 +85,10 @@
     var b = document.createElement("button"); b.type = "button"; b.className = "card"; b.dataset.id = fx.id;
     b.title = fx.n + (fx.info ? " · " + fx.info : "") + (fx.ae === false && APP === "AEFT" ? " (Premiere uniquement)" : "");
     var st = document.createElement("span"); st.className = "stage"; st.innerHTML = sprite();
+    if (P.apercus && load("adv", "0") === "1" && P.apercus.indexOf(fx.id) >= 0) {   // mode avance : vrai rendu After Effects
+      st.innerHTML = ""; st.classList.add("reel"); var vd = document.createElement("video"); vd.muted = true; vd.loop = true; vd.preload = "metadata"; vd.src = "img/apercus/" + fx.id + ".webm#t=0.8"; st.appendChild(vd);
+      b.addEventListener("mouseenter", function () { vd.currentTime = 0; vd.play(); }); b.addEventListener("mouseleave", function () { vd.pause(); vd.currentTime = 0.8; });
+    }
     var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = fx.n;
     var fav = list("favs").indexOf(fx.id) >= 0;
     var star = document.createElement("span"); star.className = "star" + (fav ? " on" : ""); star.textContent = "★"; star.title = fav ? "Retirer des favoris" : "Ajouter aux favoris"; star.setAttribute("role", "button");
@@ -189,6 +193,10 @@
       var z = parseFloat($("#zz").value) || 160, d = parseFloat($("#durV").value) || 2;
       evalScript("VCP_zoomZone(" + nx.toFixed(4) + "," + ny.toFixed(4) + "," + z + "," + d + ")", function (r2) { var res = parse(r2); status(res.ok ? res.msg : res.err, !res.ok); });
     });
+  }
+  if (P.apercus && $("#adv")) {
+    var adv = $("#adv"); adv.hidden = false; adv.setAttribute("aria-pressed", load("adv", "0") === "1" ? "true" : "false");
+    adv.addEventListener("click", function () { var on = load("adv", "0") !== "1"; store("adv", on ? "1" : "0"); adv.setAttribute("aria-pressed", on ? "true" : "false"); render(); });
   }
   $("#q").addEventListener("input", render);
   document.addEventListener("keydown", function (e) { if (e.key === "/" && document.activeElement !== $("#q")) { e.preventDefault(); $("#q").focus(); } });

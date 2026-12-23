@@ -36,6 +36,7 @@ h2::before { content: ""; width: 8px; height: 8px; border-radius: 2px; backgroun
 .stage .sp { position: relative; width: 44px; height: 44px; }
 .stage .sp.chibi { width: auto; height: 58px; align-self: end; }
 .stage .sp.wide { width: 78px; height: 50px; }
+.stage .sp.photo { width: 100%; height: 100%; object-fit: cover; }
 .stage .wave rect { fill: var(--acc); }
 .nm { padding: 4px 6px 2px; font-weight: 600; font-size: 11px; line-height: 1.2; padding-right: 16px; }
 .info { padding: 0 6px 5px; font-size: 10px; color: var(--dim); }

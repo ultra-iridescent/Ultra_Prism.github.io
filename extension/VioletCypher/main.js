@@ -129,7 +129,9 @@
     { a: "fond", arg: { type: "Damier etoiles" }, n: "Fond damier étoiles", c: "fonds", k: "fond trame etoiles", img: "11" },
     { a: "look", n: "Look (réglages)", c: "fonds", k: "etalonnage couleur vhs film n&b meme" },
     { a: "v2_papier", n: "Papier déchiré", c: "fonds", k: "archive cadre papier", img: "33" },
-    { a: "v2_vieilecran", n: "Vieil écran", c: "fonds", k: "crt tv scanlines", img: "34" },
+    { a: "v2_vieilecran", n: "Vieil écran", c: "fonds", k: "crt tv scanlines", img: "34", v: [{ l: "S'allume et s'éteint", a: "v2_vieilecran" }, { l: "Lignes et verre bombé", a: "v2_vieilecran2" }] },
+    { a: "v2_plus_cadre", n: "Cadre jaune", c: "fonds", k: "encadre cadre jaune image" },
+    { a: "v2_plus_separation", n: "Séparation blanche", c: "fonds", k: "barre split ecran partage" },
     { a: "v2_code", n: "Pluie de code", c: "fonds", k: "matrix hacker", img: "32" },
     // cadres & mises en page
     { a: "fenetre", n: "Fenêtre OS", c: "cadres", k: "cam exe windows", sel: 1 },
@@ -745,15 +747,53 @@
   function catName(c) { var d = $('details.cat[data-cat="' + c + '"] > summary', root); return d ? d.firstChild.textContent.trim() : ""; }
   function parkFields() { $$("#shFields .fld[data-f]", root).forEach(function (x) { $("#fstore").appendChild(x); }); }
   function group(title) { var g = el("div", "fgroup"); g.appendChild(el("span", "label", title)); return g; }
+  // ---- editeur de couleur : hexa (applique des 6 caracteres) + R/V/B (molette, fleches, Shift = x10) ----
+  var HIST_T = {};
+  function normHex(v) {
+    v = String(v).trim().replace(/^#/, "");
+    if (/^[0-9a-fA-F]{3}$/.test(v)) v = v.charAt(0) + v.charAt(0) + v.charAt(1) + v.charAt(1) + v.charAt(2) + v.charAt(2);
+    return /^[0-9a-fA-F]{6}$/.test(v) ? "#" + v.toLowerCase() : null;
+  }
+  function hexToInts(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  function intsToHex(a) { return "#" + a.map(function (n) { n = Math.max(0, Math.min(255, n | 0)); return (n < 16 ? "0" : "") + n.toString(16); }).join(""); }
+  function setColorLive(k, hex) {
+    var s = colIn(k); if (!s || !hex) return;
+    hex = hex.toLowerCase(); if (s.value === hex) return;
+    s.value = hex; s.dispatchEvent(new Event("input"));            // stocke + miroirs + champs
+    PIPK = k; clearTimeout(HIST_T[k]); HIST_T[k] = setTimeout(function () { pushHist(hex); }, 700);
+  }
+  function syncEditors() {
+    $$("[data-ced]", root).forEach(function (w) {
+      var k = w.dataset.ced, s = colIn(k); if (!s) return;
+      var a = hexToInts(s.value), act = document.activeElement;
+      var dot = w.querySelector(".cdot"); if (dot) dot.style.background = s.value;
+      var hx = w.querySelector(".ced-hex"); if (hx && hx !== act) { hx.value = s.value.toUpperCase(); hx.classList.remove("bad"); }
+      $$(".ced-n", w).forEach(function (n, i) { if (n !== act) n.value = String(a[i]); });
+    });
+  }
+  function colorEditor(k) {
+    var src = colIn(k), w = el("div", "colf2"); w.dataset.ced = k;
+    var head = el("div", "ced-head"), dot = el("i", "cdot"), nm = el("span", "", COLN[k][0]);
+    nm.appendChild(el("small", "", COLN[k][1])); head.append(dot, nm); w.appendChild(head);
+    var row = el("div", "ced-row"), hx = el("input", "hexc ced-hex");
+    hx.type = "text"; hx.maxLength = 7; hx.placeholder = "#RRGGBB"; hx.spellcheck = false; hx.title = "Code hexa : s'applique des le 6e caractere";
+    hx.addEventListener("input", function () {
+      var v = this.value.trim().replace(/^#/, "");
+      if (/^[0-9a-fA-F]{6}$/.test(v)) { this.classList.remove("bad"); setColorLive(k, "#" + v); }
+      else this.classList.toggle("bad", v.length > 0 && !/^[0-9a-fA-F]{0,5}$/.test(v));
+    });
+    hx.addEventListener("change", function () {
+      var h = normHex(this.value);
+      if (h) setColorLive(k, h); else toast("Code hexa invalide (ex. #FFD11A).", true);
+      syncEditors();
+    });
+    row.appendChild(hx);
+    w.appendChild(row);
+    return w;
+  }
   function colorGroup(keys) {
     var g = group("Couleurs"), cols = el("div", "cols"); cols.style.flex = "1 1 100%";
-    keys.forEach(function (k) {
-      var src = colIn(k), w = el("label", "colf"), c = el("input"), sp = el("span", "", COLN[k][0]), hx = el("small", "", src.value.toUpperCase());
-      c.type = "color"; c.value = src.value; c.dataset.mirror = k;
-      c.addEventListener("input", function () { src.value = c.value; src.dispatchEvent(new Event("input")); hx.textContent = c.value.toUpperCase(); });
-      c.addEventListener("change", function () { hexSet(k, c.value); });
-      sp.appendChild(hx); w.append(c, sp); cols.appendChild(w);
-    });
+    keys.forEach(function (k) { cols.appendChild(colorEditor(k)); });
     g.appendChild(cols);
     var pq = el("div", "palquick");
     palAll().forEach(function (p) {
@@ -762,9 +802,10 @@
       b.append(dots, document.createTextNode(p[0])); pq.appendChild(b);
     });
     g.appendChild(pq);
+    syncEditors();
     return g;
   }
-  function syncMirrors() { $$("[data-mirror]", root).forEach(function (c) { c.value = colIn(c.dataset.mirror).value; var s = c.parentNode.querySelector("small"); if (s) s.textContent = c.value.toUpperCase(); }); }
+  function syncMirrors() { syncEditors(); $$("[data-mirror]", root).forEach(function (c) { c.value = colIn(c.dataset.mirror).value; var s = c.parentNode.querySelector("small"); if (s) s.textContent = c.value.toUpperCase(); }); }
   function renderSheet() {
     var f = S.f, vi = S.vi, a = actOf(f, vi), m = metaOf(a);
     S.act = a; S.getters = null; S.tok++;
@@ -799,7 +840,7 @@
       box.appendChild(g);
     });
     if (!any && !(m.ask && /^v2_/.test(a))) box.appendChild(el("p", "sh-none", advMode() ? "Pas de réglage propre à cet effet : règle-le avec « Mouvement & placement » ci-dessous." : "Pas de réglage propre à cet effet : clique Appliquer."));
-    if (advMode()) genGroup(box, fxId(f)); else box.appendChild(advHint());
+    if (advMode()) { plusGroup(box, fxId(f), a); genGroup(box, fxId(f)); } else box.appendChild(advHint());
   }
   function probe(a, arg) {
     var tok = S.tok, p = {}; if (arg) for (var k in arg) p[k] = arg[k]; p.probe = 1;
@@ -884,11 +925,28 @@
     var b = btn("passer en mode avancé", "", function () { store("advmode", "1"); syncAdv(); if (S.f) renderSheet(); }, "linkbtn"); p.appendChild(b); return p;
   }
   function syncAdv() { var t = $("#bAdv"); if (t) { t.classList.toggle("on", advMode()); t.setAttribute("aria-pressed", advMode() ? "true" : "false"); t.title = advMode() ? "Mode avancé (clic : mode simple)" : "Mode simple (clic : mode avancé)"; } }
+  // rendus "Nouveau" : proposes seulement en mode avance ; l'animation et l'apercu d'origine restent le choix par defaut
+  var PLUS = { v2_n8_braises: 1, v2_b_paillettes: 1, confettis: 1, etincelles: 1, v2_b_flare: 1, v2_b_eclair: 1, v2_n8_projecteurs: 1, v2_tr_eau: 1, v2_n8_logo: 1, v2_b_neon: 1, v2_craie: 1, carte: 1, v2_doc_commentaire: 1, v2_doc_tweet: 1, chat: 1, chatsolo: 1, musique: 1, v2_vi_cta: 1, v2_n8_recherche: 1, v2_m9_sms: 1, v2_m9_insta: 1 };
+  function plusGroup(box, id, act) {
+    var seul = act === "v2_vieilecran2", v = genLoad(id); if (!PLUS[act] && !seul) return;
+    var g = el("div", "fgroup plusg"); g.appendChild(el("span", "label", seul ? "Aperçu" : "Rendu"));
+    var vd = el("video"); vd.muted = true; vd.loop = true; vd.autoplay = true; vd.setAttribute("playsinline", ""); vd.src = "img/plus/" + act + ".webm";
+    vd.onerror = function () { vd.style.display = "none"; };
+    if (!seul) {
+      var row = el("div", "plusrow"); [["D'origine", 0], ["Nouveau", 1]].forEach(function (x) {
+        var b = el("button", "", x[0]); b.type = "button";
+        b.addEventListener("click", function () { var w = genLoad(id); w.rendu = x[1]; store("gen_" + id, JSON.stringify(w)); $$("button", row).forEach(function (q) { q.setAttribute("aria-pressed", q === b ? "true" : "false"); }); vd.classList.toggle("off", !x[1]); });
+        b.setAttribute("aria-pressed", (v.rendu === 1 ? 1 : 0) === x[1] ? "true" : "false"); row.appendChild(b);
+      }); g.appendChild(row); vd.classList.toggle("off", v.rendu !== 1);
+    }
+    g.appendChild(vd); if (!seul) g.appendChild(el("p", "hint", "Vidéo : aperçu du nouveau rendu. D'origine garde l'animation actuelle.")); box.appendChild(g);
+  }
   function genLoad(id) { try { return JSON.parse(load("gen_" + id) || "{}"); } catch (e) { return {}; } }
   function genRead(id) {   // seulement ce qui differe des valeurs par defaut (rien en mode simple)
     if (!advMode()) return null;
     var v = genLoad(id), o = {}, any = false;
     GEN_F.forEach(function (f) { if (v[f.k] !== undefined && v[f.k] !== f.d && !(typeof f.d === "number" && isNaN(v[f.k]))) { o[f.k] = v[f.k]; any = true; } });
+    if (v.rendu === 1) { o.rendu = 1; any = true; }
     if (o.mb !== undefined) o.mb = o.mb === 1 ? true : (o.mb === 2 ? false : null);
     return any ? o : null;
   }
@@ -898,9 +956,9 @@
     head.append(el("span", "label", "Mouvement & placement"), el("span", "gentag", mod ? "modifié" : "par défaut"), el("span", "chev", "▾"));
     var body = el("div", "genbody"), fields = GEN_F.map(function (f) { var c = {}; for (var k in f) c[k] = f[k]; if (v[f.k] !== undefined) c.d = v[f.k]; return c; });
     var get = askFields(body, fields);
-    var save = function () { store("gen_" + id, JSON.stringify(readGetters(get))); var md = !!genRead(id); head.querySelector(".gentag").textContent = md ? "modifié" : "par défaut"; g.classList.toggle("mod", md); };
+    var save = function () { var nv = readGetters(get), rv = genLoad(id).rendu; if (rv !== undefined) nv.rendu = rv; store("gen_" + id, JSON.stringify(nv)); var md = !!genRead(id); head.querySelector(".gentag").textContent = md ? "modifié" : "par défaut"; g.classList.toggle("mod", md); };
     body.addEventListener("change", save); body.addEventListener("input", save);
-    var rs = btn("Remettre par défaut", "", function () { store("gen_" + id, "{}"); var nb = el("div"); genGroup(nb, id); g.replaceWith(nb.firstChild); }, "linkbtn");
+    var rs = btn("Remettre par défaut", "", function () { store("gen_" + id, genLoad(id).rendu === 1 ? '{"rendu":1}' : "{}"); var nb = el("div"); genGroup(nb, id); g.replaceWith(nb.firstChild); }, "linkbtn");
     body.appendChild(rs);
     body.appendChild(el("p", "hint", "S'applique à tous les effets : la vitesse et l'intensité changent les images clés ajoutées ; position, taille, rotation et opacité s'appliquent aux calques créés par l'effet."));
     var open = load("genopen") === "1" || mod; g.classList.toggle("open", open); g.classList.toggle("mod", mod);
@@ -1058,6 +1116,8 @@
       var s = colIn(k), h = $('[data-hex="' + k + '"]', root), b = $('[data-pip="' + k + '"]', root);
       s.addEventListener("input", function () { hexShow(k); });
       s.addEventListener("change", function () { PIPK = k; });
+      h.addEventListener("input", function () { var v = this.value.trim().replace(/^#/, ""); if (/^[0-9a-fA-F]{6}$/.test(v)) setColorLive(k, "#" + v); });
+      var lb = s.closest("label"); if (lb) lb.addEventListener("click", function (e) { e.preventDefault(); h.focus(); h.select(); });   // plus de sélecteur natif
       h.addEventListener("change", function () {
         var v = this.value.trim().replace(/^#/, "");
         if (/^[0-9a-fA-F]{3}$/.test(v)) v = v.charAt(0) + v.charAt(0) + v.charAt(1) + v.charAt(1) + v.charAt(2) + v.charAt(2);
@@ -1143,7 +1203,7 @@
     if (load("txt67") === null) { store("text", ""); store("txt67", "1"); }   // v6.7 : plus de texte d'exemple
     restore();
     var file = extPath + "/host/VioletCypher.jsx";
-    evalScript("$.global.MK_HEADLESS=true; try{$.evalFile(new File(" + JSON.stringify(extPath + "/host/up_core.jsx") + "));}catch(e0){} try{$.evalFile(new File(" + JSON.stringify(file) + "));}catch(e){} (typeof MKX_run=='function')?MKX_version():'ERR'", function (r) {
+    evalScript("$.global.MK_HEADLESS=true; try{$.evalFile(new File(" + JSON.stringify(extPath + "/host/up_core.jsx") + "));}catch(e0){} try{$.evalFile(new File(" + JSON.stringify(extPath + "/host/vc_plus.jsx") + "));}catch(e1){} try{$.evalFile(new File(" + JSON.stringify(file) + "));}catch(e){} (typeof MKX_run=='function')?MKX_version():'ERR'", function (r) {
       if (!r || r === "ERR" || r === "EvalScript error.") { toast("Violet Cypher : impossible de charger le script hote (" + file + ")", true); return; }
       $("#ver").textContent = /^V/.test(r) ? "UltraViolet " + r : "v" + r;
       lib("libList");

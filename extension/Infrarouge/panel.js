@@ -36,6 +36,7 @@
   }
   function sprite() {
     if (P.sprite === "chibi") return '<img class="sp chibi" src="' + (P.chibi || "img/chibi.png") + '" alt="">';
+    if (P.sprite === "photo" && P.photo) return '<img class="sp photo" src="' + P.photo + '" alt="">';
     if (P.sprite === "wave") return wave();
     return SVG[P.sprite] || SVG.photo;
   }
