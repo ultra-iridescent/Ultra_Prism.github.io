@@ -1,5 +1,8 @@
 # UltraViolet - historique des versions
 
+## Ultra Bleu 1.2.1 - 25/12/2026
+- Onglet Voix repare pour Premiere en francais : voix aigue, grave, chipmunk, grosse voix, telephone, radio, etouffe, robot, reverbes, de-esser et limiteur trouvent le bon effet et appliquent leur reglage (valeurs mesurees sur des rendus).
+
 ## Ultra Bleu 1.2.0 - 25/12/2026
 - 43 nouvelles situations SFX (66 au total), rangees par groupe avec une recherche : titre glitch, titre de video, podium, VS, argent, compteur, ecran noir, noir et blanc comique, flash, censure, malaise, screamer, ambiances...
 - Une marque nommee ("argent", "chute", "vine boom"...) choisit sa situation ; un texte avec une date, un prix ou "mais" aussi. Moins de whooshs sur les coupes en mode automatique.
