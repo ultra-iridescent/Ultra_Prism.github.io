@@ -25,7 +25,7 @@
     function dossier() { var N = "Violet Cypher - Gaming", i, q; for (i = 1; i <= app.project.numItems; i++) { q = app.project.item(i); if (q instanceof FolderItem && q.name == N) return q; } return app.project.items.addFolder(N); }
     function comp(S, n, w, h) { var c = app.project.items.addComp("VC " + n, w, h, 1, S.D, S.fps); c.motionBlur = true; c.parentFolder = dossier(); return c; }
     function uniq(c, b) { var n = b, k = 1, f = true, i; while (f) { f = false; for (i = 1; i <= c.numLayers; i++) if (c.layer(i).name == n) { f = true; n = b + " " + (++k); break; } } return n; }
-    function cale(S, L, n) { L.name = uniq(S.c, n || L.name); L.startTime = S.t; L.inPoint = S.t; L.outPoint = Math.min(S.c.duration, S.t + S.D); return L; }
+    function cale(S, L, n) { n = n || L.name; L.name = "~"; L.name = uniq(S.c, n); L.startTime = S.t; L.inPoint = S.t; L.outPoint = Math.min(S.c.duration, S.t + S.D); return L; }
     function pose(S, k, n, x, y) { var L = cale(S, S.c.layers.add(k), n); L.motionBlur = true; if (S.u > 1.02) L.collapseTransformation = true; return pos(L, x, y); }
     function aj(S, n) { var L = S.c.layers.addSolid(BL, n, S.W, S.H, 1); L.adjustmentLayer = true; return cale(S, L, n); }
     function plein(S, col, n) { return cale(S, S.c.layers.addSolid(col, n, S.W, S.H, 1), n); }
@@ -250,7 +250,14 @@
         tr(L, "Rotate Z").setValue(incl); var a = incl * Math.PI / 180;
         return ex(L, "Position", "var d=(time*" + v + ")%" + 2 * t + ";value+[" + Math.cos(a).toFixed(5) + "*d," + Math.sin(a).toFixed(5) + "*d]");
     }
-    function ovale(c, n, w, h, x, y, col, flou, o) { var L = sh(c, n); pos(L, x, y); rond(L, 100, col); tr(L, "Scale").setValue([w, h]); if (flou) fx(L, "ADBE Gaussian Blur 2", { "0001": flou }); if (o !== undefined) op(L, o); return L; }
+    // lumiere ou ombre a bords doux : aplat de la taille de la compo, masque a contour progressif (fh, fv = largeur du degrade)
+    function lueur(c, n, v, ti, to, col, fh, fv, o) {
+        var L = c.layers.addSolid(col, n, c.width, c.height, 1), m = L.property("ADBE Mask Parade").addProperty("ADBE Mask Atom"), S = new Shape(); S.vertices = v; if (ti) { S.inTangents = ti; S.outTangents = to; } S.closed = true;
+        m.property("ADBE Mask Shape").setValue(S); m.property("ADBE Mask Feather").setValue([fh, fv]); if (o !== undefined) op(L, o); return L;
+    }
+    function ovale(c, n, w, h, x, y, col, fh, fv, o) {
+        var a = w / 2, b = h / 2, k = 0.5523; return lueur(c, n, [[x, y - b], [x + a, y], [x, y + b], [x - a, y]], [[-a * k, 0], [0, -b * k], [a * k, 0], [0, b * k]], [[a * k, 0], [0, b * k], [-a * k, 0], [0, -b * k]], col, fh, fv, o);
+    }
     function cache(c, L, m) { m.name = "Decoupe " + L.name; m.moveBefore(L); L.trackMatteType = TrackMatteType.ALPHA; return L; }
 
     J.v2_j_damier = function (o) {
@@ -258,7 +265,7 @@
             { k: "incl", l: "Inclinaison (\u00b0)", t: "num", d: -7 }, { k: "vit", l: "Vitesse (px/s, 0 = fixe)", t: "num", d: 14 }, { k: "bords", l: "Fondu vers les bords", t: "check", d: true }, { k: "dur", l: "Dur\u00e9e (s, 0 = jusqu'\u00e0 la fin)", t: "num", d: 0 }]);
         var S = o(n0(Q.dur, 0, 0, 36000)), t = n0(Q.taille, 130, 10, 2000) * S.u, b = comp(S, "Fond a carreaux", S.W, S.H), L; b.layers.addSolid(Q.c1, "Fond", S.W, S.H, 1);
         L = damier(b, "Carreaux", Q.c2, t, S.W, S.H); glisse(L, t, n0(Q.vit, 14, -4000, 4000) * S.u, n0(Q.incl, -7, -90, 90));
-        if (Q.bords) cache(b, L, ovale(b, "Fondu", S.W * 0.72, S.H * 0.62, S.W / 2, S.H / 2, BL, 260 * S.u));
+        if (Q.bords) cache(b, L, ovale(b, "Fondu", S.W * 0.86, S.H * 0.8, S.W / 2, S.H / 2, BL, S.W * 0.42, S.H * 0.55));
         var k = pose(S, b, "VC Fond a carreaux", S.W / 2, S.H / 2); if (S.sel.length) k.moveAfter(S.sel[S.sel.length - 1]); else k.moveToEnd(); return k;
     };
 
@@ -277,23 +284,27 @@
     J.v2_j_coffre = function (o) {
         var perso1 = new File($.global.VC_BIBLIO + "/Assets effets/Coffre/coffre.png"), Q = ask("coffre", "Coffre myst\u00e8re", [{ k: "img", l: "Image du coffre (d\u00e9tour\u00e9e)", t: "file", d: perso1.exists ? perso1.fsName : RACINE + "/img/scenes/coffre.png" },
             { k: "mot", l: "Signe sur le coffre", t: "text", d: "?" }, { k: "quand", l: "Le signe appara\u00eet \u00e0 (s)", t: "num", d: 3 }, { k: "reste", l: "Il reste (s)", t: "num", d: 2 }, { k: "carreaux", l: "Fond \u00e0 carreaux", t: "check", d: true },
-            { k: "lum", l: "Couleur de la lumi\u00e8re", t: "color", d: [0.62, 0.74, 0.92] }, { k: "zoom", l: "Zoom lent (%)", t: "num", d: 14 }, { k: "dur", l: "Dur\u00e9e (s)", t: "num", d: 8 }]);
+            { k: "lum", l: "Couleur de la lumi\u00e8re", t: "color", d: [0.62, 0.71, 0.83] }, { k: "zoom", l: "Zoom lent (%)", t: "num", d: 14 }, { k: "dur", l: "Dur\u00e9e (s)", t: "num", d: 8 }]);
         if (!Q.img) throw "Choisis l'image du coffre.";
         var S = o(n0(Q.dur, 8, 2, 120)), W = S.W, H = S.H, V9 = H > W, u = V9 ? W / 1080 : S.u, b = comp(S, "Coffre mystere", W, H), X = W / 2, cw = V9 ? W * 0.8 : W * 0.41, Y = H * 0.54, C = Q.lum, L, i, r;
         b.layers.addSolid(sombre(C, 0.012), "Mur", W, H, 1);
-        if (Q.carreaux) { L = damier(b, "Carreaux", sombre(C, 0.19), 105 * u, W, H); glisse(L, 105 * u, 7 * u, 7); cache(b, L, ovale(b, "x", cw * 2.1, cw * 0.62, X, Y, BL, 170 * u, 90)); }
-        L = sh(b, "Faisceau"); pos(L, X, 0); trace(L, [[-cw * 0.2, -60], [cw * 0.2, -60], [cw * 0.36, Y], [-cw * 0.36, Y]], C); fx(L, "ADBE Linear Wipe", { "0001": 34, "0002": 0, "0003": H * 0.55 }); fx(L, "ADBE Gaussian Blur 2", { "0001": 55 * u }); L.blendingMode = BlendingMode.ADD; op(L, "26+2.5*Math.sin(time*2.1)");
+        var solY = Y + cw * 0.24;   // ligne du sol, provisoire tant que l'image n'est pas mesuree
+        if (Q.carreaux) {
+            L = damier(b, "Carreaux", sombre(C, 0.13), 105 * u, W, H); glisse(L, 105 * u, 7 * u, 7); r = ovale(b, "Mur eclaire", cw * 2.2, cw * 0.44, X, Y + cw * 0.03, BL, cw * 1.1, cw * 0.36, 85); cache(b, L, r);
+            fx(r, "ADBE Linear Wipe", { "0001": (1 - (solY - 14 * u) / H) * 100, "0002": 0, "0003": 46 * u });
+        }
+        L = lueur(b, "Faisceau", [[X - cw * 0.09, -H * 0.3], [X + cw * 0.09, -H * 0.3], [X + cw * 0.27, Y], [X - cw * 0.27, Y]], null, null, C, cw * 0.3, 0); fx(L, "ADBE Linear Wipe", { "0001": 62, "0002": 0, "0003": H * 0.6 }); L.blendingMode = BlendingMode.ADD; op(L, "50+4*Math.sin(time*2.1)");
         L = image(b, Q.img, X, Y, cw, cw, "Coffre"); var ch = L.source.height * L.k / 100, bas = Y + ch / 2;
-        var sol = ovale(b, "Lumiere au sol", cw * 1.75, cw * 0.2, X, bas + 10 * u, C, 60 * u, 62), om = ovale(b, "Ombre du coffre", cw * 1.04, cw * 0.06, X, bas, [0, 0, 0], 14 * u, 95); om.moveAfter(L); sol.moveAfter(om);
+        var sol = ovale(b, "Lumiere au sol", cw * 1.15, cw * 0.1, X, bas + cw * 0.05, C, cw * 0.95, cw * 0.17, 82), om = ovale(b, "Ombre du coffre", cw * 1.0, cw * 0.035, X, bas, [0, 0, 0], cw * 0.09, cw * 0.05, 96); om.moveAfter(L); sol.moveAfter(om);
         for (i = 0; i < 26; i++) {   // poussiere dans le faisceau
             r = sh(b, "Poussiere " + (i + 1)); rond(r, (1.6 + (i % 3) * 0.9) * u, clair(C, 0.6)); r.motionBlur = false;
             ex(r, "Position", "seedRandom(" + (i + 7) + ",true);var h=" + (Y - ch / 2) + ",y=(random(h)+time*" + (9 + i % 7) * u + ")%h;[" + X + "+(random(-1,1)*(" + cw * 0.17 + "+y*" + (cw * 0.15 / Y).toFixed(4) + "))+" + 12 * u + "*Math.sin(time*.7+index),y]"); op(r, "seedRandom(index,true);random(15,70)*(.6+.4*Math.sin(time*1.7+index*2))");
         }
         var mot = String(Q.mot || "").replace(/^\s+|\s+$/g, ""), T0 = n0(Q.quand, 3, 0.8, S.D), T1 = T0 + n0(Q.reste, 2, 0.3, 60), VU = "Math.min(ease(time," + T0 + "," + (T0 + 0.35) + ",0,1),ease(time," + (T1 - 0.35) + "," + T1 + ",1,0))";
         if (mot) {   // la salle s'assombrit, une lueur nait sur le coffre, le signe se decoupe en noir
-            op(b.layers.addSolid([0, 0, 0], "Penombre", W, H, 1), "66*" + VU);
-            L = ovale(b, "Lueur du signe", cw * 0.42, ch * 0.72, X, Y + ch * 0.14, [1, 0.94, 0.82], 85 * u); L.blendingMode = BlendingMode.ADD; op(L, "(58+5*Math.sin(time*3.1)+2*Math.sin(time*7.3))*" + VU);
-            L = texte(b, mot, police(["Montserrat-Black", "Arial-Black"]), ch * 0.62, [0.01, 0.01, 0.012], null, X, Y + ch * 0.15, cw * 0.3)[0]; L.name = "Signe"; op(L, "100*" + VU); ex(L, "Scale", "value*(1+.05*ease(time," + T0 + "," + T1 + ",0,1))");
+            r = b.layers.addSolid([0, 0, 0], "Penombre du decor", W, H, 1); op(r, "72*" + VU); r.moveBefore(sol); op(b.layers.addSolid([0, 0, 0], "Penombre", W, H, 1), "30*" + VU);
+            L = ovale(b, "Lueur du signe", cw * 0.3, ch * 0.62, X, Y + ch * 0.2, [0.72, 0.64, 0.54], cw * 0.36, ch * 0.72); L.blendingMode = BlendingMode.ADD; op(L, "(68+5*Math.sin(time*3.1)+2*Math.sin(time*7.3))*" + VU);
+            L = texte(b, mot, police(["Montserrat-Black", "Arial-Black"]), ch * 0.5, [0.01, 0.01, 0.012], null, X, Y + ch * 0.2, cw * 0.17)[0]; L.name = "Signe"; op(L, "100*" + VU); ex(L, "Scale", "value*(1+.05*ease(time," + T0 + "," + T1 + ",0,1))");
         }
         // la lampe s'allume en gresillant, puis fondu au noir a la fin
         op(b.layers.addSolid([0, 0, 0], "Noir : allumage et fondu", W, H, 1), "var t=time,l=t<.35?0:t<.42?.8:t<.52?.1:t<.58?.65:t<.66?.2:ease(t,.66,1,.4,1),f=ease(t," + (S.D - 0.8) + "," + (S.D - 1 / S.fps) + ",1,0);100*(1-l*f)");

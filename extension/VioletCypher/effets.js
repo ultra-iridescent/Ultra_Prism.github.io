@@ -91,9 +91,9 @@
     { a: "coche", n: "Coche", c: "react", k: "valide check" },
     { a: "croix", n: "Croix", c: "react", k: "faux erreur" },
     // jeux video
-    { a: "v2_j_coffre", n: "Coffre mystère…", c: "fonds", k: "chest secret question suspense lumiere faisceau tresor boite" },
-    { a: "v2_j_damier", n: "Fond à carreaux…", c: "fonds", k: "damier echiquier fond anime sombre mur" },
-    { a: "v2_j_noir", n: "Fondu au noir…", c: "trans", k: "noir ouverture fermeture fade in out debut fin" },
+    { a: "v2_j_coffre", n: "Coffre mystère…", c: "fonds", k: "chest secret question suspense lumiere faisceau tresor boite", img: "s01" },
+    { a: "v2_j_damier", n: "Fond à carreaux…", c: "fonds", k: "damier echiquier fond anime sombre mur", img: "s02" },
+    { a: "v2_j_noir", n: "Fondu au noir…", c: "trans", k: "noir ouverture fermeture fade in out debut fin", img: "s03" },
     { a: "v2_j_rang", n: "Carte de rang…", c: "jeux", k: "place classement score podium resultat rang carte joueur", img: "g01" },
     { a: "v2_j_roue", n: "Roue de la chance…", c: "jeux", k: "tirage hasard gage wheel spin loterie choix", img: "g02" },
     { a: "v2_j_viewer", n: "Message de viewer…", c: "jeux", k: "chat commentaire twitch abonne pseudo message", img: "g03" },
