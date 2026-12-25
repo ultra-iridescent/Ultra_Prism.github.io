@@ -9,7 +9,7 @@
 <body>
 <div class="top">
   <header class="hd"><img id="logo" src="img/logo.png" alt=""><div class="tt"><b id="nom">Plugin</b><small id="app">Premiere Pro</small></div></header>
-  <nav class="tabs" aria-label="Vues"><button type="button" id="t_sfx">Placer les SFX</button><button type="button" id="t_sons">Mes sons</button><button type="button" id="t_voix">Voix &amp; vitesse</button></nav>
+  <nav class="tabs" aria-label="Vues"><button type="button" id="t_sfx">SFX auto</button><button type="button" id="t_sons">Mes sons</button><button type="button" id="t_mus">Musique</button><button type="button" id="t_voix">Voix</button></nav>
   <div class="bar">
     <p class="hint" id="aide"></p>
     <input type="search" id="q" placeholder="Rechercher un effet…  ( / )" aria-label="Rechercher un effet">
@@ -41,7 +41,19 @@
     <label class="check" title="Décoché : toujours le son utilisé dans le montage de référence"><input type="checkbox" id="sVar"> Varier les sons</label>
   </div>
   <h2>Ou choisis toi-même</h2>
-  <div class="moms" id="sMoments"></div>
+  <input type="search" id="sChe" placeholder="Une situation : argent, chute, VS, pluie…" aria-label="Rechercher une situation">
+  <div id="sMoments"></div>
+</section>
+<section class="vue" id="v_mus">
+  <input type="search" id="mq" placeholder="Rechercher une musique…" aria-label="Rechercher une musique">
+  <div id="mFil"></div>
+  <div class="row regl" id="mRegl">
+    <label>Niveau <select id="mNiv"><option value="-29">Sous une voix</option><option value="-26">Un peu plus fort</option><option value="-20">Musique seule</option></select></label>
+    <label class="check" title="Sinon : posée à la tête de lecture, en entier"><input type="checkbox" id="mIO"> Remplir entre I et O</label>
+    <label class="check" title="La musique posée commence là où tu en es dans l'écoute"><input type="checkbox" id="mIci"> Partir d'où j'écoute</label>
+  </div>
+  <button type="button" id="mSil" title="Coupe net la musique sélectionnée (ou celle posée ici) entre I et O, ou pendant 1 seconde à la tête de lecture">Couper net la musique sur une phrase forte</button>
+  <div id="mListe"></div>
 </section>
 <section class="vue" id="v_sons">
   <input type="search" id="bq" placeholder="Rechercher un son…" aria-label="Rechercher un son">
@@ -56,6 +68,7 @@
     <label class="sl"><span>Intensité</span><input type="range" id="amp" min="10" max="300" step="5" value="100"><input type="number" id="ampV" min="10" max="300" step="5" value="100" aria-label="Intensité en pourcentage"></label>
     <label class="check" id="mbw" hidden title="Passe par l'effet Transformation (angle d'obturateur 250) : flou de mouvement sur les mouvements rapides"><input type="checkbox" id="mb"> Flou de mouvement</label>
   </div>
+  <div id="lect" hidden><span id="lNom"></span><input type="range" id="lPos" min="0" max="1000" value="0" aria-label="Avancer dans la musique"><span id="lT"></span></div>
   <div class="row" id="sOutils"><button type="button" id="sChange" title="Sélectionne un son posé dans la timeline">Changer ce son</button><button type="button" id="sUndo">Enlever les derniers</button><button type="button" id="sTout">Tout enlever</button></div>
   <div class="status" id="status" role="status">Clique un effet pour l'appliquer. Survole pour l'aperçu.</div>
 </footer>

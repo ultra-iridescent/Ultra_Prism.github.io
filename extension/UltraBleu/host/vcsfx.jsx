@@ -52,20 +52,20 @@ function SFX_items(paths) {   // importe une seule fois chaque son dans le chuti
     if (todo.length) { app.project.importFiles(todo, true, bin, false); lit(); }
     return have;
 }
-function SFX_libre(seq, t) {   // la piste ne contient que nos sons (ou rien)
+function SFX_libre(seq, t, mus) {   // la piste ne contient que nos sons (ou rien) ; les musiques ont leurs propres pistes
     var tr = seq.audioTracks[t], i; try { if (tr.isLocked && tr.isLocked()) return false; } catch (e) {}
-    for (i = 0; i < tr.clips.numItems; i++) if (String(tr.clips[i].name).indexOf(SFX_TAG) !== 0) return false;
+    for (i = 0; i < tr.clips.numItems; i++) if (String(tr.clips[i].name).indexOf(SFX_TAG) !== 0 || (String(tr.clips[i].name).indexOf(SFX_TAG + "Musique") === 0) !== !!mus) return false;
     return true;
 }
-function SFX_place1(seq, a, b, essai) {   // premiere de nos pistes libre sur [a, b], sinon une nouvelle piste stereo
+function SFX_place1(seq, a, b, essai, mus) {   // premiere de nos pistes libre sur [a, b], sinon une nouvelle piste stereo
     var i, j, tr, ok; for (i = 0; i < seq.audioTracks.numTracks; i++) {
-        if (!SFX_libre(seq, i)) continue; tr = seq.audioTracks[i]; ok = true;
+        if (!SFX_libre(seq, i, mus)) continue; tr = seq.audioTracks[i]; ok = true;
         for (j = 0; j < tr.clips.numItems && ok; j++) if (tr.clips[j].start.seconds < b - 0.001 && tr.clips[j].end.seconds > a + 0.001) ok = false;
         if (ok) return i;
     }
     if (essai) return -1;
     app.enableQE(); var n = seq.audioTracks.numTracks; qe.project.getActiveSequence().addTracks(0, 0, 1, 1, n);
-    return seq.audioTracks.numTracks > n ? SFX_place1(seq, a, b, true) : -1;
+    return seq.audioTracks.numTracks > n ? SFX_place1(seq, a, b, true, mus) : -1;
 }
 function SFX_vol(it, s) {   // niveau (dB) et fondus a puissance constante ; Premiere : 1 = +15 dB
     var c = null, i, p = null; for (i = 0; i < it.components.numItems; i++) if (/^volume$/i.test(it.components[i].displayName) || /Internal Volume/i.test(it.components[i].matchName)) { c = it.components[i]; break; }
@@ -100,7 +100,7 @@ function SFX_pose(str) {
             try {
                 if (s.old) { w = SFX_cherche(seq, s.old); if (w) w.remove(false, false); }
                 pi.setInPoint(s.ss, 4); pi.setOutPoint(s.out, 4);
-                k = SFX_place1(seq, s.t, s.t + s.out - s.ss); if (k < 0) { rate.push(s.name + " (pas de piste)"); continue; }
+                k = SFX_place1(seq, s.t, s.t + s.out - s.ss, false, s.name.indexOf("Musique") === 0); if (k < 0) { rate.push(s.name + " (pas de piste)"); continue; }
                 tr = seq.audioTracks[k]; tr.overwriteClip(pi, s.t); it = null;
                 for (j = 0; j < tr.clips.numItems; j++) if (Math.abs(tr.clips[j].start.seconds - s.t) < 0.03) it = tr.clips[j];
                 if (!it) { rate.push(s.name + " (clip introuvable)"); continue; }
@@ -117,9 +117,28 @@ function SFX_retire(str) {   // liste d'identifiants, ou "tout" : ne touche jama
     var seq = VCP_seq(); if (!seq) return VCP_err("Ouvre d'abord une s\u00e9quence.");
     var L = eval("(" + str + ")"), H = {}, i, j, n = 0, c; if (L !== "tout") for (i = 0; i < L.length; i++) H[L[i]] = 1;
     for (i = 0; i < seq.audioTracks.numTracks; i++) for (j = seq.audioTracks[i].clips.numItems - 1; j >= 0; j--) {
-        c = seq.audioTracks[i].clips[j]; if (String(c.name).indexOf(SFX_TAG) !== 0 || (L !== "tout" && !H[String(c.nodeId)])) continue;
+        c = seq.audioTracks[i].clips[j]; if (String(c.name).indexOf(SFX_TAG) !== 0 || (L === "tout" && String(c.name).indexOf(SFX_TAG + "Musique") === 0) || (L !== "tout" && !H[String(c.nodeId)])) continue;
         c.remove(false, false); n++;
     }
     return n ? VCP_ok(n + " son" + (n > 1 ? "s enlev\u00e9s" : " enlev\u00e9")) : VCP_err("Aucun son \u00e0 enlever.");
 }
 function SFX_va(t) { var seq = VCP_seq(); if (!seq) return VCP_err("Ouvre d'abord une s\u00e9quence."); seq.setPlayerPosition(String(Math.round(t * VCP_TPS))); return VCP_ok(""); }
+function SFX_silence(d) {   // trou net dans la musique : entre I et O, sinon d secondes des la tete de lecture. Clips audio selectionnes, sinon nos musiques
+    var seq = VCP_seq(); if (!seq) return VCP_err("Ouvre d'abord une s\u00e9quence.");
+    var a = Number(seq.getInPoint()), b = Number(seq.getOutPoint()), fps = VCP_fps(seq), i, j, c, tr, sel = [], n = 0, ids = {}, S, qs, qt, deb, fin;
+    if (!(b > a) || a < 0) { a = seq.getPlayerPosition().seconds; b = a + d; }
+    a = Math.round(a * fps) / fps; b = Math.round(b * fps) / fps;
+    S = seq.getSelection(); for (i = 0; S && i < S.length; i++) if (S[i]) ids[S[i].nodeId] = 1;
+    var liste = function (choix) { var L = []; for (i = 0; i < seq.audioTracks.numTracks; i++) for (j = 0; j < seq.audioTracks[i].clips.numItems; j++) { c = seq.audioTracks[i].clips[j]; if (c.start.seconds < b - 0.01 && c.end.seconds > a + 0.01 && (choix ? ids[c.nodeId] : String(c.name).indexOf(SFX_TAG + "Musique") === 0)) L.push(i); } return L; };
+    sel = liste(true); if (!sel.length) sel = liste(false);
+    if (!sel.length) return VCP_err("S\u00e9lectionne le clip de musique \u00e0 couper.");
+    app.enableQE(); qs = qe.project.getActiveSequence();
+    var tc = function (t) { var z = seq.getSettings().videoDisplayFormat, x = new Time(); x.seconds = t; return x.getFormatted(seq.getSettings().videoFrameRate, z); };
+    try {
+        for (i = 0; i < sel.length; i++) {
+            tr = seq.audioTracks[sel[i]]; qt = qs.getAudioTrackAt(sel[i]); qt.razor(tc(a)); qt.razor(tc(b));
+            for (j = tr.clips.numItems - 1; j >= 0; j--) { deb = tr.clips[j].start.seconds; fin = tr.clips[j].end.seconds; if (deb > a - 0.02 && fin < b + 0.02 && fin > deb) { tr.clips[j].remove(false, false); n++; } }
+        }
+    } catch (e) { return VCP_err("Coupe impossible : " + e); }
+    return n ? VCP_ok("Musique coup\u00e9e pendant " + (b - a).toFixed(1).replace(".", ",") + " s") : VCP_err("Rien n'a \u00e9t\u00e9 coup\u00e9.");
+}

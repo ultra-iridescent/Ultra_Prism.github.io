@@ -74,9 +74,15 @@ h2::before { content: ""; width: 8px; height: 8px; border-radius: 2px; backgroun
 .tabs button { flex: 1; min-width: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--dim); font-weight: 600; padding: 8px 4px; }
 .tabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--acc); }
 .vue { display: none; padding: 8px 10px 112px; }
-body[data-vue="sfx"] #v_sfx, body[data-vue="sons"] #v_sons { display: block; }
-body[data-vue="sfx"] .bar, body[data-vue="sfx"] #list, body[data-vue="sons"] .bar, body[data-vue="sons"] #list { display: none; }
-#sOutils { display: none; } body[data-vue="sfx"] #sOutils { display: flex; gap: 6px; }
+body[data-vue="sfx"] #v_sfx, body[data-vue="sons"] #v_sons, body[data-vue="mus"] #v_mus { display: block; }
+body[data-vue="sfx"] .bar, body[data-vue="sfx"] #list, body[data-vue="sons"] .bar, body[data-vue="sons"] #list, body[data-vue="mus"] .bar, body[data-vue="mus"] #list { display: none; }
+#sOutils { display: none; } body[data-vue="sfx"] #sOutils, body[data-vue="mus"] #sOutils, body[data-vue="sons"] #sOutils { display: flex; gap: 6px; }
+body[data-vue="mus"] #sChange, body[data-vue="mus"] #sTout, body[data-vue="sons"] #sChange, body[data-vue="sons"] #sTout { display: none; }
+#lect { display: flex; align-items: center; gap: 6px; padding-bottom: 5px; } #lect[hidden] { display: none; }
+#lNom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #lPos { flex: 1; min-width: 60px; accent-color: var(--acc); padding: 0; } #lT { color: var(--dim); }
+.ambs { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.amb { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-width: 0; }
+.amb:hover { border-color: var(--acc); } .amb b { display: block; font-size: 12px; } .amb small { color: var(--dim); }
 .vue h2:first-child { margin-top: 2px; }
 .seg { display: flex; flex-wrap: wrap; gap: 5px; }
 .seg button { flex: 1 1 auto; font-weight: 600; background: var(--panel); border-color: var(--line); }
@@ -105,3 +111,6 @@ body[data-vue="sfx"] .bar, body[data-vue="sfx"] #list, body[data-vue="sons"] .ba
 .son .sn { padding: 5px 2px; cursor: grab; }
 details { margin-top: 10px; } summary { cursor: pointer; color: var(--dim); font-weight: 600; margin-bottom: 5px; }
 body.occupe .mom, body.occupe #sGo, body.occupe #sOutils, body.occupe .son { opacity: .5; pointer-events: none; }
+#mRegl { margin-bottom: 10px; } #mFil { margin: 6px 0; color: var(--dim); }
+.grp { margin-top: 8px; } .grp summary { color: var(--text); padding: 3px 0; }
+#mSil { width: 100%; margin-bottom: 4px; }

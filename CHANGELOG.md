@@ -1,5 +1,10 @@
 # UltraViolet - historique des versions
 
+## Ultra Bleu 1.2.0 - 25/12/2026
+- 43 nouvelles situations SFX (66 au total), rangees par groupe avec une recherche : titre glitch, titre de video, podium, VS, argent, compteur, ecran noir, noir et blanc comique, flash, censure, malaise, screamer, ambiances...
+- Une marque nommee ("argent", "chute", "vine boom"...) choisit sa situation ; un texte avec une date, un prix ou "mais" aussi. Moins de whooshs sur les coupes en mode automatique.
+- Nouvel onglet "Musique" : morceaux classes par ambiance d'apres le nom des dossiers, au hasard, remplir entre I et O, partir d'ou on ecoute, couper net la musique.
+
 ## Ultra Bleu 1.1.0 - 25/12/2026
 - Nouvel onglet "Placer les SFX" : pose risers, impacts, sons de texte, whooshs... sur les marques, les clips selectionnes, la tete de lecture ou toute la sequence. Le pic du son tombe sur l'instant, volume et fondus regles, pistes a part. Boutons "Changer ce son", "Enlever les derniers", "Tout enlever".
 - Nouvel onglet "Mes sons" : parcourir ses dossiers de sons, rechercher, ecouter, favoris, poser a la tete de lecture. Les sons restent sur le disque, rien n'est copie dans l'extension.
