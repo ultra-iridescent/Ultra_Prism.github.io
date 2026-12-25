@@ -9,6 +9,7 @@
 <body>
 <div class="top">
   <header class="hd"><img id="logo" src="img/logo.png" alt=""><div class="tt"><b id="nom">Plugin</b><small id="app">Premiere Pro</small></div></header>
+  <nav class="tabs" aria-label="Vues"><button type="button" id="t_sfx">Placer les SFX</button><button type="button" id="t_sons">Mes sons</button><button type="button" id="t_voix">Voix &amp; vitesse</button></nav>
   <div class="bar">
     <p class="hint" id="aide"></p>
     <input type="search" id="q" placeholder="Rechercher un effet…  ( / )" aria-label="Rechercher un effet">
@@ -28,15 +29,40 @@
   </div>
 </section>
 <main id="list"></main>
+<section class="vue" id="v_sfx">
+  <h2>Où ?</h2>
+  <div class="seg" role="group" aria-label="Où poser"><button type="button" id="o_marques">Marques</button><button type="button" id="o_clips">Clips sélectionnés</button><button type="button" id="o_tete">Tête de lecture</button><button type="button" id="o_tout" title="Entre I et O si tu les as placés">Toute la séquence</button></div>
+  <div id="sCible"></div>
+  <button type="button" class="main gros" id="sGo">Poser les SFX qui vont avec</button>
+  <div class="row regl">
+    <label>Style <select id="sStyle"><option value="discret">Discret</option><option value="normal">Normal</option><option value="energie">Énergique</option></select></label>
+    <label>Volume <select id="sVol"><option value="-6">−6 dB</option><option value="-3">−3 dB</option><option value="0">normal</option><option value="3">+3 dB</option><option value="6">+6 dB</option></select></label>
+    <label>Riser <select id="sRise"><option value="0.8">0,8 s</option><option value="1.15">1,2 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option></select></label>
+    <label class="check" title="Décoché : toujours le son utilisé dans le montage de référence"><input type="checkbox" id="sVar"> Varier les sons</label>
+  </div>
+  <h2>Ou choisis toi-même</h2>
+  <div class="moms" id="sMoments"></div>
+</section>
+<section class="vue" id="v_sons">
+  <input type="search" id="bq" placeholder="Rechercher un son…" aria-label="Rechercher un son">
+  <div id="bFil"></div>
+  <div id="bListe"></div>
+  <div class="row regl"><label class="check" title="Même niveau que dans le montage de référence"><input type="checkbox" id="bVol"> Volume réglé tout seul</label><label class="check" title="Décoché : le son commence à la tête de lecture"><input type="checkbox" id="bPic"> Pic du son sur la tête de lecture</label></div>
+  <details><summary>Mes dossiers de sons</summary><div id="bRac"></div><div class="row"><button type="button" id="bAdd">＋ Ajouter un dossier</button><button type="button" id="bRe">Relire</button></div></details>
+</section>
 <footer class="insp">
   <div class="row" id="params">
     <label class="sl"><span>Durée</span><input type="range" id="dur" min="0.2" max="8" step="0.1" value="2"><input type="number" id="durV" min="0.2" max="30" step="0.1" value="2" aria-label="Durée en secondes"></label>
     <label class="sl"><span>Intensité</span><input type="range" id="amp" min="10" max="300" step="5" value="100"><input type="number" id="ampV" min="10" max="300" step="5" value="100" aria-label="Intensité en pourcentage"></label>
     <label class="check" id="mbw" hidden title="Passe par l'effet Transformation (angle d'obturateur 250) : flou de mouvement sur les mouvements rapides"><input type="checkbox" id="mb"> Flou de mouvement</label>
   </div>
+  <div class="row" id="sOutils"><button type="button" id="sChange" title="Sélectionne un son posé dans la timeline">Changer ce son</button><button type="button" id="sUndo">Enlever les derniers</button><button type="button" id="sTout">Tout enlever</button></div>
   <div class="status" id="status" role="status">Clique un effet pour l'appliquer. Survole pour l'aperçu.</div>
 </footer>
 <script src="data.js"></script>
 <script src="panel.js"></script>
+<script src="sons_local.js"></script>
+<script src="sfxdata.js"></script>
+<script src="sfx.js"></script>
 </body>
 </html>

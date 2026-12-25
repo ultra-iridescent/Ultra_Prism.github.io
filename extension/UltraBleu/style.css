@@ -69,3 +69,39 @@ h2::before { content: ""; width: 8px; height: 8px; border-radius: 2px; backgroun
 #zimg { width: 100%; display: block; border-radius: 6px; cursor: crosshair; border: 1px solid var(--line); }
 #zmark { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid var(--acc); border-radius: 50%; box-shadow: 0 0 0 2px #0008; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* onglets, pose des SFX, bibliotheque de sons */
+.tabs { display: flex; background: var(--panel); border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1; min-width: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--dim); font-weight: 600; padding: 8px 4px; }
+.tabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--acc); }
+.vue { display: none; padding: 8px 10px 112px; }
+body[data-vue="sfx"] #v_sfx, body[data-vue="sons"] #v_sons { display: block; }
+body[data-vue="sfx"] .bar, body[data-vue="sfx"] #list, body[data-vue="sons"] .bar, body[data-vue="sons"] #list { display: none; }
+#sOutils { display: none; } body[data-vue="sfx"] #sOutils { display: flex; gap: 6px; }
+.vue h2:first-child { margin-top: 2px; }
+.seg { display: flex; flex-wrap: wrap; gap: 5px; }
+.seg button { flex: 1 1 auto; font-weight: 600; background: var(--panel); border-color: var(--line); }
+.seg button[aria-pressed="true"] { background: var(--acc); color: var(--accInk); border-color: var(--acc); }
+#sCible { margin: 7px 0; min-height: 17px; }
+.mlist { max-height: 150px; overflow-y: auto; }
+.mrow { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.mrow small { color: var(--dim); white-space: nowrap; }
+.mrow label { color: var(--text); font-weight: 600; }
+.lien { background: none; border: 0; padding: 2px 0; text-align: left; color: var(--text); }
+.mrow .lien { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lien:hover { color: var(--acc); }
+.gros { width: 100%; padding: 10px; font-size: 13px; }
+.regl { margin: 8px 0 2px; gap: 6px 12px; }
+.moms { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 6px; }
+.mom { display: flex; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.mom:hover, .son:hover, .dos:hover { border-color: var(--acc); }
+.mg { flex: 1; min-width: 0; background: none; border: 0; text-align: left; padding: 7px 2px 7px 9px; }
+.mg b { display: block; font-size: 12px; } .mg small { display: block; color: var(--dim); font-size: 10.5px; line-height: 1.25; }
+.jouer, .plus, .et { flex: none; width: 26px; height: 26px; padding: 0; background: none; border: 0; color: var(--acc); }
+.jouer { font-size: 11px; } .plus { font-size: 15px; color: var(--text); } .et { color: #5d5d64; } .et.on { color: var(--acc); }
+#bFil { margin: 6px 0; color: var(--dim); }
+.son, .dos { display: flex; width: 100%; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; margin-bottom: 4px; }
+.dos { padding: 7px 10px; justify-content: space-between; text-align: left; font-weight: 600; } .dos small { color: var(--dim); }
+.sn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sn small { display: block; color: var(--dim); font-size: 10px; overflow: hidden; text-overflow: ellipsis; }
+.son .sn { padding: 5px 2px; cursor: grab; }
+details { margin-top: 10px; } summary { cursor: pointer; color: var(--dim); font-weight: 600; margin-bottom: 5px; }
+body.occupe .mom, body.occupe #sGo, body.occupe #sOutils, body.occupe .son { opacity: .5; pointer-events: none; }

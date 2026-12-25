@@ -1,5 +1,9 @@
 # UltraViolet - historique des versions
 
+## Ultra Bleu 1.1.0 - 25/12/2026
+- Nouvel onglet "Placer les SFX" : pose risers, impacts, sons de texte, whooshs... sur les marques, les clips selectionnes, la tete de lecture ou toute la sequence. Le pic du son tombe sur l'instant, volume et fondus regles, pistes a part. Boutons "Changer ce son", "Enlever les derniers", "Tout enlever".
+- Nouvel onglet "Mes sons" : parcourir ses dossiers de sons, rechercher, ecouter, favoris, poser a la tete de lecture. Les sons restent sur le disque, rien n'est copie dans l'extension.
+
 ## Violet Cypher 1.2.0 - 23/12/2026
 - 5 nouveaux effets dans "Jeux video" : Carte de rang, Roue de la chance, Message de viewer, Badge POV, Avance rapide.
 - Textes, images, couleurs et durees reglables dans la fenetre de chaque effet. Formes et effets natifs d'After Effects, formats horizontal et vertical.
