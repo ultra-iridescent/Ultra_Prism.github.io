@@ -81,10 +81,24 @@
   var CAT = load("cat", "Tout");
   function norm(s) { return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
 
+  // exemples video : seulement ceux qu'on voit, et seulement quand la souris est dans le panneau (rien ne tourne pendant le travail dans AE)
+  var DEDANS = false, VUE = null;
+  function lire(v) { if (DEDANS && v._vu) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } else v.pause(); }
+  if (P.apercus && window.IntersectionObserver) {
+    VUE = new IntersectionObserver(function (l) { l.forEach(function (e) { e.target._vu = e.isIntersecting; lire(e.target); }); });
+    var tous = function (on) { DEDANS = on; [].forEach.call(document.querySelectorAll(".reel video"), lire); };
+    document.documentElement.addEventListener("mouseenter", function () { tous(true); });
+    document.documentElement.addEventListener("mousemove", function () { if (!DEDANS) tous(true); });
+    document.documentElement.addEventListener("mouseleave", function () { tous(false); });
+  }
   function card(fx) {
-    var b = document.createElement("button"); b.type = "button"; b.className = "card"; b.dataset.id = fx.id;
+    var b = document.createElement("button"); b.type = "button"; b.className = "card"; b.dataset.id = fx.id; if (P.apercus) b.classList.add("grande");
     b.title = fx.n + (fx.info ? " · " + fx.info : "") + (fx.ae === false && APP === "AEFT" ? " (Premiere uniquement)" : "");
     var st = document.createElement("span"); st.className = "stage"; st.innerHTML = sprite();
+    if (P.apercus && P.apercus.indexOf(fx.id) >= 0) {   // exemple sur une vraie planche : image fixe, puis video quand la souris est dans le panneau
+      st.className = "stage reel"; st.innerHTML = '<video muted loop playsinline preload="none" poster="img/apercus/' + fx.id + '.jpg" src="img/apercus/' + fx.id + '.webm"></video>';
+      st.firstChild.muted = true; if (VUE) VUE.observe(st.firstChild);
+    }
     var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = fx.n;
     var fav = list("favs").indexOf(fx.id) >= 0;
     var star = document.createElement("span"); star.className = "star" + (fav ? " on" : ""); star.textContent = "★"; star.title = fav ? "Retirer des favoris" : "Ajouter aux favoris"; star.setAttribute("role", "button");
@@ -102,7 +116,7 @@
     if (P.host === "io" && APP !== "AEFT" && cep) { status("Infra-Orange marche dans After Effects.", true); return; }
     if (b) b.classList.add("busy");
     var r = list("recents"), j = r.indexOf(fx.id); if (j >= 0) r.splice(j, 1); r.unshift(fx.id); store("recents", JSON.stringify(r.slice(0, 12)));
-    var done = function (res0) { if (b) b.classList.remove("busy"); var res = parse(res0); status(res.ok ? res.msg : (res.err || "Echec"), !res.ok); if (CAT === "Recents") render(); };
+    var done = function (res0) { if (b) b.classList.remove("busy"); var res = parse(res0); status(res.ok ? res.msg : (res.err || "Echec"), !res.ok); if (res.ok && window.PRISM) PRISM.fait(fx.n, function () { apply(fx, null); }); if (CAT === "Recents") render(); };
     if (P.audio) {
       if (fx.call) evalScript(fx.call + "()", done);
       else if (fx.ramp) evalScript("VCP_ramp(" + fx.ramp.join(",") + ")", done);
@@ -112,6 +126,7 @@
     }
     var spec = JSON.parse(JSON.stringify(fx)); delete spec.info; delete spec.pv; delete spec._g;
     var opt = { dur: parseFloat($("#durV").value) || 2, amp: parseFloat($("#ampV").value) || 100, mb: $("#mb") && $("#mb").checked ? 1 : 0 };
+    if (fx.fondu) { evalScript("VCP_fondu(" + JSON.stringify(fx.fondu) + "," + (fx.fin === "duree" ? opt.dur : 0) + ")", done); return; }
     if (fx.vfx) { evalScript("VCP_vfx(" + JSON.stringify(fx.vfx) + "," + JSON.stringify(fx.dir || "") + ")", done); return; }
     if (P.host === "io") { evalScript("IO_run(" + JSON.stringify(fx.id) + "," + JSON.stringify(JSON.stringify(opt)) + ")", done); return; }
     evalScript("VCP_run(" + JSON.stringify(JSON.stringify(spec)) + "," + JSON.stringify(JSON.stringify(opt)) + ")", done);
@@ -155,7 +170,7 @@
     groups.forEach(function (g) {
       if (!g.fx.length) return;
       if (g.t) { var h = document.createElement("h2"); h.textContent = g.t; box.appendChild(h); }
-      var grid = document.createElement("div"); grid.className = "grid"; g.fx.forEach(function (f) { grid.appendChild(card(f)); }); box.appendChild(grid);
+      var grid = document.createElement("div"); grid.className = P.apercus ? "grid exemples" : "grid"; g.fx.forEach(function (f) { grid.appendChild(card(f)); }); box.appendChild(grid);
     });
     if (!box.children.length) { var p = document.createElement("p"); p.className = "hint"; p.textContent = "Aucun effet ne correspond."; box.appendChild(p); }
   }
@@ -203,9 +218,10 @@
     });
   }
   $("#q").addEventListener("input", render);
-  document.addEventListener("keydown", function (e) { if (e.key === "/" && document.activeElement !== $("#q")) { e.preventDefault(); $("#q").focus(); } });
   if (cats().indexOf(CAT) < 0) CAT = "Tout";
   renderCats(); render();
+  function ouvrir(id) { if (!byId(id)) return; CAT = "Tout"; $("#q").value = ""; renderCats(); render(); PRISM.montre($('.card[data-id="' + id + '"]')); }
+  window.PRISM_ICI = { q: ["#q"], cartes: ".card", ouvrir: ouvrir, dernier: function () { var f = byId(list("recents")[0]); return f ? { n: f.n, f: function () { apply(f, null); } } : null; } };
   // ---------- moteur (Premiere : vcpr.jsx ; After Effects : vcae.jsx)
   if (cep) evalScript("typeof VCP_run", function (t) {
     if (t === "function") return;

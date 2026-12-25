@@ -116,7 +116,7 @@
     if (P.host === "io" && APP !== "AEFT" && cep) { status("Infra-Orange marche dans After Effects.", true); return; }
     if (b) b.classList.add("busy");
     var r = list("recents"), j = r.indexOf(fx.id); if (j >= 0) r.splice(j, 1); r.unshift(fx.id); store("recents", JSON.stringify(r.slice(0, 12)));
-    var done = function (res0) { if (b) b.classList.remove("busy"); var res = parse(res0); status(res.ok ? res.msg : (res.err || "Echec"), !res.ok); if (CAT === "Recents") render(); };
+    var done = function (res0) { if (b) b.classList.remove("busy"); var res = parse(res0); status(res.ok ? res.msg : (res.err || "Echec"), !res.ok); if (res.ok && window.PRISM) PRISM.fait(fx.n, function () { apply(fx, null); }); if (CAT === "Recents") render(); };
     if (P.audio) {
       if (fx.call) evalScript(fx.call + "()", done);
       else if (fx.ramp) evalScript("VCP_ramp(" + fx.ramp.join(",") + ")", done);
@@ -126,6 +126,7 @@
     }
     var spec = JSON.parse(JSON.stringify(fx)); delete spec.info; delete spec.pv; delete spec._g;
     var opt = { dur: parseFloat($("#durV").value) || 2, amp: parseFloat($("#ampV").value) || 100, mb: $("#mb") && $("#mb").checked ? 1 : 0 };
+    if (fx.fondu) { evalScript("VCP_fondu(" + JSON.stringify(fx.fondu) + "," + (fx.fin === "duree" ? opt.dur : 0) + ")", done); return; }
     if (fx.vfx) { evalScript("VCP_vfx(" + JSON.stringify(fx.vfx) + "," + JSON.stringify(fx.dir || "") + ")", done); return; }
     if (P.host === "io") { evalScript("IO_run(" + JSON.stringify(fx.id) + "," + JSON.stringify(JSON.stringify(opt)) + ")", done); return; }
     evalScript("VCP_run(" + JSON.stringify(JSON.stringify(spec)) + "," + JSON.stringify(JSON.stringify(opt)) + ")", done);
@@ -217,9 +218,10 @@
     });
   }
   $("#q").addEventListener("input", render);
-  document.addEventListener("keydown", function (e) { if (e.key === "/" && document.activeElement !== $("#q")) { e.preventDefault(); $("#q").focus(); } });
   if (cats().indexOf(CAT) < 0) CAT = "Tout";
   renderCats(); render();
+  function ouvrir(id) { if (!byId(id)) return; CAT = "Tout"; $("#q").value = ""; renderCats(); render(); PRISM.montre($('.card[data-id="' + id + '"]')); }
+  window.PRISM_ICI = { q: ["#q"], cartes: ".card", ouvrir: ouvrir, dernier: function () { var f = byId(list("recents")[0]); return f ? { n: f.n, f: function () { apply(f, null); } } : null; } };
   // ---------- moteur (Premiere : vcpr.jsx ; After Effects : vcae.jsx)
   if (cep) evalScript("typeof VCP_run", function (t) {
     if (t === "function") return;

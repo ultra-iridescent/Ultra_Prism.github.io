@@ -40,7 +40,7 @@ foreach ($e in @("UltraJaune", "Infrarouge", "UltraBleu", "InfraOrange", "InfraV
     $from = Join-Path $src ("extension\" + $e)
     if (Test-Path $from) {
         $to = Join-Path $env:APPDATA ("Adobe\CEP\extensions\" + $e)
-        robocopy $from $to /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+        robocopy $from $to /MIR /XF sons_local.js /NFL /NDL /NJH /NJS /NP | Out-Null
         if ($LASTEXITCODE -ge 8) { Write-Host "ERREUR : copie de $e ($LASTEXITCODE)"; exit 1 }
         Write-Host " - Premiere  : $to"
     }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.gseven.infraorange" ExtensionBundleVersion="1.2.3" ExtensionBundleName="Infra-Orange"
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.gseven.infraorange" ExtensionBundleVersion="1.3.0" ExtensionBundleName="Infra-Orange"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
     <Extension Id="com.gseven.infraorange.panel" Version="6.1.0"/>

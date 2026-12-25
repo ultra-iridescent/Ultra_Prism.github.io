@@ -232,6 +232,74 @@
         eclair(S, 0, BL); if (T < c.duration - f) eclair(S, D, BL); return L;
     };
 
+    // ---------------------------------------------------------------- scenes : fond a carreaux, fondu noir, coffre mystere
+    var RACINE = ""; try { RACINE = new File($.fileName).parent.parent.fsName.replace(/\\/g, "/"); } catch (e0) {}
+    // damier vectoriel : deux carres repetes en largeur puis en hauteur ; les "trous" laissent voir le fond
+    function damier(c, n, col, t, W, H) {
+        var L = sh(c, n), g = gr(L), i, r, k, q, nx = Math.ceil(W * 1.5 / (2 * t)) + 2, ny = Math.ceil(H * 1.9 / (2 * t)) + 2;
+        for (i = 0; i < 2; i++) { q = g.addProperty("ADBE Vector Shape - Rect"); q.property("ADBE Vector Rect Size").setValue([t, t]); q.property("ADBE Vector Rect Position").setValue([i * t, i * t]); }
+        peint(g, col);
+        for (k = 0; k < 2; k++) {
+            r = g.addProperty("ADBE Vector Filter - Repeater"); r.property("ADBE Vector Repeater Copies").setValue(k ? ny : nx); r.property("ADBE Vector Repeater Offset").setValue(-Math.floor((k ? ny : nx) / 2));
+            r.property("ADBE Vector Repeater Transform").property("ADBE Vector Repeater Position").setValue(k ? [0, 2 * t] : [2 * t, 0]);
+        }
+        return pos(L, W / 2, H / 2);
+    }
+    // le damier glisse d'une periode puis reprend : la boucle ne se voit pas
+    function glisse(L, t, v, incl) {
+        tr(L, "Rotate Z").setValue(incl); var a = incl * Math.PI / 180;
+        return ex(L, "Position", "var d=(time*" + v + ")%" + 2 * t + ";value+[" + Math.cos(a).toFixed(5) + "*d," + Math.sin(a).toFixed(5) + "*d]");
+    }
+    function ovale(c, n, w, h, x, y, col, flou, o) { var L = sh(c, n); pos(L, x, y); rond(L, 100, col); tr(L, "Scale").setValue([w, h]); if (flou) fx(L, "ADBE Gaussian Blur 2", { "0001": flou }); if (o !== undefined) op(L, o); return L; }
+    function cache(c, L, m) { m.name = "Decoupe " + L.name; m.moveBefore(L); L.trackMatteType = TrackMatteType.ALPHA; return L; }
+
+    J.v2_j_damier = function (o) {
+        var Q = ask("damier", "Fond \u00e0 carreaux", [{ k: "c1", l: "Fond", t: "color", d: [0.02, 0.025, 0.045] }, { k: "c2", l: "Carreaux", t: "color", d: [0.1, 0.12, 0.17] }, { k: "taille", l: "Taille des carreaux (px)", t: "num", d: 130 },
+            { k: "incl", l: "Inclinaison (\u00b0)", t: "num", d: -7 }, { k: "vit", l: "Vitesse (px/s, 0 = fixe)", t: "num", d: 14 }, { k: "bords", l: "Fondu vers les bords", t: "check", d: true }, { k: "dur", l: "Dur\u00e9e (s, 0 = jusqu'\u00e0 la fin)", t: "num", d: 0 }]);
+        var S = o(n0(Q.dur, 0, 0, 36000)), t = n0(Q.taille, 130, 10, 2000) * S.u, b = comp(S, "Fond a carreaux", S.W, S.H), L; b.layers.addSolid(Q.c1, "Fond", S.W, S.H, 1);
+        L = damier(b, "Carreaux", Q.c2, t, S.W, S.H); glisse(L, t, n0(Q.vit, 14, -4000, 4000) * S.u, n0(Q.incl, -7, -90, 90));
+        if (Q.bords) cache(b, L, ovale(b, "Fondu", S.W * 0.72, S.H * 0.62, S.W / 2, S.H / 2, BL, 260 * S.u));
+        var k = pose(S, b, "VC Fond a carreaux", S.W / 2, S.H / 2); if (S.sel.length) k.moveAfter(S.sel[S.sel.length - 1]); else k.moveToEnd(); return k;
+    };
+
+    J.v2_j_noir = function (o) {
+        var Q = ask("noir", "Fondu au noir", [{ k: "quoi", l: "Fondu", t: "select", o: ["Ouverture + fermeture", "Ouverture", "Fermeture"], d: 0 }, { k: "sur", l: "Sur", t: "select", o: ["Toute la composition", "Calque s\u00e9lectionn\u00e9"], d: 0 },
+            { k: "a", l: "Ouverture (s)", t: "num", d: 0.6 }, { k: "b", l: "Fermeture (s)", t: "num", d: 0.8 }, { k: "col", l: "Couleur", t: "color", d: [0, 0, 0] }]);
+        var S = o(0), c = S.c, f = c.frameDuration, X = Q.sur == 1 ? S.sel[0] : null; if (Q.sur == 1 && !X) throw "Selectionne le calque a fondre au noir.";
+        var a = X ? Math.max(0, X.inPoint) : 0, b = X ? Math.min(c.duration, X.outPoint) : c.duration, D = b - a, x = Math.min(n0(Q.a, 0.6, f, 60), D / 2), y = Math.min(n0(Q.b, 0.8, f, 60), D / 2);
+        var L = c.layers.addSolid(Q.col, uniq(c, "VC Fondu au noir"), S.W, S.H, 1), O = tr(L, "Opacity"), i, e = [new KeyframeEase(0, 40)]; L.startTime = a; L.inPoint = a; L.outPoint = b;
+        if (Q.quoi != 2) { O.setValueAtTime(a, 100); O.setValueAtTime(a + x, 0); }
+        if (Q.quoi != 1) { O.setValueAtTime(b - y, 0); O.setValueAtTime(b - f, 100); }   // la derniere image est deja noire
+        for (i = 1; i <= O.numKeys; i++) O.setTemporalEaseAtKey(i, e, e);
+        if (X) L.moveBefore(X); else L.moveToBeginning(); return L;
+    };
+
+    J.v2_j_coffre = function (o) {
+        var perso1 = new File($.global.VC_BIBLIO + "/Assets effets/Coffre/coffre.png"), Q = ask("coffre", "Coffre myst\u00e8re", [{ k: "img", l: "Image du coffre (d\u00e9tour\u00e9e)", t: "file", d: perso1.exists ? perso1.fsName : RACINE + "/img/scenes/coffre.png" },
+            { k: "mot", l: "Signe sur le coffre", t: "text", d: "?" }, { k: "quand", l: "Le signe appara\u00eet \u00e0 (s)", t: "num", d: 3 }, { k: "reste", l: "Il reste (s)", t: "num", d: 2 }, { k: "carreaux", l: "Fond \u00e0 carreaux", t: "check", d: true },
+            { k: "lum", l: "Couleur de la lumi\u00e8re", t: "color", d: [0.62, 0.74, 0.92] }, { k: "zoom", l: "Zoom lent (%)", t: "num", d: 14 }, { k: "dur", l: "Dur\u00e9e (s)", t: "num", d: 8 }]);
+        if (!Q.img) throw "Choisis l'image du coffre.";
+        var S = o(n0(Q.dur, 8, 2, 120)), W = S.W, H = S.H, V9 = H > W, u = V9 ? W / 1080 : S.u, b = comp(S, "Coffre mystere", W, H), X = W / 2, cw = V9 ? W * 0.8 : W * 0.41, Y = H * 0.54, C = Q.lum, L, i, r;
+        b.layers.addSolid(sombre(C, 0.012), "Mur", W, H, 1);
+        if (Q.carreaux) { L = damier(b, "Carreaux", sombre(C, 0.19), 105 * u, W, H); glisse(L, 105 * u, 7 * u, 7); cache(b, L, ovale(b, "x", cw * 2.1, cw * 0.62, X, Y, BL, 170 * u, 90)); }
+        L = sh(b, "Faisceau"); pos(L, X, 0); trace(L, [[-cw * 0.2, -60], [cw * 0.2, -60], [cw * 0.36, Y], [-cw * 0.36, Y]], C); fx(L, "ADBE Linear Wipe", { "0001": 34, "0002": 0, "0003": H * 0.55 }); fx(L, "ADBE Gaussian Blur 2", { "0001": 55 * u }); L.blendingMode = BlendingMode.ADD; op(L, "26+2.5*Math.sin(time*2.1)");
+        L = image(b, Q.img, X, Y, cw, cw, "Coffre"); var ch = L.source.height * L.k / 100, bas = Y + ch / 2;
+        var sol = ovale(b, "Lumiere au sol", cw * 1.75, cw * 0.2, X, bas + 10 * u, C, 60 * u, 62), om = ovale(b, "Ombre du coffre", cw * 1.04, cw * 0.06, X, bas, [0, 0, 0], 14 * u, 95); om.moveAfter(L); sol.moveAfter(om);
+        for (i = 0; i < 26; i++) {   // poussiere dans le faisceau
+            r = sh(b, "Poussiere " + (i + 1)); rond(r, (1.6 + (i % 3) * 0.9) * u, clair(C, 0.6)); r.motionBlur = false;
+            ex(r, "Position", "seedRandom(" + (i + 7) + ",true);var h=" + (Y - ch / 2) + ",y=(random(h)+time*" + (9 + i % 7) * u + ")%h;[" + X + "+(random(-1,1)*(" + cw * 0.17 + "+y*" + (cw * 0.15 / Y).toFixed(4) + "))+" + 12 * u + "*Math.sin(time*.7+index),y]"); op(r, "seedRandom(index,true);random(15,70)*(.6+.4*Math.sin(time*1.7+index*2))");
+        }
+        var mot = String(Q.mot || "").replace(/^\s+|\s+$/g, ""), T0 = n0(Q.quand, 3, 0.8, S.D), T1 = T0 + n0(Q.reste, 2, 0.3, 60), VU = "Math.min(ease(time," + T0 + "," + (T0 + 0.35) + ",0,1),ease(time," + (T1 - 0.35) + "," + T1 + ",1,0))";
+        if (mot) {   // la salle s'assombrit, une lueur nait sur le coffre, le signe se decoupe en noir
+            op(b.layers.addSolid([0, 0, 0], "Penombre", W, H, 1), "66*" + VU);
+            L = ovale(b, "Lueur du signe", cw * 0.42, ch * 0.72, X, Y + ch * 0.14, [1, 0.94, 0.82], 85 * u); L.blendingMode = BlendingMode.ADD; op(L, "(58+5*Math.sin(time*3.1)+2*Math.sin(time*7.3))*" + VU);
+            L = texte(b, mot, police(["Montserrat-Black", "Arial-Black"]), ch * 0.62, [0.01, 0.01, 0.012], null, X, Y + ch * 0.15, cw * 0.3)[0]; L.name = "Signe"; op(L, "100*" + VU); ex(L, "Scale", "value*(1+.05*ease(time," + T0 + "," + T1 + ",0,1))");
+        }
+        // la lampe s'allume en gresillant, puis fondu au noir a la fin
+        op(b.layers.addSolid([0, 0, 0], "Noir : allumage et fondu", W, H, 1), "var t=time,l=t<.35?0:t<.42?.8:t<.52?.1:t<.58?.65:t<.66?.2:ease(t,.66,1,.4,1),f=ease(t," + (S.D - 0.8) + "," + (S.D - 1 / S.fps) + ",1,0);100*(1-l*f)");
+        var k = pose(S, b, "VC Coffre mystere", X, H / 2); tr(k, "Anchor Point").setValue([X, Y]); pos(k, X, Y); ex(k, "Scale", "var s=100+" + n0(Q.zoom, 14, 0, 200) + "*linear(time,inPoint,outPoint,0,1);[s,s]"); return k;
+    };
+
     // ---------------------------------------------------------------- branchement sur le moteur
     var A0 = VCP.a, S0 = VCP.seul, G0 = VCP.go;
     VCP.a = function (n) { return !!J[n] || A0(n); };

@@ -407,3 +407,30 @@ function VCP_reverbEnd() {
         return VCP_ok("Reverbe de fin ajoutee apres la tete de lecture. Pour que l'echo depasse la fin : rallonge le clip avec du silence, imbrique (clic droit > Imbriquer), puis relance.");
     } catch (e) { return VCP_err("Reverbe de fin impossible : " + e); }
 }
+
+// ---------------------------------------------------------------- fondus au noir (Opacite) : image a image, mesures du montage de reference (0,6 s / 0,8 s)
+// quoi = "in" (ouverture), "out" (fermeture), "io" (les deux) sur les clips choisis ; "fin" = toutes les pistes a la fin du montage
+function VCP_fondu(quoi, dur) {
+    var seq = VCP_seq(); if (!seq) return VCP_err("Ouvre d'abord une sequence.");
+    var fps = VCP_fps(seq), L = [], i, t, c, fin = 0, di = dur > 0 ? dur : 0.6, dout = dur > 0 ? dur : 0.8, n = 0;
+    if (quoi == "fin") {
+        for (t = 0; t < seq.videoTracks.numTracks; t++) for (c = 0; c < seq.videoTracks[t].clips.numItems; c++) fin = Math.max(fin, seq.videoTracks[t].clips[c].end.seconds);
+        for (t = 0; t < seq.videoTracks.numTracks; t++) for (c = 0; c < seq.videoTracks[t].clips.numItems; c++) { i = seq.videoTracks[t].clips[c]; if (i.end.seconds > fin - dout) L.push(i); }
+    } else L = VCP_selected(true);
+    if (!L.length) return VCP_err("Selectionne le clip a fondre au noir (tous les clips superposes a cet endroit).");
+    for (i = 0; i < L.length; i++) {
+        var it = L[i], O = VCP_param(VCP_comp(it, "AE.ADBE Opacity"), 0); if (!O) continue;
+        var a = it.start.seconds, b = it.end.seconds, m = it.inPoint.seconds, D = b - a, x = Math.min(di, D / 2), y = Math.min(dout, D / 2);
+        var cle = function (s, k) { return [m + Math.round((s - a) * fps) / fps, k]; }, K = [], o = [];
+        if (quoi == "in" || quoi == "io") K.push(cle(a, 0), cle(a + x, 1));
+        if (quoi == "out" || quoi == "io") K.push(cle(b - y, 1), cle(b - 1 / fps, 0));   // la derniere image est deja noire
+        if (quoi == "fin") for (var q = 0; q <= 4; q++) { var s = fin - dout + (dout - 1 / fps) * q / 4; if (s >= a - 1e-4 && s < b) K.push(cle(s, 1 - q / 4)); }
+        if (quoi == "fin" && a > fin - dout) K.unshift(cle(a, Math.max(0, 1 - (a - fin + dout) / (dout - 1 / fps))));
+        for (var j = 0; j < K.length; j++) { var v = VCP_val(O, K[j][0]); o.push((v === null ? 100 : v) * K[j][1]); }   // on part de l'opacite deja reglee
+        // les images cles deja presentes pendant le fondu feraient remonter l'image : elles sont remplacees
+        if (O.isTimeVarying()) for (j = 1; j < K.length; j++) if (quoi != "io" || j != 2) try { O.removeKeyRange(K[j - 1][0], K[j][0], true); } catch (e) {}
+        for (j = 0; j < K.length; j++) VCP_key(O, K[j][0], o[j], quoi == "fin" ? 0 : 5);
+        n++;
+    }
+    return n ? VCP_ok("Fondu au noir pose sur " + n + " clip" + (n > 1 ? "s" : "") + " (Ctrl+Z pour annuler)") : VCP_err("Aucun clip video ici.");
+}

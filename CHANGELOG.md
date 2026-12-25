@@ -1,5 +1,15 @@
 # UltraViolet - historique des versions
 
+## Prism - 25/12/2026 (Violet Cypher, Ultra Bleu, Infra-Orange 1.3.0 ; Infra-Rouge, Infra-Vert 1.2.0 ; UltraJaune 1.1.0)
+- Barre Prism dans les 6 plugins : passer d'un plugin a l'autre, "Refaire" le dernier effet, aller a l'effet pose precedent / suivant dans la timeline.
+- La recherche trouve aussi les effets des autres plugins et les ouvre au bon endroit.
+- Clavier : / pour chercher, Entree pour prendre le premier resultat, fleches pour se deplacer entre les effets. Apres un clic a la souris, les fleches restent au logiciel.
+- Infra-Rouge : fondus au noir (ouverture, fermeture, les deux, lente, fin du montage sur toutes les pistes).
+- Violet Cypher : Coffre mystere, Fond a carreaux, Fondu au noir ; effet precedent / suivant dans la fenetre de reglages ; s'affiche sans attendre internet.
+- Infra-Vert : apercu environ dix fois plus rapide quand on bouge un reglage.
+- UltraJaune et Infra-Rouge utilisent le meme moteur Premiere qu'Ultra Bleu. Fichiers communs dans outils/commun, recopies par outils/synchro.py.
+- installer.ps1 ne supprime plus la liste locale des dossiers de sons.
+
 ## Ultra Bleu 1.2.1 - 25/12/2026
 - Onglet Voix repare pour Premiere en francais : voix aigue, grave, chipmunk, grosse voix, telephone, radio, etouffe, robot, reverbes, de-esser et limiteur trouvent le bon effet et appliquent leur reglage (valeurs mesurees sur des rendus).
 

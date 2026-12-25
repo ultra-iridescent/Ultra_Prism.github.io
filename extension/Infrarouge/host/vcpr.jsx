@@ -225,54 +225,50 @@ function VCP_fxName(list, res) {   // premier effet audio dont le nom correspond
     for (var r = 0; r < res.length; r++) for (var i = 0; i < list.length; i++) if (res[r].test(list[i])) return list[i];
     return null;
 }
-var VCP_AUDIO = {
-    aigue: { fx: [/pitch ?shift/i, /hauteur/i, /changement de hauteur/i], set: [[/semi|demi|transpo|pitch|ton/i, 4]] },
-    grave: { fx: [/pitch ?shift/i, /hauteur/i, /changement de hauteur/i], set: [[/semi|demi|transpo|pitch|ton/i, -4]] },
-    reverbS: { fx: [/studio reverb/i, /r.verb.ration de studio/i, /reverb/i, /r.verb/i], set: [[/size|taille/i, 25], [/mix|dry|sec/i, 30]] },
-    reverbM: { fx: [/studio reverb/i, /r.verb.ration de studio/i, /reverb/i, /r.verb/i], set: [[/size|taille/i, 60], [/mix|dry|sec/i, 45]] },
-    reverbL: { fx: [/studio reverb/i, /r.verb.ration de studio/i, /reverb/i, /r.verb/i], set: [[/size|taille/i, 100], [/mix|dry|sec/i, 60]] },
-    etouffe: { fx: [/low ?pass/i, /passe-bas/i, /passe bas/i], set: [[/cut ?off|coupure|fr.quence/i, 700]] },
-    meme: { fx: [/flanger/i, /chorus/i, /phaser/i], set: [] },
-    nettoyer: { fx: [/denoise/i, /r.duction du bruit/i, /d.bruit/i], set: [], then: ["deesser", "limiteur"] },
-    deesser: { fx: [/de-?esser/i, /d.-?esser/i], set: [] },
-    limiteur: { fx: [/hard limiter/i, /limiteur/i, /limiter/i], set: [] },
-    voixoff: { fx: [/dynamics|dynamique/i, /compress/i], set: [], then: ["eq"] },
-    eq: { fx: [/parametric equalizer/i, /.galiseur param/i, /equali/i, /.galiseur/i], set: [] },
-    // v6.0
-    chipmunk: { fx: [/pitch ?shift/i, /hauteur/i, /changement de hauteur/i], set: [[/semi|demi|transpo|pitch|ton/i, 7]] },
-    grosse: { fx: [/pitch ?shift/i, /hauteur/i, /changement de hauteur/i], set: [[/semi|demi|transpo|pitch|ton/i, -7]], then: ["basses"] },
-    basses: { fx: [/^bass$/i, /basses/i, /bass/i], set: [[/boost|gain|amplif|niveau/i, 6]] },
-    telephone: { fx: [/band ?pass/i, /passe-bande/i, /passe bande/i], set: [[/center|centre|fr.quence/i, 1500], [/^q$/i, 2]] },
-    radio: { fx: [/band ?pass/i, /passe-bande/i, /passe bande/i], set: [[/center|centre|fr.quence/i, 1800]], then: ["distorsion"] },
-    distorsion: { fx: [/distortion/i, /distorsion/i], set: [] },
-    echo: { fx: [/analog delay/i, /retard analogique/i, /^delay$/i, /^retard$/i, /delay/i, /retard/i], set: [] },
-    robot: { fx: [/flanger/i], set: [], then: ["chorus"] },
-    chorus: { fx: [/chorus/i], set: [] },
-    // v6.1 (Creators Home) : musique sous la voix = egaliseur parametrique qui creuse 200 / 800 / 3000 Hz
-    musiquevoix: { fx: [/parametric equalizer/i, /.galiseur param/i], set: [[/band ?2.*gain|gain.*2/i, -9], [/band ?3.*gain|gain.*3/i, -18], [/band ?4.*gain|gain.*4/i, -9]] }
+// Noms anglais et francais (Premiere 2026). x = [[numero du reglage, valeur de 0 a 1]] : meme numero dans toutes les langues,
+// valeurs mesurees sur des rendus. Un reglage qui n'est pas sur une echelle de 0 a 1 (vieille version) garde sa valeur.
+var VCP_FX = {
+    ton: [/pitch ?shift/i, /transpositeur/i, /hauteur/i], reverb: [/^studio reverb/i, /^r.verb.ration studio/i, /studio.*r.verb|r.verb.*studio/i],
+    bas: [/^low ?pass/i, /^passe-? ?bas/i], haut: [/^high ?pass/i, /^passe-? ?haut/i], grave: [/^bass$/i, /^graves?$/i, /^basses$/i],
+    flanger: [/^flanger/i], choeur: [/^chorus/i, /^ch.{1,2}ur/i], disto: [/^distortion/i, /^distorsion/i], delai: [/^delay$/i, /^retard$/i, /^d.lai$/i, /^analog delay/i, /^d.lai analogique/i],
+    bruit: [/^denoise/i, /r.duction.*bruit/i], siffle: [/de-?esser/i, /sifflantes/i], limite: [/^hard limiter/i, /^limitateur/i, /^limiteur/i],
+    dyn: [/^dynamics$/i, /^dynamique$/i], eq: [/^parametric equalizer/i, /^.galiseur param/i]
 };
+var VCP_AUDIO = {   // hauteur : (rapport - 0,5) / 1,5 ; passe-bas : racine(Hz / 19490) ; egaliseur : Hz / 24000 et 0,5 + dB / 96
+    aigue: [["ton", [[1, 0.5066]]]], grave: [["ton", [[1, 0.1958]]]], chipmunk: [["ton", [[1, 0.6655]]]],
+    grosse: [["ton", [[1, 0.1116]]], ["grave", [[1, 0.6]]]], basses: [["grave", [[1, 0.6]]]],
+    reverbS: [["reverb", [[3, 0.4], [7, 0.13], [10, 0.75], [11, 0.3]]]], reverbM: [["reverb", [[3, 0.75], [7, 0.4], [10, 0.7], [11, 0.35]]]], reverbL: [["reverb", [[3, 1], [7, 0.75], [10, 0.6], [11, 0.5]]]],
+    etouffe: [["bas", [[1, 0.1895]]]],
+    telephone: [["eq", [[38, 1], [39, 0.0167], [41, 1], [42, 0.133]]]],
+    radio: [["eq", [[38, 1], [39, 0.02], [41, 1], [42, 0.125], [25, 0.5]]], ["disto", []], ["eq", [[38, 1], [39, 0.02], [41, 1], [42, 0.125], [25, 0.52]]]],
+    distorsion: [["disto", []], ["eq", [[25, 0.5]]]],
+    meme: [["flanger", []]], robot: [["flanger", []], ["choeur", []]], chorus: [["choeur", []]],
+    echo: [["delai", [[1, 0.15], [2, 0.35], [3, 0.3]]]],
+    nettoyer: [["bruit", []], ["siffle", []], ["limite", []]], deesser: [["siffle", []]], limiteur: [["limite", []]],
+    voixoff: [["dyn", [[6, 1], [7, 0.633], [8, 0.069], [11, 0.167]]], ["eq", [[38, 1], [39, 0.0033], [11, 0.479], [19, 0.531]]]],
+    musiquevoix: [["eq", [[10, 0.0005], [11, 0.406], [14, 0.0005], [15, 0.3125], [18, 0.0005], [19, 0.406]]]]
+};
+function VCP_regle(comp, L) {
+    for (var i = 0; i < L.length; i++) try {
+        var p = comp.properties[L[i][0]], v = p.getValue();
+        if (v === true || v === false || (v >= 0 && v <= 1)) p.setValue(L[i][1], true);
+    } catch (e) {}
+}
 function VCP_audio(kind) {
     var seq = VCP_seq(); if (!seq) return VCP_err("Ouvre d'abord une sequence.");
     var clips = VCP_selected(false); if (!clips.length) return VCP_err("Selectionne un clip audio dans la timeline.");
     app.enableQE();
     var list = []; try { var L = qe.project.getAudioEffectList(); for (var i = 0; i < L.length; i++) list.push(String(L[i])); } catch (e) {}
     if (!list.length) return VCP_err("Liste des effets audio introuvable (QE).");
-    var chain = [kind], done = [], miss = [];
-    if (VCP_AUDIO[kind] && VCP_AUDIO[kind].then) chain = chain.concat(VCP_AUDIO[kind].then);
+    var chain = VCP_AUDIO[kind] || [], done = [], miss = [];
     for (var c = 0; c < clips.length; c++) {
         var qi = VCP_qeItem(clips[c]); if (!qi) { miss.push("clip introuvable"); continue; }
         for (var k = 0; k < chain.length; k++) {
-            var D = VCP_AUDIO[chain[k]], name = VCP_fxName(list, D.fx);
-            if (!name) { miss.push(chain[k]); continue; }
+            var name = VCP_fxName(list, VCP_FX[chain[k][0]]), avant = clips[c].components.numItems;
+            if (!name) { miss.push(chain[k][0]); continue; }
             try { qi.addAudioEffect(qe.project.getAudioEffectByName(name)); } catch (e) { miss.push(name); continue; }
-            done.push(name);
-            try {   // reglages : derniere composante ajoutee, parametres cherches par nom
-                var comp = clips[c].components[clips[c].components.numItems - 1];
-                for (var s = 0; s < D.set.length; s++) for (var p = 0; p < comp.properties.numItems; p++) {
-                    var pr = comp.properties[p];
-                    if (D.set[s][0].test(pr.displayName)) { try { pr.setValue(D.set[s][1], true); } catch (e2) {} break; }
-                }
-            } catch (e3) {}
+            if (c === 0) done.push(name);
+            if (clips[c].components.numItems > avant) VCP_regle(clips[c].components[clips[c].components.numItems - 1], chain[k][1]);
         }
     }
     if (!done.length) return VCP_err("Effet introuvable dans ta version de Premiere : " + miss.join(", "));
@@ -404,10 +400,37 @@ function VCP_reverbEnd() {
         var after = null; if (tr) for (ci = 0; ci < tr.clips.numItems; ci++) { var cl = tr.clips[ci]; if (Math.abs(cl.start.seconds - ph.seconds) < 0.05) after = cl; }
         if (!after) return VCP_err("Coupe faite, mais la fin du son est introuvable.");
         var list = []; var L = qe.project.getAudioEffectList(); for (var i = 0; i < L.length; i++) list.push(String(L[i]));
-        var nm = VCP_fxName(list, VCP_AUDIO.reverbL.fx); if (!nm) return VCP_err("Reverbe introuvable.");
+        var nm = VCP_fxName(list, VCP_FX.reverb); if (!nm) return VCP_err("Reverbe introuvable.");
         VCP_qeItem(after).addAudioEffect(qe.project.getAudioEffectByName(nm));
         var comp = after.components[after.components.numItems - 1];
-        for (var p = 0; p < comp.properties.numItems; p++) { var pr = comp.properties[p]; if (/size|taille/i.test(pr.displayName)) try { pr.setValue(100, true); } catch (e) {} if (/mix|dry|sec/i.test(pr.displayName)) try { pr.setValue(70, true); } catch (e) {} }
+        VCP_regle(comp, [[3, 1], [7, 0.8], [10, 0.5], [11, 0.6]]);
         return VCP_ok("Reverbe de fin ajoutee apres la tete de lecture. Pour que l'echo depasse la fin : rallonge le clip avec du silence, imbrique (clic droit > Imbriquer), puis relance.");
     } catch (e) { return VCP_err("Reverbe de fin impossible : " + e); }
+}
+
+// ---------------------------------------------------------------- fondus au noir (Opacite) : image a image, mesures du montage de reference (0,6 s / 0,8 s)
+// quoi = "in" (ouverture), "out" (fermeture), "io" (les deux) sur les clips choisis ; "fin" = toutes les pistes a la fin du montage
+function VCP_fondu(quoi, dur) {
+    var seq = VCP_seq(); if (!seq) return VCP_err("Ouvre d'abord une sequence.");
+    var fps = VCP_fps(seq), L = [], i, t, c, fin = 0, di = dur > 0 ? dur : 0.6, dout = dur > 0 ? dur : 0.8, n = 0;
+    if (quoi == "fin") {
+        for (t = 0; t < seq.videoTracks.numTracks; t++) for (c = 0; c < seq.videoTracks[t].clips.numItems; c++) fin = Math.max(fin, seq.videoTracks[t].clips[c].end.seconds);
+        for (t = 0; t < seq.videoTracks.numTracks; t++) for (c = 0; c < seq.videoTracks[t].clips.numItems; c++) { i = seq.videoTracks[t].clips[c]; if (i.end.seconds > fin - dout) L.push(i); }
+    } else L = VCP_selected(true);
+    if (!L.length) return VCP_err("Selectionne le clip a fondre au noir (tous les clips superposes a cet endroit).");
+    for (i = 0; i < L.length; i++) {
+        var it = L[i], O = VCP_param(VCP_comp(it, "AE.ADBE Opacity"), 0); if (!O) continue;
+        var a = it.start.seconds, b = it.end.seconds, m = it.inPoint.seconds, D = b - a, x = Math.min(di, D / 2), y = Math.min(dout, D / 2);
+        var cle = function (s, k) { return [m + Math.round((s - a) * fps) / fps, k]; }, K = [], o = [];
+        if (quoi == "in" || quoi == "io") K.push(cle(a, 0), cle(a + x, 1));
+        if (quoi == "out" || quoi == "io") K.push(cle(b - y, 1), cle(b - 1 / fps, 0));   // la derniere image est deja noire
+        if (quoi == "fin") for (var q = 0; q <= 4; q++) { var s = fin - dout + (dout - 1 / fps) * q / 4; if (s >= a - 1e-4 && s < b) K.push(cle(s, 1 - q / 4)); }
+        if (quoi == "fin" && a > fin - dout) K.unshift(cle(a, Math.max(0, 1 - (a - fin + dout) / (dout - 1 / fps))));
+        for (var j = 0; j < K.length; j++) { var v = VCP_val(O, K[j][0]); o.push((v === null ? 100 : v) * K[j][1]); }   // on part de l'opacite deja reglee
+        // les images cles deja presentes pendant le fondu feraient remonter l'image : elles sont remplacees
+        if (O.isTimeVarying()) for (j = 1; j < K.length; j++) if (quoi != "io" || j != 2) try { O.removeKeyRange(K[j - 1][0], K[j][0], true); } catch (e) {}
+        for (j = 0; j < K.length; j++) VCP_key(O, K[j][0], o[j], quoi == "fin" ? 0 : 5);
+        n++;
+    }
+    return n ? VCP_ok("Fondu au noir pose sur " + n + " clip" + (n > 1 ? "s" : "") + " (Ctrl+Z pour annuler)") : VCP_err("Aucun clip video ici.");
 }

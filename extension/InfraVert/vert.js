@@ -42,34 +42,44 @@
       base = g2.getImageData(0, 0, w, h); $("#tag").textContent = "Aperçu : " + label; draw();
     }; im.onerror = function () { status("Image d'aperçu illisible.", true); }; im.src = src;
   }
-  function draw() {
-    if (!base) return;
-    var out = g.createImageData(base.width, base.height), s = base.data, d = out.data, L = before ? null : lut(CUR), N = 17, k = (N - 1) / 255;
-    var mix = V.intensity / 100, ev = Math.pow(2, V.exposure), con = V.contrast / 100, hl = V.highlights / 100, sh = V.shadows / 100;
-    var tr = 1 + 0.003 * V.temp, tb = 1 - 0.003 * V.temp, tg = 1 - 0.0022 * V.tint, sat = V.saturation / 100, vib = V.vibrance / 100, fd = V.faded / 100, vg = V.vignette / 3;
-    var W = base.width, H = base.height;
-    for (var y = 0, p = 0; y < H; y++) for (var x = 0; x < W; x++, p += 4) {
-      var r = s[p], gg = s[p + 1], b = s[p + 2];
-      if (L) {   // trilineaire
-        var fr = r * k, fg = gg * k, fb = b * k, r0 = Math.min(N - 2, fr | 0), g0 = Math.min(N - 2, fg | 0), b0 = Math.min(N - 2, fb | 0), dr = fr - r0, dg = fg - g0, db = fb - b0, o = [0, 0, 0];
-        for (var c = 0; c < 3; c++) {
-          var i000 = ((b0 * N + g0) * N + r0) * 3 + c, i100 = i000 + 3, i010 = i000 + N * 3, i110 = i010 + 3, i001 = i000 + N * N * 3, i101 = i001 + 3, i011 = i001 + N * 3, i111 = i011 + 3;
-          var c00 = L[i000] + (L[i100] - L[i000]) * dr, c10 = L[i010] + (L[i110] - L[i010]) * dr, c01 = L[i001] + (L[i101] - L[i001]) * dr, c11 = L[i011] + (L[i111] - L[i011]) * dr;
-          var c0 = c00 + (c10 - c00) * dg, c1 = c01 + (c11 - c01) * dg; o[c] = c0 + (c1 - c0) * db;
-        }
-        r = r + (o[0] - r) * mix; gg = gg + (o[1] - gg) * mix; b = b + (o[2] - b) * mix;
+  // apercu : le look, la courbe de chaque couche et le vignettage sont calcules une fois puis reutilises ; un seul dessin par image affichee
+  var LK = { de: null, id: null, px: null }, VG = null, TB = [new Float32Array(1025), new Float32Array(1025), new Float32Array(1025)], prevu = false;
+  function draw() { if (prevu) return; prevu = true; requestAnimationFrame(function () { prevu = false; dessine(); }); }
+  function look(L) {   // image passee dans la LUT (17 points, trilineaire), gardee tant que l'image et le look ne changent pas
+    if (LK.de === base && LK.id === CUR.id) return LK.px;
+    var s = base.data, o = new Float32Array(s.length), N = 17, k = (N - 1) / 255;
+    for (var p = 0; p < s.length; p += 4) {
+      var fr = s[p] * k, fg = s[p + 1] * k, fb = s[p + 2] * k, r0 = Math.min(N - 2, fr | 0), g0 = Math.min(N - 2, fg | 0), b0 = Math.min(N - 2, fb | 0), dr = fr - r0, dg = fg - g0, db = fb - b0;
+      for (var c = 0; c < 3; c++) {
+        var i0 = ((b0 * N + g0) * N + r0) * 3 + c, i1 = i0 + N * 3, i2 = i0 + N * N * 3, i3 = i2 + N * 3;
+        var c00 = L[i0] + (L[i0 + 3] - L[i0]) * dr, c10 = L[i1] + (L[i1 + 3] - L[i1]) * dr, c01 = L[i2] + (L[i2 + 3] - L[i2]) * dr, c11 = L[i3] + (L[i3 + 3] - L[i3]) * dr;
+        var c0 = c00 + (c10 - c00) * dg, c1 = c01 + (c11 - c01) * dg; o[p + c] = c0 + (c1 - c0) * db;
       }
-      var R = r / 255, G = gg / 255, B = b / 255;
-      if (!before) {
-        R = Math.pow(Math.pow(R, 2.2) * ev * tr, 1 / 2.2); G = Math.pow(Math.pow(G, 2.2) * ev * tg, 1 / 2.2); B = Math.pow(Math.pow(B, 2.2) * ev * tb, 1 / 2.2);
-        var arr = [R, G, B];
-        for (var j = 0; j < 3; j++) { var v = Math.min(1, arr[j]); v = v + con * 0.9 * (v - 0.5) * (1 - Math.abs(2 * v - 1)); v += sh * 0.22 * Math.exp(-Math.pow((v - 0.25) / 0.2, 2)) + hl * 0.22 * Math.exp(-Math.pow((v - 0.75) / 0.2, 2)); v = v * (1 - fd * 0.2) + fd * 0.1; arr[j] = v; }
-        var Y = 0.2126 * arr[0] + 0.7152 * arr[1] + 0.0722 * arr[2], mx = Math.max(arr[0], arr[1], arr[2]), mn = Math.min(arr[0], arr[1], arr[2]), st = mx - mn;
-        var f = sat * (1 + vib * (1 - st) * 0.8);
-        R = Y + (arr[0] - Y) * f; G = Y + (arr[1] - Y) * f; B = Y + (arr[2] - Y) * f;
-        if (vg) { var dx = (x - W / 2) / (W / 2), dy = (y - H / 2) / (H / 2), rr = Math.sqrt(dx * dx + dy * dy) / 1.414, m = 1 + vg * 0.7 * Math.pow(Math.max(0, (rr - 0.3) / 0.7), 2); R *= m; G *= m; B *= m; }
-      }
-      d[p] = R * 255; d[p + 1] = G * 255; d[p + 2] = B * 255; d[p + 3] = 255;
+    }
+    LK = { de: base, id: CUR.id, px: o }; return o;
+  }
+  function courbes() {
+    var ev = Math.pow(2, V.exposure), con = V.contrast / 100, hl = V.highlights / 100, sh = V.shadows / 100, fd = V.faded / 100, m = [1 + 0.003 * V.temp, 1 - 0.0022 * V.tint, 1 - 0.003 * V.temp];
+    for (var c = 0; c < 3; c++) for (var i = 0; i < 1025; i++) {
+      var v = Math.min(1, Math.pow(Math.pow(i / 1024, 2.2) * ev * m[c], 1 / 2.2)); v += con * 0.9 * (v - 0.5) * (1 - Math.abs(2 * v - 1));
+      v += sh * 0.22 * Math.exp(-Math.pow((v - 0.25) / 0.2, 2)) + hl * 0.22 * Math.exp(-Math.pow((v - 0.75) / 0.2, 2)); TB[c][i] = v * (1 - fd * 0.2) + fd * 0.1;
+    }
+  }
+  function bords(W, H) {
+    if (VG && VG.W === W && VG.H === H) return VG.m; var m = new Float32Array(W * H);
+    for (var y = 0, p = 0; y < H; y++) for (var x = 0; x < W; x++, p++) { var dx = (x - W / 2) / (W / 2), dy = (y - H / 2) / (H / 2); m[p] = Math.pow(Math.max(0, (Math.sqrt(dx * dx + dy * dy) / 1.414 - 0.3) / 0.7), 2); }
+    VG = { W: W, H: H, m: m }; return m;
+  }
+  function dessine() {
+    if (!base) return; if (before) { g.putImageData(base, 0, 0); return; }
+    var out = g.createImageData(base.width, base.height), s = base.data, d = out.data, L = lut(CUR), q = L ? look(L) : null, mix = L ? V.intensity / 100 : 0;
+    var sat = V.saturation / 100, vib = V.vibrance / 100, vg = V.vignette / 3 * 0.7, B = vg ? bords(base.width, base.height) : null, T0 = TB[0], T1 = TB[1], T2 = TB[2], e = 1024 / 255; courbes();
+    for (var p = 0, i = 0; p < s.length; p += 4, i++) {
+      var r = s[p], v = s[p + 1], b = s[p + 2];
+      if (q) { r += (q[p] - r) * mix; v += (q[p + 1] - v) * mix; b += (q[p + 2] - b) * mix; }
+      r = T0[r < 0 ? 0 : r > 255 ? 1024 : (r * e + 0.5) | 0]; v = T1[v < 0 ? 0 : v > 255 ? 1024 : (v * e + 0.5) | 0]; b = T2[b < 0 ? 0 : b > 255 ? 1024 : (b * e + 0.5) | 0];
+      var Y = 0.2126 * r + 0.7152 * v + 0.0722 * b, f = sat * (vib ? 1 + vib * (1 - Math.max(r, v, b) + Math.min(r, v, b)) * 0.8 : 1), k = vg ? 255 * (1 + vg * B[i]) : 255;
+      d[p] = (Y + (r - Y) * f) * k; d[p + 1] = (Y + (v - Y) * f) * k; d[p + 2] = (Y + (b - Y) * f) * k; d[p + 3] = 255;
     }
     g.putImageData(out, 0, 0);
   }
@@ -111,24 +121,37 @@
       var im = document.createElement("img"); im.src = "img/looks/" + l.id + ".jpg"; im.alt = ""; im.loading = "lazy";
       var sp = document.createElement("span"); sp.textContent = l.n; var sm = document.createElement("small"); sm.textContent = l.src; sp.appendChild(sm);
       b.appendChild(im); b.appendChild(sp);
-      b.addEventListener("click", function () { CUR = CUR && CUR.id === l.id ? null : l; store("cur", CUR ? CUR.id : ""); render(); draw(); status(CUR ? "Look « " + l.n + " » : clique « Appliquer le look »." : "Look retiré de l'aperçu."); });
+      b.dataset.id = l.id;
+      b.addEventListener("click", function () { CUR = CUR && CUR.id === l.id ? null : l; store("cur", CUR ? CUR.id : ""); marque(); draw(); status(CUR ? "Look « " + l.n + " » : clique « Appliquer le look »." : "Look retiré de l'aperçu."); });
       box.appendChild(b);
     });
   }
+  function marque() { [].forEach.call(document.querySelectorAll(".lk"), function (b) { b.setAttribute("aria-pressed", CUR && CUR.id === b.dataset.id ? "true" : "false"); }); }
+  window.PRISM_ICI = {
+    q: ["#q"], cartes: ".lk", dernier: null, ouvrir: function (id) {
+      var t = document.querySelector('.tabs [data-tab="looks"]'); if (t) t.click(); SRC = "Tous"; $("#q").value = ""; renderCats(); render();
+      LOOKS.forEach(function (l) { if (l.id === id) CUR = l; }); store("cur", id); marque(); draw(); PRISM.montre(document.querySelector('.lk[data-id="' + id + '"]'));
+    }
+  };
   var cid = load("cur", ""); LOOKS.forEach(function (l) { if (l.id === cid) CUR = l; });
   $("#q").addEventListener("input", render);
 
   // ---------- appliquer
   function copy(t) { var c = $("#clip"); c.value = t; c.select(); try { document.execCommand("copy"); } catch (e) {} }
+  function pose(p, n) {
+    if (n) copy("IV " + n);
+    evalScript("IV_apply(" + JSON.stringify(JSON.stringify(p)) + "," + JSON.stringify(n) + ")", function (r) {
+      var res = parse(r); status(res.ok ? res.msg : res.err, !res.ok); if (res.ok && window.PRISM) PRISM.fait(n ? "Look " + n : "Réglages simples", function () { pose(p, n); });
+    });
+  }
   $("#applyLook").addEventListener("click", function () {
     if (!CUR) { status("Choisis d'abord un look dans la galerie.", true); return; }
     var p = { exposure: 0, contrast: 0, highlights: 0, shadows: 0, whites: 0, blacks: 0, temp: 0, tint: 0, saturation: 100, vibrance: 0, faded: 0, vignette: Math.round(CUR.fx[3] / 100 * 3 * 10) / 10, intensity: V.intensity };
-    copy("IV " + CUR.n);
-    evalScript("IV_apply(" + JSON.stringify(JSON.stringify(p)) + "," + JSON.stringify(CUR.n) + ")", function (r) { var res = parse(r); status(res.ok ? res.msg : res.err, !res.ok); });
+    pose(p, CUR.n);
   });
   $("#applySimple").addEventListener("click", function () {
     var p = {}; for (var k in V) if (k !== "intensity") p[k] = V[k];
-    evalScript("IV_apply(" + JSON.stringify(JSON.stringify(p)) + ",\"\")", function (r) { var res = parse(r); status(res.ok ? res.msg : res.err, !res.ok); });
+    pose(p, "");
   });
   var appData = ""; try { appData = cep.getSystemPath("userData"); appData = decodeURI(appData).replace(/^file:\/\/\//, ""); } catch (e) {}
   $("#dirLut").addEventListener("click", function () { evalScript("IV_open(" + JSON.stringify(appData + "/Adobe/Common/LUTs/Creative") + ")", function (r) { var res = parse(r); status(res.ok ? "Dossier des LUT ouvert (aussi dans Photoshop : Calque > Correspondance de couleurs > Charger LUT 3D)." : res.err, !res.ok); }); });

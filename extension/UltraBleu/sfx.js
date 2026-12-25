@@ -339,7 +339,7 @@
     D.moments.forEach(function (m) {
     if (m.g !== g) return;
     var c = el("div", "mom"), bt = el("button", "mg"), j = el("button", "jouer", "▶"); bt.appendChild(el("b", "", m.n)); bt.appendChild(el("small", "", m.i)); bt.title = "Poser : " + m.n; j.title = "Écouter"; j.setAttribute("aria-label", "Écouter " + m.n);
-    bt.addEventListener("click", function () { poser(m.id); }); j.addEventListener("click", function () { ecouter(m.id, j); }); c.appendChild(bt); c.appendChild(j); bx.appendChild(c);
+    bt.dataset.id = m.id; bt.addEventListener("click", function () { poser(m.id); if (window.PRISM) PRISM.fait("SFX " + m.n, function () { poser(m.id); }); }); j.addEventListener("click", function () { ecouter(m.id, j); }); c.appendChild(bt); c.appendChild(j); bx.appendChild(c);
   });
     d.appendChild(su); d.appendChild(bx); $("#sMoments").appendChild(d);
   });
@@ -356,6 +356,14 @@
   $("#bq").addEventListener("input", biblio); $("#mq").addEventListener("input", musique); $("#lPos").addEventListener("input", function () { if (AU && AU.duration) AU.currentTime = this.value / 1000 * AU.duration; }); $("#bRe").addEventListener("click", relire);
   $("#bAdd").addEventListener("click", function () { var r = fsx && fsx.showOpenDialogEx ? fsx.showOpenDialogEx(false, true, "Choisis un dossier de sons", "") : null; if (r && r.data && r.data.length) { var p = decodeURI(String(r.data[0]).replace(/^file:\/\/\//, "")).replace(/\\/g, "/").replace(/\/$/, ""), l = roots(); if (l.indexOf(p) < 0) l.push(p); store("roots", l); racines(); relire(); } });
   document.documentElement.addEventListener("mouseenter", function () { if (!occupe && document.body.getAttribute("data-vue") === "sfx") etat(); });
+  var IC = window.PRISM_ICI; if (IC) {   // barre Prism : les situations SFX se cherchent et se refont comme les effets de voix
+    var O0 = IC.ouvrir; IC.q = ["#q", "#sChe"]; IC.cartes = ".card, .mg"; IC.apres = function (q) { return q.id === "sChe" ? $("#sMoments") : $("#list"); };
+    IC.ouvrir = function (id) {
+      if (id.indexOf("sfx:") !== 0) { onglet("voix"); O0(id); return; }
+      onglet("sfx"); var b = document.querySelector('.mg[data-id="' + id.slice(4) + '"]'); if (!b) return; $("#sChe").value = ""; $("#sChe").dispatchEvent(new Event("input"));
+      var g = b.closest("details"); if (g) g.open = true; PRISM.montre(b);
+    };
+  }
   window.SFX_API = { etat: etat, poser: poser, ou: function (k) { OU = k; }, E: function () { return E; }, pool: pool, lire: lire, niveau: niveau, pic: pic, auto: auto, construire: construire, reglages: reglages, files: function () { return FILES; }, changer: changer, retirer: retirer, scan: scan, occupe: function () { return occupe; } };
   racines();
   var ext = ""; try { ext = decodeURI(cep.getSystemPath("extension")).replace(/^file:\/\/\//, navigator.platform.indexOf("Win") === 0 ? "" : "/").replace(/^file:\/\//, ""); } catch (e) {}

@@ -38,6 +38,13 @@ window.PLUGIN = {
       { id: "sfade", n: "Smooth scale fade (sortie)", d: 20, k: { s: [[0, 100], [20, 115]], o: [[0, 100], [20, 0]] } },
       { id: "sfade2", n: "Smooth scale fade (entrée)", d: 20, k: { s: [[0, 85], [20, 100]], o: [[0, 0], [20, 100]] } }
     ]},
+    { t: "Fondus au noir", fx: [
+      { id: "noir_in", n: "Ouverture au noir", fondu: "in", d: 18, k: { o: [[0, 0], [18, 100]] }, info: "0,6 s au début du clip" },
+      { id: "noir_out", n: "Fermeture au noir", fondu: "out", d: 24, k: { o: [[0, 100], [24, 0]] }, info: "0,8 s à la fin du clip" },
+      { id: "noir_io", n: "Ouverture + fermeture", fondu: "io", d: 60, k: { o: [[0, 0], [18, 100], [36, 100], [60, 0]] }, info: "les deux d'un coup" },
+      { id: "noir_lent", n: "Fermeture lente", fondu: "out", fin: "duree", d: 60, k: { o: [[0, 100], [60, 0]] }, info: "pendant la Durée" },
+      { id: "noir_fin", n: "Fin du montage", fondu: "fin", d: 24, k: { o: [[0, 100], [24, 0]] }, info: "toutes les pistes, rien à sélectionner" }
+    ]},
     { t: "Effets & transitions (Creators Home)", fx: [
       { id: "ch_focus", n: "Zoom focus lent", d: 60, dynDur: 2, k: { s: [[0, 100], [60, 130]] }, info: "tout le clip, progressif + flou" },
       { id: "ch_goofy", n: "Déformation goofy", vfx: "goofy", info: "turbulence 75/75, évolution 0 → 750" },

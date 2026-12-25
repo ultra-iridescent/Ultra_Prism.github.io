@@ -1,0 +1,24 @@
+/* barre Prism (commune aux 6 plugins) */
+#prism { display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px; background: #131316; border-bottom: 1px solid #2b2b31; font: 600 11px "Segoe UI", system-ui, sans-serif; }
+#prism button { flex: none; height: 22px; margin: 0; border: 0; border-radius: 6px; background: transparent; color: #d9d6e2; cursor: pointer; box-shadow: none; }
+#prism .pp { position: relative; width: 24px; padding: 0; display: grid; place-items: center; opacity: .62; }
+#prism .pp img { width: 18px; height: 18px; border-radius: 5px; object-fit: cover; display: block; }
+#prism .pp:hover { opacity: 1; background: #ffffff14; }
+#prism .pp[aria-current] { opacity: 1; cursor: default; }
+#prism .pp[aria-current]::after { content: ""; position: absolute; left: 5px; right: 5px; bottom: -4px; height: 2px; border-radius: 2px; background: var(--pc); }
+#prism .ps { flex: 1; }
+#prism .po { padding: 0 7px; font: inherit; white-space: nowrap; }
+#prism .po:hover:not(:disabled) { background: #ffffff1a; }
+#prism .po:disabled { opacity: .35; cursor: default; }
+#prism button:focus-visible { outline: 2px solid #d9d6e2; outline-offset: -2px; }
+#prismRes { padding: 4px 10px 100px; display: flex; flex-direction: column; gap: 4px; }
+#prismRes[hidden] { display: none; }
+#prismRes h2 { font: 700 10.5px "Segoe UI", system-ui, sans-serif; text-transform: uppercase; letter-spacing: .7px; color: #a4a1aa; margin: 10px 0 2px; }
+#prismRes .pr { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; text-align: left; background: #ffffff0a; border: 1px solid #ffffff14; border-radius: 7px; color: inherit; font: 11.5px "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+#prismRes .pr:hover { background: #ffffff18; }
+#prismRes .pr img { width: 18px; height: 18px; border-radius: 5px; flex: none; }
+#prismRes .pr b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#prismRes .pr small { color: #a4a1aa; flex: none; }
+.prism-clavier .card:focus, .prism-clavier .fxcard:focus, .prism-clavier .lk:focus, .prism-clavier .mg:focus, .prism-clavier .pr:focus { outline: 2px solid var(--acc, #fff); outline-offset: 1px; }
+.prism-ici { animation: prism-ici .45s ease-in-out 4 alternate; }
+@keyframes prism-ici { to { box-shadow: 0 0 0 3px var(--acc, #fff); } }
